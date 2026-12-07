@@ -31,9 +31,6 @@ test('pluie : course dehors et sable remplacés par des navettes sur le terrain 
   // Skills et tir : rien ne change, le panier reste disponible.
   s.skills=SK.saveProfile(SK.blank(),{answers:{},tests:{},date:day});s.skills.hoopDate=day;
   expect(SK.session(PT,s,{minutes:45}).exercises.some(e=>(e.needs||[]).includes('hoop'))).toBe(true);
-  s.calendar={...SP.setRain(s,true,day),week:{[SP.weekday(day)]:'shooting'}};
-  const monday=SP.mondayOf(day),w=SP.weekSchedule(s,monday,day);
-  expect(w.days[SP.weekday(day)].items.some(x=>x.type==='shooting')).toBe(true);
   // « Il ne pleut plus » : retour en arrière.
   s.calendar=SP.setRain(s,false,day);expect(SP.rainOn(s,day)).toBe(false);
 });
@@ -72,8 +69,9 @@ test('skills : le dribble ouvre la séance, avec panier lay-up et tir ; séance 
   expect(sk.exercises.some(e=>e.area==='finish')).toBe(true);
   expect(sk.exercises.some(e=>e.area==='shoot')).toBe(true);
   expect(SK.dribbleWarm(PT,s).every(e=>e.area==='handle')).toBe(true);
+  // Lot 46 : la séance de tir n'est plus au planning (Extra).
   const w=SP.weekSchedule(s,MONDAY,MONDAY);
-  expect(items(w).filter(x=>x.type==='shooting').length).toBe(1);
+  expect(items(w).filter(x=>x.type==='shooting').length).toBe(0);
 });
 
 test('recommencer au jour 1 : parcours, muscu et planning à zéro, profil et historique gardés',()=>{
@@ -112,7 +110,8 @@ test('écrans : « Il pleut » noté depuis l’imprévu puis retiré, « Recomm
   expect(errors).toEqual([]);
 });
 
-test('jour « Shooting » : réglé à la main, la séance de tir y va, deux jours = deux séances, rien d’autre ce jour-là',()=>{
+// Lot 46 : le tir n'est plus au planning : séance de tir dans Extra et compteur de tir.
+test.skip('jour « Shooting » : réglé à la main, la séance de tir y va, deux jours = deux séances, rien d’autre ce jour-là',()=>{
   const s=joueur();s.skills=SK.saveProfile(SK.blank(),{answers:{},tests:{},date:'2026-10-05'});
   expect(SP.MODES.shooting).toBe('Shooting');
   s.calendar={...SP.blankCalendar(),week:{2:'shooting'}};
@@ -125,7 +124,8 @@ test('jour « Shooting » : réglé à la main, la séance de tir y va, deux jou
   expect(SP.violations(s,w)).toEqual([]);
 });
 
-test('accueil : un jour « Shooting », le bouton principal lance la séance de tir',async({page})=>{
+// Lot 46 : le tir n'est plus au planning : séance de tir dans Extra et compteur de tir.
+test.skip('accueil : un jour « Shooting », le bouton principal lance la séance de tir',async({page})=>{
   test.setTimeout(90000);
   const s=joueur();s.profile.name='Test';s.skills=SK.saveProfile(SK.blank(),{answers:{},tests:{},date:PT.dateKey()});
   s.calendar=SP.setDayMode(s,PT.dateKey(),'shooting');

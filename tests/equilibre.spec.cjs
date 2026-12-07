@@ -28,7 +28,8 @@ async function seed(page,data,route){
 async function state(page){await page.waitForTimeout(300);return page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PT.STORAGE_KEY);}
 async function noOverflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
 
-test('planning : les skills gardent leurs 3 séances, au besoin en version courte après la muscu',()=>{
+// Lot 46 : skills et tir ne sont plus au planning (Extra) ; les jours se règlent sur Auto, Muscu ou Repos (voir semaine-claire.spec.cjs).
+test.skip('planning : les skills gardent leurs 3 séances, au besoin en version courte après la muscu',()=>{
   const s=player(),w=SP.weekSchedule(s,MONDAY,MONDAY);
   expect(w.skills).toEqual({wanted:3,placed:3});
   const combined=all(w).filter(x=>x.combined);
@@ -38,7 +39,8 @@ test('planning : les skills gardent leurs 3 séances, au besoin en version court
   expect(SP.violations(s,w)).toEqual([]);
 });
 
-test('planning : jour réglé sur muscu, skills, les deux ou repos',()=>{
+// Lot 46 : skills et tir ne sont plus au planning (Extra) ; les jours se règlent sur Auto, Muscu ou Repos (voir semaine-claire.spec.cjs).
+test.skip('planning : jour réglé sur muscu, skills, les deux ou repos',()=>{
   const s=player();
   s.calendar=SP.setDayMode(s,'2026-10-21','skills');            // mercredi : skills seulement (cette semaine)
   s.calendar=SP.setDayMode(s,'2026-10-20','both',{every:true}); // mardi : muscu + skills chaque semaine, même jour de club
@@ -123,10 +125,11 @@ test('écrans : planning réglable par jour, onglet Extra, remise à zéro, sans
   await seed(page,s,'calendar');
   // Lot 45 : la ligne « 4 muscu · 2 skills » est remplacée par la grille de la semaine et sa légende.
   await expect(page.locator('.calendar-cell')).toHaveCount(7);
-  await expect(page.locator('.calendar-legend')).toContainText('Skills');
+  // Lot 46 : skills et tir sont dans Extra ; un jour se règle sur Auto, Muscu ou Repos.
+  await expect(page.locator('.calendar-legend')).toContainText('Force');
   const firstFree=page.locator('.calendar-day-mode').first();
-  await firstFree.selectOption('skills');
-  expect(Object.values((await state(page)).calendar.dates)).toContain('skills');
+  await firstFree.selectOption('off');
+  expect(Object.values((await state(page)).calendar.dates)).toContain('off');
   await noOverflow(page);
   // Lot 41 : la nutrition a quitté l'app ; l'onglet Extra la remplace.
   await page.locator('.bottom-nav button',{hasText:'Extra'}).click();

@@ -70,7 +70,7 @@ function PTPathway({data,update,go,notify}) {
   // « la prochaine séance A/B/C non faite » pendant que l'accueil lançait la séance du jour du planning : deux programmes différents.
   const SPL = window.SeasonPlan, now = PT.dateKey();
   const week = SPL ? SPL.weekSchedule(data, now, now) : null;
-  const ORDER = ['pathway','reset','muscu','vivacite','skills','shooting','cardio'];
+  const ORDER = ['pathway','reset','muscu','vivacite','skills','shooting','cardio','warmup'];
   const sorted = d => d.items.filter(x => x.type !== 'care').sort((a,b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
   const todayDay = week ? week.days.find(d => d.date === now) : null;
   const todayLeft = todayDay ? sorted(todayDay).filter(x => x.status === 'planned') : [];

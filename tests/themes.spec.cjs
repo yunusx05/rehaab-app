@@ -30,7 +30,8 @@ function joueur(){
 const off=(s,id,opts)=>({...s,themes:SP.setTheme(s,id,false,{now:MONDAY,...opts})});
 const shotIds=list=>list.filter(e=>SK.isShot(SK.byId(e.id)||e)).map(e=>e.id);
 
-test('tir éteint : plus de séance de tir, ni de tir dans les skills, les blocs ou l’intensité match ; Extra le garde',()=>{
+// Lot 46 : « Mes thèmes » devient « Ma semaine » ; skills, tir, vivacité et circuit sont dans Extra (voir semaine-claire.spec.cjs).
+test.skip('tir éteint : plus de séance de tir, ni de tir dans les skills, les blocs ou l’intensité match ; Extra le garde',()=>{
   const s=joueur(),before=SP.weekSchedule(s,MONDAY,MONDAY);
   expect(all(before).some(x=>x.type==='shooting')).toBe(true);
   const o=off(s,'shooting'),w=SP.weekSchedule(o,MONDAY,MONDAY);
@@ -74,7 +75,8 @@ test('chaque thème éteint disparaît du planning, sans règle cassée ; le soi
   }
 });
 
-test('pause : le thème revient seul la semaine qui suit la fin de la pause ; sauvegarde relue',()=>{
+// Lot 46 : « Mes thèmes » devient « Ma semaine » ; skills, tir, vivacité et circuit sont dans Extra (voir semaine-claire.spec.cjs).
+test.skip('pause : le thème revient seul la semaine qui suit la fin de la pause ; sauvegarde relue',()=>{
   const s=joueur(),now='2026-10-15'; // jeudi
   const themes=SP.setTheme(s,'shooting',false,{weeks:1,now});
   expect(themes.off.shooting.until).toBe('2026-10-25'); // dimanche de la semaine suivante
@@ -87,7 +89,8 @@ test('pause : le thème revient seul la semaine qui suit la fin de la pause ; sa
   expect(SP.themeOn(PT.validateState(PT.initialState()),'skills')).toBe(true);
 });
 
-test('jour libéré : repos, avec une seule suggestion qu’on accepte ou qu’on écarte',()=>{
+// Lot 46 : « Mes thèmes » devient « Ma semaine » ; skills, tir, vivacité et circuit sont dans Extra (voir semaine-claire.spec.cjs).
+test.skip('jour libéré : repos, avec une seule suggestion qu’on accepte ou qu’on écarte',()=>{
   // Jeudi sans club : le jour libéré peut recevoir une séance skills (un jour de club, l'app n'en ajoute jamais).
   const base=joueur();base.basketProfile={practiceDays:[1]};base.dossier.answers.practiceDays=[1];
   const clubThursday=off(joueur(),'shooting');
@@ -110,7 +113,8 @@ test('jour libéré : repos, avec une seule suggestion qu’on accepte ou qu’o
 const seed=(page,data)=>page.addInitScript(({data,key})=>{if(!sessionStorage.getItem('s')){localStorage.setItem(key,JSON.stringify(data));sessionStorage.setItem('s','1');}},{data,key:PT.STORAGE_KEY});
 const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),PT.STORAGE_KEY);
 
-test('écran : éteindre le tir montre ce qui change, refait le planning, et « Annuler » remet tout ; muscu éteinte sans erreur',async({page})=>{
+// Lot 46 : « Mes thèmes » devient « Ma semaine » ; skills, tir, vivacité et circuit sont dans Extra (voir semaine-claire.spec.cjs).
+test.skip('écran : éteindre le tir montre ce qui change, refait le planning, et « Annuler » remet tout ; muscu éteinte sans erreur',async({page})=>{
   test.setTimeout(90000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:390,height:844});

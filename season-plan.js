@@ -82,11 +82,8 @@
   // Le soin n'est pas un thème : il reste au programme tant qu'une douleur est active.
   const THEMES = {
     muscu:{label:'Muscu',icon:'weight',what:'Ton parcours « Retour au jeu » et la muscu complémentaire.'},
-    skills:{label:'Skills',icon:'court',what:'Dribble, finition, appuis, défense. Le tir suit son propre réglage.'},
-    shooting:{label:'Tir',icon:'basket',what:'La séance de tir, et le tir dans les skills et les blocs après la muscu. Extra le garde à la carte.'},
-    vivacite:{label:'Vivacité',icon:'spark',what:'Départs, appuis rapides, 15 min au terrain.'},
-    cardio:{label:'Cardio',icon:'run',what:'Corde, course fractionnée, navettes, sable.'},
-    circuit:{label:'Circuit training',icon:'run',what:'Circuit full body à la maison, une fois par semaine.'}
+    // Lot 46 : skills, tir, vivacité et circuit ne sont plus au planning (Extra) : seuls la force et le cardio restent des thèmes.
+    cardio:{label:'Cardio',icon:'run',what:'Corde, course fractionnée, navettes, sable.'}
   };
   function blankThemes() {return {off:{},dismissed:[]};}
   function validateThemes(v) {
@@ -112,12 +109,10 @@
     return {...t,off};
   }
   // Un type de journée qui n'a plus de sens quand un thème est éteint (ex. « Shooting » sans le tir).
+  // Lot 46 : skills et tir se font dans Extra ; les jours « Skills », « Shooting » et « Muscu + skills » n'existent plus au planning
+  // (réglages anciens gardés en mémoire, lus comme « Auto », ou « Muscu » pour « Muscu + skills »).
   function modeAllowed(state,mode,date) {
-    const on=id=>themeOn(state,id,date);
-    if(mode==='shooting') return on('shooting');
-    if(mode==='skills') return on('skills')||on('shooting');
-    if(mode==='both') return on('skills')&&on('muscu');
-    return true;
+    return !['shooting','skills','both'].includes(mode);
   }
   function modesFor(state,date=today()) {return Object.fromEntries(Object.entries(MODES).filter(([m])=>modeAllowed(state,m,date)));}
   function blankCalendar() {return {moves:{},skips:{},forced:{},week:{},dates:{},excused:null,rain:[],courtNear:false};}
@@ -157,7 +152,7 @@
     const m=cal.dates[date]||cal.week[weekday(date)]||'auto';
     // Lot 45 : réglage gardé, mais sans effet tant que son thème est éteint (« Muscu + skills » sans skills → muscu).
     if(modeAllowed(state,m,date)) return m;
-    if(m==='both') return themeOn(state,'muscu',date)?'muscu':'skills';
+    if(m==='both') return themeOn(state,'muscu',date)?'muscu':'auto';
     return 'auto';
   }
   // every : appliquer à ce jour de la semaine, toutes les semaines (le réglage ponctuel de ce jour est retiré).
@@ -252,8 +247,13 @@
     const shots=Math.max(shootDays,hoop||sk||(state.shooting&&(state.shooting.sessions||[]).length)?1:0);
     for(let i=0;i<shots;i++) out.push({key:`T${i+1}`,type:'shooting',label:'Séance de tir · dribble puis full shoot',legs:'light',minutes:Math.min(max,40)});
     if(activePains(state).length) out.push({key:'C1',type:'care',label:'Soin de la zone sensible',legs:'light',minutes:10},{key:'C2',type:'care',label:'Soin de la zone sensible',legs:'light',minutes:10});
-    return out;
+    // Lot 46 : une semaine qu'on peut tenir. Le planning ne garde que la force, le cardio et le soin ;
+    // skills, tir, vivacité et circuit se font à la carte dans Extra.
+    return out.filter(x=>PLANNED.includes(x.type)&&x.kind!=='wod');
   }
+  const PLANNED=['pathway','reset','muscu','cardio','care'];
+  // Ce qui compte dans « x séances sur N » : ni le soin, ni l'échauffement avant le club.
+  const counted=x=>x.type!=='care'&&x.type!=='warmup';
 
   // Jours libres du dossier ; sans réponse, tous les jours sauf le match.
   function freeDays(state) {
@@ -300,6 +300,8 @@
     if((item.type==='shooting'||item.type==='skills')&&placed.some(x=>x!==item&&x.type==='skills'&&x.date===date)) return 'Déjà une séance skills ce jour-là.';
     if(item.legs==='heavy'&&placed.some(x=>x!==item&&x.legs==='heavy'&&Math.abs(diff(x.date,date))<2)) return '48 heures minimum entre deux séances de jambes lourdes.';
     if(item.physical&&placed.some(x=>x!==item&&x.physical&&x.date===date)) return 'Une seule séance physique par jour.';
+    // Lot 46 : une seule séance par jour (le soin et l'échauffement avant le club ne comptent pas).
+    if(counted(item)&&placed.some(x=>x!==item&&counted(x)&&x.date===date)) return 'Déjà une séance ce jour-là : une seule par jour.';
     if(item.type==='vivacite'&&placed.some(x=>x!==item&&x.legs==='heavy'&&x.date===date)) return 'Vivacité et jambes lourdes le même jour : trop de charge.';
     // Lot 26 : un seul cardio par jour, même sans impact (un plan commencé un dimanche empilait corde + course le même jour).
     if(relax<2&&item.type==='cardio'&&placed.some(x=>x!==item&&x.type==='cardio'&&x.date===date)) return 'Une seule séance de cardio par jour.';
@@ -362,7 +364,7 @@
         // Un jour que tu as réglé pour ce type de séance passe devant.
         const skillsType=item.type==='skills'||item.type==='shooting';
         const wanted=d.mode==='both'||d.mode==='skills'&&skillsType||d.mode==='muscu'&&!skillsType;
-        return {d,score:gap*2-load*(d.mode==='both'?0:3)-(d.club.practice?2:0)+(wanted&&item.type!=='care'?8:0)+(d.mode==='shooting'&&item.type==='shooting'?12:0)+(item.type==='care'&&!placed.some(x=>x.date===d.date)?3:0)+(item.kind==='court'&&placed.some(x=>x.type==='vivacite'&&x.date===d.date)?20:0)};
+        return {d,score:gap*2-load*(d.mode==='both'?0:3)+(d.club.practice?(item.physical&&item.legs!=='heavy'?3:-2):0)+(wanted&&item.type!=='care'?8:0)+(d.mode==='shooting'&&item.type==='shooting'?12:0)+(item.type==='care'&&!placed.some(x=>x.date===d.date)?3:0)+(item.kind==='court'&&placed.some(x=>x.type==='vivacite'&&x.date===d.date)?20:0)};
       }).sort((a,b)=>b.score-a.score||a.d.weekday-b.d.weekday);
       // Lot 44 : jour fixe du circuit (Ma semaine type). Ton choix passe devant le placement auto ; une règle cassée s'affiche sur la séance.
       if(item.kind==='wod'&&Number.isInteger(circuitDay)){
@@ -424,6 +426,12 @@
       item.status=s?'done':diff(item.date,now)<0?'missed':'planned';item.doneDate=s?s.date:null;
       days.find(d=>d.date===item.date).items.push(item);
     });
+    // Lot 46 : chaque jour de club a son échauffement « Avant entraînement ». Affiché, jamais compté comme manqué.
+    days.forEach(d=>{
+      if(!d.club.practice||d.club.match||d.before) return;
+      const s=sessions.find(x=>!used.has(x.id)&&x.source==='warmup'&&x.warmupId==='practice'&&x.date===d.date);if(s)used.add(s.id);
+      d.items.push({key:`W${d.weekday}`,type:'warmup',warmupId:'practice',label:'Échauffement avant le club',legs:'light',minutes:12,date:d.date,status:s?'done':diff(d.date,now)<0?'skipped':'planned',doneDate:s?s.date:null,optional:true});
+    });
     days.forEach(d=>{d.qi=!d.club.match;d.weighIn=d.weekday===0;});
     delete days.nextClub;delete days.prevClub;delete days.maxMinutes;
     const skillsWanted=all.filter(x=>x.type==='skills'&&!skips.includes(x.key)).length,skillsPlaced=placed.filter(x=>x.type==='skills').length;
@@ -435,7 +443,7 @@
     const out=[],placed=schedule.days.flatMap(d=>d.items);
     const days=schedule.days.map(d=>({...d}));days.courtAway=courtAway(state);days.nextClub=clubOf(state,at(schedule.monday,7));days.prevClub=clubOf(state,at(schedule.monday,-1));days.maxMinutes=Math.max(30,Math.round((Number((state.dossier&&state.dossier.answers||{}).maxMinutes)||75)*1.15));
     // Une séance placée malgré une règle (ton choix, ou le circuit faute de mieux) porte déjà son alerte : elle ne rend pas fautives les autres.
-    const kept=placed.filter(x=>!x.forced);
+    const kept=placed.filter(x=>!x.forced&&x.type!=='warmup');
     kept.forEach(item=>{const r=ruleBreak(item,item.date,kept,days);if(r)out.push({key:item.key,date:item.date,rule:r});});
     if(placed.filter(x=>x.physical).length>schedule.target) out.push({key:'*',rule:'Plus de séances physiques que l’objectif de la semaine.'});
     return out;
@@ -644,7 +652,7 @@
     const started=build(state,at(monday,7)).start;
     if(diff(at(monday,6),started)<0) return {monday,end:at(monday,6),planned:0,done:0,missed:[],tests:[],qi:{answered:0,correct:0},weight:null,shooting:null,pains:[],suggestions:[],before:true};
     const end=at(monday,6),inWeek=d=>typeof d==='string'&&diff(d,monday)>=0&&diff(d,end)<=0;
-    const sch=weekSchedule(state,monday,at(monday,7)),list=sch.days.flatMap(d=>d.items).filter(x=>x.type!=='care');
+    const sch=weekSchedule(state,monday,at(monday,7)),list=sch.days.flatMap(d=>d.items).filter(counted);
     const done=list.filter(x=>x.status==='done'),missedList=list.filter(x=>x.status==='missed');
     const symptoms=(state.symptoms||[]).filter(s=>s&&(inWeek(s.date)||inWeek(s.updatedAt&&String(s.updatedAt).slice(0,10))));
     const weights=(state.measurements||[]).filter(m=>m.weight!==''&&m.weight!=null).sort((a,b)=>a.date.localeCompare(b.date));

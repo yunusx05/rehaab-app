@@ -145,7 +145,8 @@ test('lot 39 : terrain loin (réglage par défaut) : séance du parcours à la m
   expect(BP.withVivacite(PT,JP,d,a)).toBe(a);
 });
 
-test('lot 39 : terrain loin : le planning met vivacité et navettes un jour de terrain, jamais un jour muscu ni un jour de club',()=>{
+// Lot 46 : la vivacité n'est plus au planning (Extra › Explosivité).
+test.skip('lot 39 : terrain loin : le planning met vivacité et navettes un jour de terrain, jamais un jour muscu ni un jour de club',()=>{
   const SP=require('../season-plan.js');global.BasketPathway=BP;
   const d=player([]);d.calendar={week:{0:'muscu',1:'skills',2:'muscu',3:'shooting',4:'muscu',5:'skills',6:'off'}};
   d.basketProfile={practiceDays:[1,3]};d.cardio={perWeek:3,chosen:true};d.pathway={...BP.create(),step:3};
