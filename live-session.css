@@ -128,3 +128,6 @@
 .done-today>.text-button{flex:none;font-size:.75rem}
 @keyframes countPulse{0%{transform:scale(1)}15%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media(max-width:350px){.gear-items{grid-template-columns:1fr}.live-countdown strong{font-size:5.2rem}.done-today{flex-wrap:wrap}}
+/* Lot 47 : aperçu de séance compact. Un exercice = une ligne ; les réglages s'ouvrent au toucher. */
+.exercise-fold{border:1px solid var(--line);border-radius:12px;background:var(--surface)}.exercise-fold+.exercise-fold{margin-top:.45rem}.exercise-fold-head{display:flex;align-items:center;gap:.75rem;padding:.7rem .85rem;min-height:56px;cursor:pointer;list-style:none}.exercise-fold-head::-webkit-details-marker{display:none}.exercise-fold-head:after{content:'+';margin-left:auto;color:var(--muted);font-size:1.1rem}.exercise-fold[open]>.exercise-fold-head:after{content:'−'}.exercise-fold-text{display:flex;flex-direction:column;gap:.15rem;min-width:0}.exercise-fold-text strong{font-size:.92rem;line-height:1.25}.exercise-fold-text small{color:var(--sub);font-size:.74rem}.exercise-fold>.exercise-item{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.routine-preview.disclosure>summary{padding:.2rem 0;min-height:44px}.routine-preview.disclosure>summary strong{color:var(--accent);margin-right:.35rem}

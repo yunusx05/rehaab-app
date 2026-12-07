@@ -70,6 +70,8 @@ test('profil, douleur et export restent accessibles', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer le signalement' }).click();
   await expect(page.getByText(/Signalement enregistré/)).toBeVisible();
   await page.getByRole('button', { name: 'Moi', exact: true }).click();
+  // Lot 47 : les réglages secondaires sont dans un bloc replié « Réglages ».
+  await page.locator('#settings > summary').click();
   await page.getByText('Mes données & sauvegardes').click();
   await expect(page.getByRole('button', { name: 'Exporter toutes mes données' })).toBeVisible();
 });

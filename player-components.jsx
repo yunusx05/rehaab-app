@@ -192,16 +192,14 @@ function PTQuestionnaires({data,go}){
   const pct=PD?PD.completeness(data.dossier).percent:0,pains=PT.activeSymptoms(data).length,player=data.player||{};
   const list=[
     {id:'dossier',icon:'profile',title:'Dossier joueur',done:pct>=100,text:pct?`Rempli à ${pct} %${when(data.dossier?.date)}`:'Gabarit, pause, blessures, disponibilités, objectifs',go:()=>go('dossier')},
-    {id:'player',icon:'basket',title:'Poste & profil de jeu',done:!!player.position,text:player.position&&JP?`${JP.positions[player.position]?.label||''}${(player.archetypes||[]).length?' · '+player.archetypes.map(a=>JP.archetypes[a]?.label).join(', '):''}`:'Ton poste, ton style, tes objectifs physiques',go:()=>go('player')},
-    {id:'game',icon:'court',title:'Mon jeu & mon club',done:!!BPr?.complete(data.basketProfile),text:BPr?.complete(data.basketProfile)?`Forces, faiblesses et club renseignés${when(data.basketProfile?.date)}`:'Forces, faiblesses, jours de club et de match',go:()=>go('basket-profile')},
-    {id:'bilan',icon:'chart',title:'Bilan physique & tests',done:!!data.athletic?.date,text:data.athletic?.date?`Fait${when(data.athletic.date)} · détente, sprint, force`:'Questions + tests : détente, sprint, force',go:()=>go('bilan')},
-    {id:'skills',icon:'spark',title:'Niveau skills basket',done:!!SK?.complete(data.skills),text:SK?.complete(data.skills)?`Fait${when(data.skills?.profile?.date)}`:'Dribble, tir, finition, défense : ton niveau de départ',go:()=>go(SK?.complete(data.skills)?'skills':'skills-quiz')},
-    {id:'pain',icon:'pain',title:'Mes douleurs du moment',done:true,text:pains?`${pains} douleur${pains>1?'s':''} suivie${pains>1?'s':''} · soin intégré aux séances`:'Aucune douleur signalée',go:()=>go('symptoms')},
-    {id:'gear',icon:'weight',title:'Mon matériel',done:data.owned.length>1,text:`${data.owned.length} élément${data.owned.length>1?'s':''} coché${data.owned.length>1?'s':''}`,go:()=>go('player')}
-  ].sort((a,b)=>a.done-b.done);
+    // Lot 47 : quatre entrées. Le dossier couvre poste, profil et « Mon jeu » ; les tests sont dans Plan et « Ma progression » ; le niveau skills dans Extra.
+    {id:'week',icon:'today',title:'Ma semaine',done:true,text:(()=>{const SPx=window.SeasonPlan,days=(data.basketProfile?.practiceDays||[]).map(d=>SPx?SPx.DAYS[d].slice(0,3).toLowerCase():d);const now=PT.dateKey(),items=SPx?SPx.weekSchedule(data,now,now).days.flatMap(d=>d.items):[],f=items.filter(x=>['pathway','reset','muscu'].includes(x.type)).length,c=items.filter(x=>x.type==='cardio').length;return `${days.length?`Club ${days.join(', ')}`:'Pas de club'} · ${f} force${f>1?'s':''} + ${c} cardio`;})(),go:()=>go('themes')},
+    {id:'gear',icon:'weight',title:'Mon matériel',done:data.owned.length>1,text:`${data.owned.length} élément${data.owned.length>1?'s':''} coché${data.owned.length>1?'s':''}`,go:()=>{const s=document.getElementById('settings'),g=document.getElementById('gear');if(s&&g){s.open=true;g.open=true;g.scrollIntoView({block:'start',behavior:'smooth'});}else go('player');}},
+    {id:'pain',icon:'pain',title:'Mes douleurs du moment',done:true,text:pains?`${pains} douleur${pains>1?'s':''} suivie${pains>1?'s':''} · soin intégré aux séances`:'Aucune douleur signalée',go:()=>go('symptoms')}
+  ];
   const todo=list.filter(x=>!x.done).length;
   return <section className="stack-sm questionnaires" aria-labelledby="questionnaires-title">
-    <div className="topline"><h2 id="questionnaires-title">Mes questionnaires</h2><span className="caption">{todo?`${todo} à faire`:'Tout est à jour'}</span></div>
+    <div className="topline"><h2 id="questionnaires-title">Mes réglages</h2><span className="caption">{todo?`${todo} à faire`:'Tout est à jour'}</span></div>
     <div className="home-options">{list.map(x=><button key={x.id} className={`home-action${x.done?'':' is-todo'}`} onClick={x.go}><PTIcon name={x.icon}/><span><strong>{x.title}{!x.done&&<em className="todo-badge">À faire</em>}</strong><small>{x.text}</small></span><PTIcon name="arrow" size={18}/></button>)}</div>
   </section>;
 }

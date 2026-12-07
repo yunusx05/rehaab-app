@@ -296,9 +296,12 @@ function PTWeekReview({data,update,notify}){
   if(!r.planned&&!r.tests.length&&!r.weight)return null;
   const close=accepted=>update(s=>{let next=s;accepted.forEach(id=>{next=SP.applySuggestion(next,id);});return {...next,weeklyReviews:[...(s.weeklyReviews||[]),{monday,date:PT.dateKey(),accepted,message:ai||''}].slice(-26)};});
   const askAi=async()=>{setLoading(true);try{const res=await fetch('/api/coach',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'review',context:{review:r,suggestions:r.suggestions},messages:[{role:'user',text:'Fais le debrief de ma semaine.'}]})});const j=await res.json();if(!res.ok||j.error)throw new Error();setAi(j.message);}catch(e){notify('Debrief IA indisponible : le bilan ci-dessus reste valable.');}setLoading(false);};
+  // Lot 47 : carte courte, sous la séance du jour. Le détail s'ouvre à la demande ; « C'est noté » la range.
+  const hasLighter=r.suggestions.some(s=>s.id==='lighter');
   return <section className="card stack-sm week-review">
-    <span className="eyebrow">Bilan de la semaine</span>
-    <h2>{r.done} séance{r.done>1?'s':''} sur {r.planned} prévue{r.planned>1?'s':''}.</h2>
+    <span className="eyebrow">Semaine dernière</span>
+    <h2>{r.done} séance{r.done>1?'s':''} faite{r.done>1?'s':''} sur {r.planned}.</h2>
+    <details className="disclosure week-review-more"><summary>Voir le bilan</summary><div className="stack-sm">
     <ul className="reason-list">
       {r.missed.length>0&&<li>Manquées : {r.missed.join(', ')}.</li>}
       {r.weight&&<li>Poids : {r.weight.value} kg{r.weight.change!==null?` (${r.weight.change>0?'+':''}${r.weight.change} kg)`:''}.</li>}
@@ -308,15 +311,24 @@ function PTWeekReview({data,update,notify}){
     </ul>
     {ai&&<p className="coach-quote">{ai}</p>}
     {r.suggestions.length>0&&<div className="stack-sm">{r.suggestions.map(s=><p key={s.id} className="fine"><strong>{s.label}.</strong> {s.why}</p>)}</div>}
-    <div className="stack-sm">
-      {r.suggestions.some(s=>s.id==='lighter')&&<PTButton primary onClick={()=>{close(['lighter']);notify('Semaine prochaine : une séance de moins.');}}>Accepter : une séance de moins</PTButton>}
-      <PTButton quiet onClick={()=>{close([]);notify('Bilan enregistré.');}}>{r.suggestions.some(s=>s.id==='lighter')?'Garder mon plan':'C’est noté'}</PTButton>
-      {!ai&&<button className="text-button" disabled={loading} onClick={askAi}>{loading?'Le coach lit ta semaine…':'Debrief du coach (IA)'}</button>}
-    </div>
+    {hasLighter&&<PTButton onClick={()=>{close(['lighter']);notify('Semaine prochaine : une séance de moins.');}}>Accepter : une séance de moins</PTButton>}
+    {!ai&&<button className="text-button" disabled={loading} onClick={askAi}>{loading?'Le coach lit ta semaine…':'Debrief du coach (IA)'}</button>}
+    </div></details>
+    <PTButton quiet onClick={()=>{close([]);notify(hasLighter?'Bilan enregistré : ton plan reste le même.':'Bilan enregistré.');}}>C’est noté</PTButton>
   </section>;
 }
 
 // Bandeau de la semaine sur l'accueil : un point par séance prévue, le jour J mis en avant ; un appui ouvre le calendrier.
+// Lot 47 : une ligne « Ma progression · x/N cette semaine » à la place du radar de l'accueil.
+function PTProgressLine({data,go}){
+  if(!SP)return null;
+  const now=PT.dateKey(),items=SP.weekSchedule(data,now,now).days.flatMap(d=>d.items).filter(x=>x.type!=='care'&&x.type!=='warmup');
+  const done=items.filter(x=>x.status==='done').length;
+  return <button className="progress-line sport-reveal" onClick={()=>go(window.PTProgress?'progress':'card')}>
+    <PTIcon name="chart" size={18}/><span><small>Ma progression</small><strong>{done}/{items.length} cette semaine</strong></span><PTIcon name="arrow" size={16}/>
+  </button>;
+}
+
 function PTWeekStrip({data,go}){
   if(!SP)return null;
   const now=PT.dateKey(),week=SP.weekSchedule(data,now,now),today=week.days.find(d=>d.date===now);

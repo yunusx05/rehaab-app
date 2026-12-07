@@ -331,61 +331,9 @@ function PTPathway({
     role: "alert"
   }, error), /*#__PURE__*/React.createElement("details", {
     className: "disclosure"
-  }, /*#__PURE__*/React.createElement("summary", null, "Le contenu des s\xE9ances de l\u2019\xE9tape"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("summary", null, "Les r\xE8gles de l\u2019\xE9tape"), /*#__PURE__*/React.createElement("div", {
     className: "stack"
-  }, /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Le planning place ces s\xE9ances sur tes jours de muscu. Tu peux en faire une maintenant si tu as rat\xE9 son jour."), /*#__PURE__*/React.createElement(PTChips, {
-    value: minutes,
-    onChange: setMinutes,
-    options: [{
-      value: 0,
-      label: 'Séance complète'
-    }, {
-      value: 30,
-      label: '30 min'
-    }, {
-      value: 45,
-      label: '45 min'
-    }]
-  }), step.days.map(day => {
-    const plan = BP.sessionPlan(PT, JP, data, p, day.key, {
-      minutes: minutes || undefined
-    });
-    const done = status.done.includes(day.key);
-    return /*#__PURE__*/React.createElement("article", {
-      key: day.key,
-      className: `card stack-sm pathway-day is-compact${done ? ' is-done' : ''}`
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "exercise-summary"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "exercise-number"
-    }, done ? /*#__PURE__*/React.createElement(PTIcon, {
-      name: "check",
-      size: 16
-    }) : day.key), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", null, day.name), /*#__PURE__*/React.createElement("p", null, plan.error ? 'Indisponible aujourd’hui' : `~${plan.estimatedMinutes} min · ${plan.exercises.length} mouvements`, done ? ' · faite cette semaine' : ''))), plan.error ? /*#__PURE__*/React.createElement("p", {
-      className: "fine"
-    }, plan.error) : /*#__PURE__*/React.createElement("details", {
-      className: "dose-details"
-    }, /*#__PURE__*/React.createElement("summary", null, "Les ", plan.exercises.length, " mouvements"), /*#__PURE__*/React.createElement("ul", {
-      className: "dose-list"
-    }, plan.exercises.map(e => /*#__PURE__*/React.createElement("li", {
-      key: e.id
-    }, /*#__PURE__*/React.createElement("span", null, e.name), /*#__PURE__*/React.createElement("small", null, ptRoleLabel(e.pathwayRole), " \xB7 ", ptDoseLabel(e)))))), confirm === day.key && /*#__PURE__*/React.createElement("div", {
-      className: "notice warning stack-sm"
-    }, /*#__PURE__*/React.createElement("p", null, "Une s\xE9ance est en cours. La remplacer effacera ce qui n\u2019a pas \xE9t\xE9 enregistr\xE9."), /*#__PURE__*/React.createElement(PTButton, {
-      onClick: () => launch(day.key)
-    }, "Remplacer et pr\xE9parer"), /*#__PURE__*/React.createElement(PTButton, {
-      quiet: true,
-      onClick: () => {
-        setConfirm(null);
-        go('session');
-      }
-    }, "Reprendre la s\xE9ance en cours")), !plan.error && confirm !== day.key && /*#__PURE__*/React.createElement("button", {
-      className: "text-button",
-      onClick: () => launch(day.key)
-    }, done ? 'Refaire cette séance' : 'Faire celle-ci maintenant', " \u2192"));
-  }), /*#__PURE__*/React.createElement("ul", {
+  }, /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
   }, /*#__PURE__*/React.createElement("li", null, "Trois s\xE9ances par semaine", step.days.length === 2 ? ' (deux à cette étape)' : '', ". Au moins un jour entre deux s\xE9ances de jambes."), step.rules.map(r => /*#__PURE__*/React.createElement("li", {
     key: r
@@ -779,22 +727,11 @@ function PTPlanArsenal({
   const tests = data.pathway ? Object.values(data.pathway.tests || {}).reduce((n, l) => n + (l || []).length, 0) : 0;
   return /*#__PURE__*/React.createElement("div", {
     className: "image-grid plan-arsenal"
-  }, /*#__PURE__*/React.createElement(PTImageTile, {
-    photo: ptHub('season'),
-    badge: phase?.phase ? `Semaine ${phase.week}` : null,
-    title: "Mon plan de saison",
-    text: phase?.phase ? phase.phase.name : 'Les phases et l’architecte IA.',
-    onClick: () => go('plan')
-  }), prog && /*#__PURE__*/React.createElement(PTImageTile, {
+  }, prog && /*#__PURE__*/React.createElement(PTImageTile, {
     photo: ptHub('muscu'),
     title: "Ma muscu",
     text: prog && PPR ? `${PPR.familyById(prog.familyId)?.short || 'Programme'} · semaine ${PPR.progressOf(prog).currentWeek}/${prog.weeks}` : 'Programme à côté du parcours, sans le doubler.',
     onClick: () => go(prog ? 'program' : 'program-new')
-  }), /*#__PURE__*/React.createElement(PTImageTile, {
-    photo: ptHub('skills'),
-    title: "Mes skills basket",
-    text: SK?.complete(data.skills) ? 'Dribble, tir, finition, défense, moves.' : 'Questionnaire puis programme à ton niveau.',
-    onClick: () => go('skills')
   }), /*#__PURE__*/React.createElement(PTImageTile, {
     photo: ptHub('tests'),
     badge: tests ? `${tests} mesure${tests > 1 ? 's' : ''}` : null,
@@ -806,10 +743,5 @@ function PTPlanArsenal({
     title: "Tous les exercices",
     text: `${PT.allExercises(data).length + (window.BasketSkills?.drills.length || 0)} mouvements, filtres basket.`,
     onClick: () => go('library')
-  }), /*#__PURE__*/React.createElement(PTImageTile, {
-    photo: ptHub('shooting'),
-    title: "Mes s\xE9ances de tir",
-    text: window.Shooting?.summary(data.shooting) || 'Compteur en direct, % par semaine, carte de tir.',
-    onClick: () => go('shooting')
   }));
 }

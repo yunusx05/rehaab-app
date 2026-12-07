@@ -85,5 +85,13 @@ function PTExtra({data,update,go,notify}){
           <PTButton primary onClick={start}>Lancer cette séance<PTIcon name="arrow" size={18}/></PTButton>
         </>:<p className="fine">{plan?.error||'Choisis un thème.'}</p>}
       </section>
+      {/* Lot 47 : les raccourcis récup et soins (avant sur l'accueil) et les outils basket (avant dans Plan) vivent ici. */}
+      {typeof PTHomeBlocks==='function'&&<section className="stack-sm extra-recup"><h2>Récup & soins</h2><PTHomeBlocks data={data} update={update} go={go} notify={notify}/></section>}
+      <section className="stack-sm"><h2>Mes outils basket</h2>
+        <div className="home-options">
+          <button className="home-action" onClick={()=>go('skills')}><PTIcon name="court"/><span><strong>Mes skills · mon niveau</strong><small>Ton palier, le questionnaire, tes dernières séances skills.</small></span><PTIcon name="arrow" size={18}/></button>
+          <button className="home-action" onClick={()=>go('shooting')}><PTIcon name="basket"/><span><strong>Compteur de tir</strong><small>Réussis / ratés en direct, % par semaine, carte de tir.</small></span><PTIcon name="arrow" size={18}/></button>
+        </div>
+      </section>
     </div></>;
 }

@@ -17,6 +17,12 @@ async function seed(page,data,route){
   await page.addInitScript(({data,key})=>{if(!sessionStorage.getItem('test-seeded')){localStorage.setItem(key,JSON.stringify(data));sessionStorage.setItem('test-seeded','1');}},{data,key:PT.STORAGE_KEY});
   await page.goto('/#'+route);await expect(page.locator('.personal-app')).toBeVisible({timeout:20000});
 }
+// Lot 47 : Plan ne lance plus les séances A/B/C hors planning ; le test prépare la séance A de l'étape comme le ferait le planning.
+async function launchStep(page){
+  await page.waitForTimeout(300);
+  await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)),BP=window.BasketPathway;const day=BP.stepById(s.pathway.step).days[0].key;s.draft=BP.sessionPlan(window.PersonalTraining,window.PlayerProfile,s,s.pathway,day);localStorage.setItem(key,JSON.stringify(s));},PT.STORAGE_KEY);
+  await page.goto('/#preview');await page.reload();
+}
 // L'app regroupe ses écritures (250 ms) : on attend la sauvegarde avant de la lire.
 async function state(page){await page.waitForTimeout(300);return page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PT.STORAGE_KEY);}
 async function noOverflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
@@ -105,9 +111,7 @@ test('parcours dans l’app : lancer une séance, la terminer, le suivi avance',
   await page.getByRole('button',{name:'Plan',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Fondations.'})).toBeVisible();
   await noOverflow(page);
-  // Lot 41 : le Plan suit le planning ; les séances de l'étape restent faisables à la demande, dans « Le contenu des séances ».
-  await page.getByText('Le contenu des séances de l’étape').click();
-  await page.getByRole('button',{name:/Faire celle-ci maintenant/}).first().click();
+  await launchStep(page);
   await page.getByRole('button',{name:'Rien à signaler'}).click();
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toBeVisible();
   const draft=(await state(page)).draft;

@@ -14,7 +14,7 @@ function PTSkillsHome({data,update,go,notify}){
   const SK=window.BasketSkills,TL=window.TrainingLoad;
   const s=SK.validate(data.skills),day=TL?TL.day(data):null,hoop=SK.hoopToday(s);
   const setSkills=fn=>update(st=>({...st,skills:fn(SK.validate(st.skills))}));
-  if(!SK.complete(s))return <><PTPageHead onBack={()=>go('pathway')} eyebrow="Skills basket" title="Mes skills.">Dribble, tir, finition, appuis : un programme à ton niveau, relié à ta muscu et à ton parcours.</PTPageHead><div className="stack-lg">
+  if(!SK.complete(s))return <><PTPageHead onBack={()=>go('extra')} eyebrow="Skills basket" title="Mes skills.">Dribble, tir, finition, appuis : un programme à ton niveau, relié à ta muscu et à ton parcours.</PTPageHead><div className="stack-lg">
     <section className="card stack"><h2>Commence par le questionnaire</h2><p className="fine">Deux minutes : tu notes chaque point (main faible, dribble tête haute, catch & shoot, finition…). Ton palier de départ et tes priorités en sortent.</p><PTButton primary onClick={()=>go('skills-quiz')}>Faire le questionnaire<PTIcon name="arrow" size={18}/></PTButton></section>
     <div className="home-options">{Object.entries(SK.areas).map(([id,a])=><div key={id} className="home-action"><PTIcon name="basket"/><span><strong>{a.label}</strong><small>{a.style?`Inspiration ${a.style} · `:''}{a.why}</small></span></div>)}</div>
   </div></>;
@@ -22,7 +22,7 @@ function PTSkillsHome({data,update,go,notify}){
   const setProg=(k,v)=>setSkills(x=>({...x,program:{...prog,...(x.program||{}),[k]:v}}));
   const prio=SK.priorities(s,data.player).slice(0,3);
   const last=[...s.log].reverse().slice(0,5);
-  return <><PTPageHead onBack={()=>go('pathway')} eyebrow="Skills basket" title="Mes skills.">{SK.summary(s)}</PTPageHead><div className="stack-lg">
+  return <><PTPageHead onBack={()=>go('extra')} eyebrow="Skills basket" title="Mes skills.">{SK.summary(s)}</PTPageHead><div className="stack-lg">
     <section className="card stack-sm"><span className="eyebrow">Aujourd’hui</span>
       <strong>{day?ptSkillsDayLabel[day.skills]:'Séance skills disponible.'}</strong>
       <label className="check-label"><input type="checkbox" checked={hoop} onChange={e=>setSkills(x=>({...x,hoopDate:e.target.checked?PT.dateKey():null}))}/>J’ai un panier aujourd’hui</label>

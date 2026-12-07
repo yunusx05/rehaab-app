@@ -9,10 +9,15 @@ function PTRoutinePreview({data,plan}){
   const mins=list=>Math.max(1,Math.round(list.reduce((n,e)=>n+ptMoveSeconds(e)+(e.rest||0),0)/60));
   if(!r.warmup.length&&!r.cooldown.length)return plan.warmupSeconds>0?<div className="warmup"><PTIcon name="body" size={26}/><div><h3>Échauffement · {Math.round(plan.warmupSeconds/60)} min</h3><p className="fine">Des gestes faciles, avant de charger.</p></div></div>:null;
   const row=(title,hint,list)=><div className="routine-row"><div className="topline"><h3>{title} · {mins(list)} min</h3><small className="caption">{list.length} mouvements</small></div><p className="fine">{hint}</p><ul className="routine-chips">{list.map(e=><li key={e.id}>{e.name}</li>)}</ul></div>;
-  return <section className="routine-preview card stack-sm" aria-label="Échauffement et retour au calme">
+  // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
+  const parts=[r.warmup.length?`Échauffement ${mins(r.warmup)} min`:'',r.cooldown.length?`retour au calme ${mins(r.cooldown)} min`:''].filter(Boolean).join(' · ');
+  return <details className="routine-preview card disclosure" aria-label="Échauffement et retour au calme">
+    <summary><span><strong>Inclus</strong> {parts}</span></summary>
+    <div className="stack-sm">
     {r.warmup.length>0&&row('Échauffement guidé','Étirements dynamiques et activation, chronométrés. Il change chaque jour.',r.warmup)}
     {r.cooldown.length>0&&row('Retour au calme','Étirements tenus pour ce qui a travaillé, puis une minute de respiration.',r.cooldown)}
-  </section>;
+    </div>
+  </details>;
 }
 
 // Lot 19 : le matériel à sortir avant de commencer (exercices + échauffement + retour au calme), à cocher.
@@ -107,7 +112,7 @@ function PTStretchPicker(props){
   const {data,go,id}=props,RW=window.RehabWarmup;
   const [feel,setFeel]=usePTState(RW.feelings[id]?id:'tension'),[zones,setZones]=usePTState(id==='heavy'?['quads','hamstrings','calves']:[]);
   const launch=o=>{if(o.rehab){go('rehab',o.rehab===true?undefined:o.rehab);return;}ptRecoveryLaunch(props,o);};
-  return <><PTPageHead onBack={()=>go('today')} eyebrow="Récupération" title="Étirements ciblés.">Lourdeur, tension, courbatures : touche les zones sur le personnage, la séance se construit pour elles.</PTPageHead>
+  return <><PTPageHead onBack={()=>go('extra')} eyebrow="Récupération" title="Étirements ciblés.">Lourdeur, tension, courbatures : touche les zones sur le personnage, la séance se construit pour elles.</PTPageHead>
     <PTRecoveryBuilder data={data} feel={feel} setFeel={setFeel} zones={zones} setZones={setZones} launch={launch} label="Voir ma séance"/>
     <PTRehabSources ids={['recovery','behm','foam','tens']}/></>;
 }

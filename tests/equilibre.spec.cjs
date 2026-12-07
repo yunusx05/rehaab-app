@@ -136,6 +136,8 @@ test('écrans : planning réglable par jour, onglet Extra, remise à zéro, sans
   await expect(page.locator('.extra-summary')).toBeVisible();
   await noOverflow(page);
   await page.locator('.bottom-nav button',{hasText:'Moi'}).click();
+  // Lot 47 : les réglages secondaires sont dans un bloc replié « Réglages ».
+  await page.locator('#settings > summary').click();
   await page.getByText('Repartir à zéro').click();
   await page.getByRole('button',{name:'Réinitialiser mon profil'}).click();
   await page.getByRole('button',{name:'Oui, repartir à zéro'}).click();

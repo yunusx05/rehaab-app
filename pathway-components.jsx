@@ -109,19 +109,8 @@ function PTPathway({data,update,go,notify}) {
           </li>;})}</ol>}
         <button className="text-button" onClick={() => go('calendar')}>Changer un jour ou ma semaine type →</button>
         {error && <p className="error" role="alert">{error}</p>}
-        <details className="disclosure"><summary>Le contenu des séances de l’étape</summary><div className="stack">
-          <p className="fine">Le planning place ces séances sur tes jours de muscu. Tu peux en faire une maintenant si tu as raté son jour.</p>
-          <PTChips value={minutes} onChange={setMinutes} options={[{value:0,label:'Séance complète'},{value:30,label:'30 min'},{value:45,label:'45 min'}]}/>
-          {step.days.map(day => {
-            const plan = BP.sessionPlan(PT, JP, data, p, day.key, {minutes: minutes || undefined});
-            const done = status.done.includes(day.key);
-            return <article key={day.key} className={`card stack-sm pathway-day is-compact${done ? ' is-done' : ''}`}>
-              <div className="exercise-summary"><span className="exercise-number">{done ? <PTIcon name="check" size={16}/> : day.key}</span><div><h3>{day.name}</h3><p>{plan.error ? 'Indisponible aujourd’hui' : `~${plan.estimatedMinutes} min · ${plan.exercises.length} mouvements`}{done ? ' · faite cette semaine' : ''}</p></div></div>
-              {plan.error ? <p className="fine">{plan.error}</p> : <details className="dose-details"><summary>Les {plan.exercises.length} mouvements</summary><ul className="dose-list">{plan.exercises.map(e => <li key={e.id}><span>{e.name}</span><small>{ptRoleLabel(e.pathwayRole)} · {ptDoseLabel(e)}</small></li>)}</ul></details>}
-              {confirm === day.key && <div className="notice warning stack-sm"><p>Une séance est en cours. La remplacer effacera ce qui n’a pas été enregistré.</p><PTButton onClick={() => launch(day.key)}>Remplacer et préparer</PTButton><PTButton quiet onClick={() => {setConfirm(null); go('session');}}>Reprendre la séance en cours</PTButton></div>}
-              {!plan.error && confirm !== day.key && <button className="text-button" onClick={() => launch(day.key)}>{done ? 'Refaire cette séance' : 'Faire celle-ci maintenant'} →</button>}
-            </article>;
-          })}
+        {/* Lot 47 : plus de lancement des séances A/B/C ici (hors planning). Un jour manqué : « Faire la séance d’un autre jour » dans le planning. */}
+        <details className="disclosure"><summary>Les règles de l’étape</summary><div className="stack">
           <ul className="reason-list"><li>Trois séances par semaine{step.days.length === 2 ? ' (deux à cette étape)' : ''}. Au moins un jour entre deux séances de jambes.</li>{step.rules.map(r => <li key={r}>{r}</li>)}</ul>
         </div></details>
       </section>
@@ -239,12 +228,10 @@ function PTPlanArsenal({data,go,update,notify}){
   const SP=window.SeasonPlan,phase=SP?SP.build(data).current:null;
   const tests=data.pathway?Object.values(data.pathway.tests||{}).reduce((n,l)=>n+(l||[]).length,0):0;
   return <div className="image-grid plan-arsenal">
-    <PTImageTile photo={ptHub('season')} badge={phase?.phase?`Semaine ${phase.week}`:null} title="Mon plan de saison" text={phase?.phase?phase.phase.name:'Les phases et l’architecte IA.'} onClick={()=>go('plan')}/>
+    {/* Lot 47 : Plan garde la force et les tests. Skills et tir sont dans Extra, le plan de saison dans le planning. */}
     {/* Lot 41 : planning (lien plus haut), abdos (dans Extra) et poids (dans Moi) quittent les outils ; la muscu à côté n'apparaît que si elle existe déjà. */}
     {prog&&<PTImageTile photo={ptHub('muscu')} title="Ma muscu" text={prog&&PPR?`${PPR.familyById(prog.familyId)?.short||'Programme'} · semaine ${PPR.progressOf(prog).currentWeek}/${prog.weeks}`:'Programme à côté du parcours, sans le doubler.'} onClick={()=>go(prog?'program':'program-new')}/>}
-    <PTImageTile photo={ptHub('skills')} title="Mes skills basket" text={SK?.complete(data.skills)?'Dribble, tir, finition, défense, moves.':'Questionnaire puis programme à ton niveau.'} onClick={()=>go('skills')}/>
     <PTImageTile photo={ptHub('tests')} badge={tests?`${tests} mesure${tests>1?'s':''}`:null} title="Mesurer ma détente et mes tests" text="Saut, sprint, RSI : un mur, un mètre ou une vidéo." onClick={()=>go('bilan','tests')}/>
     <PTImageTile photo={ptHub('library')} title="Tous les exercices" text={`${PT.allExercises(data).length+(window.BasketSkills?.drills.length||0)} mouvements, filtres basket.`} onClick={()=>go('library')}/>
-    <PTImageTile photo={ptHub('shooting')} title="Mes séances de tir" text={window.Shooting?.summary(data.shooting)||'Compteur en direct, % par semaine, carte de tir.'} onClick={()=>go('shooting')}/>
   </div>;
 }

@@ -100,8 +100,9 @@ for(const width of [320,390])test(`skills : questionnaire, séance avec panier, 
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width,height:900});
   const data=player(false);data.pathway=BP.create();
-  await seed(page,data,'pathway');
-  await page.getByRole('button',{name:/Mes skills basket/}).first().click();
+  // Lot 47 : les skills s'ouvrent depuis Extra.
+  await seed(page,data,'extra');
+  await page.getByRole('button',{name:/Mes skills · mon niveau/}).first().click();
   await page.getByRole('button',{name:/Faire le questionnaire/}).click();
   await expect(page.getByRole('heading',{name:'Où en es-tu ?'})).toBeVisible();
   for(const [id,v] of Object.entries(SK.items)){const label=SK.ratings[weak[id]??1][1];await page.locator('.coach-q',{hasText:v.label}).getByRole('button',{name:label,exact:true}).click();}

@@ -125,7 +125,7 @@ test('déduction : 10 min de rehab retirent environ 10 min, jamais sous 10 min, 
 test('écran : questionnaire genou jusqu’à la séance, sans erreur ni débordement',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:320,height:640});
-  await seed(page,athlete({pains:[{region:'knee',severity:4}]}),'today');
+  await seed(page,athlete({pains:[{region:'knee',severity:4}]}),'extra');
   await expect(page.locator('.home-blocks').getByRole('button',{name:/Quick rehab.*Ta douleur/})).toBeVisible();
   await expect(page.locator('.home-blocks').getByRole('button',{name:/Warm-up/})).toBeVisible();
   await page.goto('/#rehab/knee');

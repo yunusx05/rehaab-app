@@ -100,6 +100,7 @@ test('écrans : « Il pleut » noté depuis l’imprévu puis retiré, « Recomm
   await page.getByRole('button',{name:'Il ne pleut plus'}).click();
   await expect(page.locator('.rain-note')).toHaveCount(0);
   await page.goto('/#profile');
+  await page.locator('#settings > summary').click();
   await page.getByRole('button',{name:/Recommencer au jour 1/}).click();
   await expect(page.getByText('Recommencer au jour 1 ?')).toBeVisible();
   if(OUT)await page.screenshot({path:OUT+'/restart.png'});

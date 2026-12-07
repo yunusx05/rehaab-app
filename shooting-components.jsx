@@ -47,7 +47,7 @@ function PTShooting({data,update,go,notify}){
   const sh=SH.validate(data.shooting)||SH.blank(),weeks=SH.weekly(sh,8),cmp=SH.compare(sh),rec=SH.records(sh),drills=SH.byDrill(sh),zones=SH.byZone(sh);
   const start=routine=>{const d=SH.fromRoutine(routine,{custom:sh.custom});if(d.error){notify(d.error);return;}update(s=>({...s,shooting:{...(SH.validate(s.shooting)||SH.blank()),draft:d}}));go('shooting-live');};
   const best=weeks.reduce((b,w,i)=>w.pct!==null&&(b===null||w.pct>weeks[b].pct)?i:b,null);
-  return <><PTPageHead onBack={()=>go('pathway')} title="Mes séances de tir.">Compte tes réussis et tes ratés, l’app suit ton pourcentage semaine après semaine.</PTPageHead>
+  return <><PTPageHead onBack={()=>go('extra')} title="Mes séances de tir.">Compte tes réussis et tes ratés, l’app suit ton pourcentage semaine après semaine.</PTPageHead>
     <div className="stack-lg">
       {sh.draft&&<button className="resume-workout" onClick={()=>go('shooting-live')}><span><small>Séance de tir en cours</small><strong>{sh.draft.title}</strong></span><span className="round-play"><PTIcon name="play" size={20}/></span></button>}
       <div className="image-grid">{SH.ROUTINES.map((r,i)=><PTImageTile key={r.id} tall={i===0} photo={ptHub(i%2?'skills':'shooting')} title={r.label} text={r.why} onClick={()=>start(r.id)}/>)}</div>

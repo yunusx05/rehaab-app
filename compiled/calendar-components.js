@@ -1064,11 +1064,17 @@ function PTWeekReview({
     }
     setLoading(false);
   };
+  // Lot 47 : carte courte, sous la séance du jour. Le détail s'ouvre à la demande ; « C'est noté » la range.
+  const hasLighter = r.suggestions.some(s => s.id === 'lighter');
   return /*#__PURE__*/React.createElement("section", {
     className: "card stack-sm week-review"
   }, /*#__PURE__*/React.createElement("span", {
     className: "eyebrow"
-  }, "Bilan de la semaine"), /*#__PURE__*/React.createElement("h2", null, r.done, " s\xE9ance", r.done > 1 ? 's' : '', " sur ", r.planned, " pr\xE9vue", r.planned > 1 ? 's' : '', "."), /*#__PURE__*/React.createElement("ul", {
+  }, "Semaine derni\xE8re"), /*#__PURE__*/React.createElement("h2", null, r.done, " s\xE9ance", r.done > 1 ? 's' : '', " faite", r.done > 1 ? 's' : '', " sur ", r.planned, "."), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure week-review-more"
+  }, /*#__PURE__*/React.createElement("summary", null, "Voir le bilan"), /*#__PURE__*/React.createElement("div", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
   }, r.missed.length > 0 && /*#__PURE__*/React.createElement("li", null, "Manqu\xE9es : ", r.missed.join(', '), "."), r.weight && /*#__PURE__*/React.createElement("li", null, "Poids : ", r.weight.value, " kg", r.weight.change !== null ? ` (${r.weight.change > 0 ? '+' : ''}${r.weight.change} kg)` : '', "."), r.shooting && /*#__PURE__*/React.createElement("li", null, "Tir : ", r.shooting.made, "/", r.shooting.attempts, " (", r.shooting.pct, " %)."), r.tests.length > 0 && /*#__PURE__*/React.createElement("li", null, r.tests.length, " test", r.tests.length > 1 ? 's' : '', " mesur\xE9", r.tests.length > 1 ? 's' : '', "."), r.pains.length > 0 && /*#__PURE__*/React.createElement("li", null, "Douleur active : ", r.pains.map(p => `${PT.regions[p.region]} ${p.severity}/10`).join(', '), ".")), ai && /*#__PURE__*/React.createElement("p", {
     className: "coach-quote"
@@ -1077,28 +1083,45 @@ function PTWeekReview({
   }, r.suggestions.map(s => /*#__PURE__*/React.createElement("p", {
     key: s.id,
     className: "fine"
-  }, /*#__PURE__*/React.createElement("strong", null, s.label, "."), " ", s.why))), /*#__PURE__*/React.createElement("div", {
-    className: "stack-sm"
-  }, r.suggestions.some(s => s.id === 'lighter') && /*#__PURE__*/React.createElement(PTButton, {
-    primary: true,
+  }, /*#__PURE__*/React.createElement("strong", null, s.label, "."), " ", s.why))), hasLighter && /*#__PURE__*/React.createElement(PTButton, {
     onClick: () => {
       close(['lighter']);
       notify('Semaine prochaine : une séance de moins.');
     }
-  }, "Accepter : une s\xE9ance de moins"), /*#__PURE__*/React.createElement(PTButton, {
-    quiet: true,
-    onClick: () => {
-      close([]);
-      notify('Bilan enregistré.');
-    }
-  }, r.suggestions.some(s => s.id === 'lighter') ? 'Garder mon plan' : 'C’est noté'), !ai && /*#__PURE__*/React.createElement("button", {
+  }, "Accepter : une s\xE9ance de moins"), !ai && /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     disabled: loading,
     onClick: askAi
-  }, loading ? 'Le coach lit ta semaine…' : 'Debrief du coach (IA)')));
+  }, loading ? 'Le coach lit ta semaine…' : 'Debrief du coach (IA)'))), /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => {
+      close([]);
+      notify(hasLighter ? 'Bilan enregistré : ton plan reste le même.' : 'Bilan enregistré.');
+    }
+  }, "C\u2019est not\xE9"));
 }
 
 // Bandeau de la semaine sur l'accueil : un point par séance prévue, le jour J mis en avant ; un appui ouvre le calendrier.
+// Lot 47 : une ligne « Ma progression · x/N cette semaine » à la place du radar de l'accueil.
+function PTProgressLine({
+  data,
+  go
+}) {
+  if (!SP) return null;
+  const now = PT.dateKey(),
+    items = SP.weekSchedule(data, now, now).days.flatMap(d => d.items).filter(x => x.type !== 'care' && x.type !== 'warmup');
+  const done = items.filter(x => x.status === 'done').length;
+  return /*#__PURE__*/React.createElement("button", {
+    className: "progress-line sport-reveal",
+    onClick: () => go(window.PTProgress ? 'progress' : 'card')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "chart",
+    size: 18
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, "Ma progression"), /*#__PURE__*/React.createElement("strong", null, done, "/", items.length, " cette semaine")), /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 16
+  }));
+}
 function PTWeekStrip({
   data,
   go

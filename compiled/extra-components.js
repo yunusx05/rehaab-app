@@ -303,5 +303,32 @@ function PTExtra({
     size: 18
   }))) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, plan?.error || 'Choisis un thème.'))));
+  }, plan?.error || 'Choisis un thème.')), typeof PTHomeBlocks === 'function' && /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm extra-recup"
+  }, /*#__PURE__*/React.createElement("h2", null, "R\xE9cup & soins"), /*#__PURE__*/React.createElement(PTHomeBlocks, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
+  })), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", null, "Mes outils basket"), /*#__PURE__*/React.createElement("div", {
+    className: "home-options"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "home-action",
+    onClick: () => go('skills')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "court"
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mes skills \xB7 mon niveau"), /*#__PURE__*/React.createElement("small", null, "Ton palier, le questionnaire, tes derni\xE8res s\xE9ances skills.")), /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "home-action",
+    onClick: () => go('shooting')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "basket"
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Compteur de tir"), /*#__PURE__*/React.createElement("small", null, "R\xE9ussis / rat\xE9s en direct, % par semaine, carte de tir.")), /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  }))))));
 }

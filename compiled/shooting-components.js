@@ -188,7 +188,7 @@ function PTShooting({
   };
   const best = weeks.reduce((b, w, i) => w.pct !== null && (b === null || w.pct > weeks[b].pct) ? i : b, null);
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('pathway'),
+    onBack: () => go('extra'),
     title: "Mes s\xE9ances de tir."
   }, "Compte tes r\xE9ussis et tes rat\xE9s, l\u2019app suit ton pourcentage semaine apr\xE8s semaine."), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
