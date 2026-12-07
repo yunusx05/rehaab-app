@@ -53,16 +53,18 @@ function PTTodayPlan({data,update,go,notify}) {
   // Programme du jour (lot 24) : tout ce que le calendrier prévoit aujourd'hui, lisible sans ouvrir le calendrier.
   const dayObj=SPL&&plan.kind!=='blocked'?SPL.weekSchedule(data,now,now).days.find(d=>d.date===now):null;
   // Lot 41 : même ordre que le Plan : frais d'abord (vivacité), le ballon ensuite, le cardio à la fin.
-  const DAY_ORDER=['pathway','reset','muscu','vivacite','skills','shooting','cardio'];
+  const DAY_ORDER=['pathway','reset','muscu','vivacite','skills','shooting','cardio','warmup'];
   const dayItems=(dayObj?.items||[]).filter(x=>x.type!=='care').sort((a,b)=>DAY_ORDER.indexOf(a.type)-DAY_ORDER.indexOf(b.type));
   // Lot 25 : le calendrier est la référence. Si une séance y est prévue aujourd'hui, le titre et le bouton la suivent (avant : l'accueil calculait sa propre séance et pouvait dire « skills » quand le planning disait « muscu »).
   // Lot 41 : un jour de terrain, la vivacité (vitesse, appuis) passe avant le ballon : elle demande d'être frais. Le cardio reste à la fin.
-  const ORDER=['pathway','muscu','vivacite','skills','shooting'];
+  // Lot 46 : le cardio et l'échauffement avant le club peuvent être la séance du jour (une seule séance par jour).
+  const ORDER=['pathway','muscu','vivacite','skills','shooting','cardio','warmup'];
   // Choix de Yunus : quand le parcours est la séance du jour, l'accueil lance celle du parcours, pas la « Remise en route » du calendrier.
   const calPrimary=['train','light'].includes(plan.kind)?[...dayItems].filter(x=>x.status==='planned'&&ORDER.includes(x.type)&&!(showPathway&&x.type==='reset')).sort((a,b)=>ORDER.indexOf(a.type)-ORDER.indexOf(b.type))[0]||null:null;
   const calAction=!calPrimary?null:{
     muscu:['Préparer ma séance muscu',actions.program[1]],
     skills:['Lancer ma séance skills',null],pathway:['Préparer ma séance',null],vivacite:['Lancer la vivacité',null],
+    cardio:['Préparer ma séance',null],warmup:['Lancer l’échauffement',null],
     // Lot 31 bis : un jour « Shooting », le bouton ouvre les séances de tir (dribble d'abord, puis les tirs comptés).
     shooting:['Lancer ma séance de tir',()=>go('shooting')]
   }[calPrimary.type];
@@ -85,6 +87,20 @@ function PTTodayPlan({data,update,go,notify}) {
       :<PTButton primary onClick={()=>quick('mobility',15)}>10 min de mobilité<PTIcon name="arrow" size={18}/></PTButton>}
     <button className="text-button" onClick={unexcuse}>Finalement, je peux m’entraîner</button>
   </section>;
+  // Lot 46 : le planning est la référence. Rien de prévu aujourd'hui (repos, ou séance déjà faite) : l'accueil le dit,
+  // au lieu de proposer une séance calculée à part (avant : le dimanche de repos proposait une séance de force).
+  const weekNow=SPL&&dayObj?SPL.weekSchedule(data,now,now):null;
+  if(weekNow&&!calPrimary&&!dayItems.some(x=>x.status==='planned')&&!['symptoms','rehab'].includes(plan.action)){
+    const doneToday=dayItems.some(x=>x.status==='done');
+    const next=weekNow.days.find(d=>d.date>now&&d.items.some(x=>x.status==='planned'&&x.type!=='care'&&x.type!=='warmup'));
+    const nextItem=next&&next.items.find(x=>x.status==='planned'&&x.type!=='care'&&x.type!=='warmup');
+    return <section className="today-plan kind-rest" aria-labelledby="today-plan-title">
+      <span className="today-plan-tag">{doneToday?'Fait':'Repos'}</span>
+      <h2 id="today-plan-title">{doneToday?'Séance du jour faite.':dayObj.club.match?'Jour de match.':dayObj.club.practice?'Club ce soir.':'Repos aujourd’hui.'}</h2>
+      <p className="fine">{nextItem?`Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.`:'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
+      <button className="text-button" onClick={()=>go('extra')}>Ouvrir Extra →</button>
+    </section>;
+  }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
   const rain=SPL&&SPL.rainOn?SPL.rainOn(data,now):false;
   // Lot 42 : deux journées échangées cette semaine : rappel, et retour en arrière possible tant que les deux jours ne sont pas passés.

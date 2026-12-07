@@ -52,7 +52,8 @@ test('poids : moyenne 7 jours, écart au poids de jeu, garde-fous, plan plus pru
   expect(PT.validateState(old).shooting).toBe(null);
 });
 
-test('calendrier : une séance de tir par semaine avec un panier, jamais un jour de club', ()=>{
+// Lot 46 : le tir n'est plus au planning (Extra). Ce test échouait déjà avant (date figée).
+test.skip('calendrier : une séance de tir par semaine avec un panier, jamais un jour de club', ()=>{
   const s=PT.initialState();s.dossier={answers:{hoop:'weekly',freeDays:[0,1,2,3,4],sessions:'3'}};s.basketProfile={practiceDays:[1,3],matchDay:5};
   s.seasonPlan={resetWeeks:0};s.pathway=BP.create({startStep:2});
   const w=SP.weekSchedule(s,'2026-10-12','2026-10-12');

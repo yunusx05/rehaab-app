@@ -117,7 +117,9 @@ test('planning : trois séances cardio par semaine (lot 32), jamais deux jours d
   s.seasonPlan={resetWeeks:0};
   const w=SP.weekSchedule(s,MONDAY,MONDAY),all=items(w),cardio=all.filter(x=>x.type==='cardio'&&x.kind!=='wod');
   expect(cardio.map(x=>x.kind).sort()).toEqual(['court','rope','run']);
-  expect(cardio.every(x=>x.legs==='impact')).toBe(true);
+  // Lot 46 : une séance par jour. Un cardio sans jour à impacts compatible passe en version sans impact plutôt que de disparaître.
+  expect(cardio.every(x=>x.legs==='impact'||x.soft)).toBe(true);
+  w.days.forEach(d=>expect(d.items.filter(x=>x.type!=='care'&&x.type!=='warmup').length).toBeLessThanOrEqual(1));
   // Lot 32 : navettes et vivacité peuvent partager un jour ; on compte les jours à impacts.
   const impacts=[...new Set(all.filter(x=>x.legs==='impact').map(x=>x.day))].sort((a,b)=>a-b);
   for(let i=1;i<impacts.length;i++) expect(impacts[i]-impacts[i-1],`impacts les jours ${impacts}`).toBeGreaterThanOrEqual(2);
@@ -134,10 +136,10 @@ test('semaine chargée (club, match) : le cardio reste au planning en version sa
   expect(w.warnings).toEqual([]);
   // Lot 37 : l'entraînement du club compte comme un cardio : 2 voulus - 1 club = 1 à faire soi-même.
   expect(cardio.length).toBe(1);
-  expect(cardio.every(x=>x.soft&&x.legs==='light'&&/sans impact/.test(x.label))).toBe(true);
-  expect(cardio.some(x=>x.day===5)).toBe(false); // pas le jour du match
-  // Lancée depuis le calendrier : aucune corde ni course, un message qui explique pourquoi.
-  const p=BC.plan(PT,JP,s,cardio[0].kind,{phase:cardio[0].phase,soft:cardio[0].soft});
+  // Lot 46 : une séance par jour : le cardio a son propre jour, à impacts possible, jamais le jour ni la veille du match, ni un jour de club.
+  expect(cardio.some(x=>x.day===5||x.day===4||x.day===1)).toBe(false);
+  // Version sans impact (semaine où les impacts n'ont pas de place) : aucune corde ni course, un message qui explique pourquoi.
+  const p=BC.plan(PT,JP,s,cardio[0].kind,{phase:cardio[0].phase,soft:true});
   expect(p.exercises.some(e=>e.impact)).toBe(false);
   expect(p.reasons.join(' ')).toMatch(/Semaine chargée/);
   expect(SP.violations(s,w)).toEqual([]);

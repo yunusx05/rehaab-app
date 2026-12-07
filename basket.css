@@ -601,7 +601,7 @@
 
 /* Lot 45 : thèmes (une couleur + une icône par thème) — grille de la semaine, légende, « Mes thèmes ». */
 .theme-muscu{--tc:#c3e65a}.theme-skills{--tc:#8fc3ff}.theme-shooting{--tc:#c3b2ff}.theme-vivacite{--tc:#74e0c2}
-.theme-cardio{--tc:#ffd36e}.theme-circuit{--tc:#e9e9e2}.theme-care{--tc:#a9afaa}
+.theme-cardio{--tc:#ffd36e}.theme-circuit{--tc:#e9e9e2}.theme-care{--tc:#a9afaa}.theme-warmup{--tc:#9fd3ff}.week-days-pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem}.week-days-pick .chip{padding:.6rem 0;text-align:center;min-width:0}.section-title{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin:0;font-weight:600}
 .theme-dot{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;background:color-mix(in srgb,var(--tc,#a9afaa) 20%,transparent);color:var(--tc,#a9afaa)}
 .theme-dot svg{width:12px;height:12px}
 .theme-dot.is-big{width:36px;height:36px;border-radius:11px}.theme-dot.is-big svg{width:18px;height:18px}

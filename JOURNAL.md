@@ -375,3 +375,20 @@ Entrées empilées de la plus récente à la plus ancienne.
 
 **Prochaine action**
 - Fusionné dans `main`, pas encore envoyé en ligne : attendre son « push ».
+
+## 2026-12-07 — Lot 46 « Une semaine qu'on peut tenir » (v103)
+
+Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/pasted-content-id-4c41-…md`, lots 46 → 48). Constat : le planning promettait 4 séances mais en affichait 8, et le bilan disait « 0 sur 8 ».
+
+**Fait**
+- Planning : une seule séance par jour. Il ne place plus que la force (parcours), le cardio et le soin. Skills, tir, vivacité et circuit se font à la carte dans Extra.
+- Jours de club : une force légère possible (jamais jambes lourdes, jamais de cardio), et un « Échauffement avant le club » (warm-up « Avant entraînement ») affiché, jamais compté comme manqué.
+- Sa semaine (club mar-mer-jeu, dimanche repos, 4 séances) : lun force jambes, mer force haut du corps + club, ven force, sam cardio. Le bilan compte sur 4.
+- « Mes thèmes » devient « Ma semaine » : jours de club, jour de match, jours de repos, séances de force, cardio (club compris), terrain. Les jours de club écrivent `basketProfile` et le dossier.
+- Anciens types de journée « Skills », « Shooting », « Muscu + skills » : lus comme « Auto » (ou « Muscu »).
+- Accueil : un jour sans rien de prévu affiche « Repos » (avant : le dimanche proposait une séance de force calculée à part).
+- Tests : `tests/semaine-claire.spec.cjs` (6). Suite complète : 253 OK ; 15 tests mis de côté (`test.skip`, commentés « Lot 46 ») car ils vérifiaient skills, tir, vivacité ou circuit au planning, dont `poids-tir.spec.cjs:55` qui échouait déjà avant.
+
+**À savoir**
+- Son téléphone a le club mar + jeu : il doit cocher mercredi dans Moi › Ma semaine (ou Plan › Changer un jour › Ma semaine).
+- Pas testé sur iPhone.

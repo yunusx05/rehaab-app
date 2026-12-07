@@ -9,12 +9,14 @@ const ptCalIcon = {
   cardio: 'run',
   skills: 'court',
   care: 'heart',
-  shooting: 'basket'
+  shooting: 'basket',
+  warmup: 'body'
 };
 const ptCalStatus = {
   done: 'Faite',
   missed: 'Manquée',
-  planned: 'Prévue'
+  planned: 'Prévue',
+  skipped: 'Facultatif'
 };
 const ptShortDay = date => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
@@ -54,6 +56,8 @@ function ptCalendarPlan(data, item, day) {
     });
   }
   if (item.type === 'vivacite') return BP.quickPlan(PT, JP, data, 'vivacite');
+  // Lot 46 : échauffement « Avant entraînement » les jours de club.
+  if (item.type === 'warmup' && window.RehabWarmup) return window.RehabWarmup.warmupPlan(PT, JP, data, item.warmupId || 'practice');
   if (item.type === 'cardio' && item.kind === 'wod' && window.BasketCardio) return window.BasketCardio.wodPlan(PT, JP, data, {
     phase: item.phase,
     minutes: item.minutes
@@ -71,13 +75,14 @@ function ptCalendarPlan(data, item, day) {
 // Lot 45 : thème de chaque séance (couleur et icône communes au planning, à « Mes thèmes » et à la légende).
 const ptThemeOf = item => ['pathway', 'muscu', 'reset'].includes(item.type) ? 'muscu' : item.kind === 'wod' ? 'circuit' : item.type;
 const ptThemeLabel = {
-  muscu: 'Muscu',
+  muscu: 'Force',
   skills: 'Skills',
   shooting: 'Tir',
   vivacite: 'Vivacité',
   cardio: 'Cardio',
   circuit: 'Circuit',
-  care: 'Soin'
+  care: 'Soin',
+  warmup: 'Échauffement club'
 };
 const ptThemeIcon = {
   muscu: 'weight',
@@ -86,7 +91,8 @@ const ptThemeIcon = {
   vivacite: 'spark',
   cardio: 'run',
   circuit: 'run',
-  care: 'heart'
+  care: 'heart',
+  warmup: 'body'
 };
 const ptLongDay = date => new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', {
   weekday: 'short',
@@ -132,7 +138,7 @@ function PTThemesOff({
     onClick: () => go('themes')
   }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, "Hors de ton planning"), /*#__PURE__*/React.createElement("strong", null, text)), /*#__PURE__*/React.createElement("span", {
     className: "themes-off-link"
-  }, "Mes th\xE8mes"));
+  }, "Ma semaine"));
 }
 
 // Un thème éteint libère des jours : l'app propose une seule chose, qu'on accepte ou non. Sinon, repos.
@@ -516,7 +522,7 @@ function PTCalendar({
     onClick: () => go('themes')
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "spark"
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mes th\xE8mes"), /*#__PURE__*/React.createElement("small", null, "Allumer, \xE9teindre ou mettre en pause muscu, skills, tir, cardio\u2026 et ta semaine type.")), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Ma semaine"), /*#__PURE__*/React.createElement("small", null, "Jours de club, jours de repos, nombre de s\xE9ances.")), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
   })), /*#__PURE__*/React.createElement("button", {
@@ -539,124 +545,100 @@ function PTCalendar({
     className: "disclosure"
   }, /*#__PURE__*/React.createElement("summary", null, "Les r\xE8gles du calendrier"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
-  }, /*#__PURE__*/React.createElement("li", null, "Pas de jambes lourdes la veille ni le lendemain d\u2019un match."), /*#__PURE__*/React.createElement("li", null, "48 heures entre deux s\xE9ances de jambes lourdes."), /*#__PURE__*/React.createElement("li", null, "Pas de skills un jour de club (le basket y est d\xE9j\xE0), sauf si tu r\xE8gles ce jour sur \xAB Skills \xBB ou \xAB Muscu + skills \xBB."), /*#__PURE__*/React.createElement("li", null, "Skills sans jour libre : elles passent apr\xE8s une s\xE9ance physique, en version courte, plut\xF4t que de dispara\xEEtre."), /*#__PURE__*/React.createElement("li", null, "Une seule s\xE9ance physique par jour, et pas plus que ton objectif de la semaine."), /*#__PURE__*/React.createElement("li", null, "Circuit training : \xE0 la maison, ni un jour de match, ni la veille ou le lendemain, ni un jour de club, ni avec des jambes lourdes. S\u2019il n\u2019a pas de jour id\xE9al, il reste au programme avec une alerte, plut\xF4t que de dispara\xEEtre."), /*#__PURE__*/React.createElement("li", null, "Un th\xE8me \xE9teint dans \xAB Mes th\xE8mes \xBB ne place plus rien ; le soin reste toujours l\xE0 tant qu\u2019une douleur est active.")), /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("li", null, "Pas de jambes lourdes la veille ni le lendemain d\u2019un match."), /*#__PURE__*/React.createElement("li", null, "48 heures entre deux s\xE9ances de jambes lourdes."), /*#__PURE__*/React.createElement("li", null, "Une seule s\xE9ance par jour, et autant de s\xE9ances que tu en as choisi (force + cardio)."), /*#__PURE__*/React.createElement("li", null, "Un jour de club : pas de jambes lourdes ni de cardio (le club en fait d\xE9j\xE0), une force l\xE9g\xE8re possible, et l\u2019\xE9chauffement avant l\u2019entra\xEEnement."), /*#__PURE__*/React.createElement("li", null, "Skills, tir, vivacit\xE9 et circuit se font \xE0 la carte, dans Extra : ils ne sont plus au planning."), /*#__PURE__*/React.createElement("li", null, "Le soin reste toujours l\xE0 tant qu\u2019une douleur est active.")), /*#__PURE__*/React.createElement("p", {
     className: "fine"
   }, "Ce sont des conventions d\u2019entra\xEEnement courantes, pas des normes m\xE9dicales (voir les sources du plan).")))));
 }
 
-// Lot 45 : « Mes thèmes ». Chaque thème s'allume, s'éteint ou se met en pause ; le planning se refait seul.
-// Éteindre montre d'abord ce qui change cette semaine ; « Annuler » remet tout comme avant.
+// Lot 46 : « Ma semaine » remplace « Mes thèmes ». Un seul endroit pour ce qui fixe la semaine :
+// jours de club, jour de match, jours de repos, nombre de séances (force + cardio). Skills, tir et circuit sont dans Extra.
 function PTThemes({
   data,
   update,
   go,
   notify
 }) {
-  const [pending, setPending] = usePTState(null),
-    [undo, setUndo] = usePTState(null);
-  if (!SP || !SP.THEMES) return /*#__PURE__*/React.createElement("p", {
+  if (!SP) return /*#__PURE__*/React.createElement("p", {
     className: "empty"
-  }, "Th\xE8mes indisponibles.");
+  }, "Planning indisponible.");
   const now = PT.dateKey(),
     monday = SP.mondayOf(now),
-    BC = window.BasketCardio;
-  const sk = data.skills?.program,
-    skActive = !!(sk && sk.status === 'active');
-  const cardioN = BC ? BC.perWeek(data) : 0,
-    circuitN = BC && BC.circuitPerWeek ? BC.circuitPerWeek(data) : 0;
-  const themeOn = id => SP.themeOn(data, id, now);
-  const isOn = id => themeOn(id) && (id === 'skills' ? skActive : id === 'cardio' ? cardioN > 0 : id === 'circuit' ? circuitN > 0 : true);
-  const offInfo = id => SP.validateThemes(data.themes).off[id];
-  const week = s => SP.weekSchedule(s, monday, now);
-  const slice = s => ({
-    themes: s.themes,
-    cardio: s.cardio,
-    skills: s.skills
+    BC = window.BasketCardio,
+    BPF = window.BasketProfile;
+  const bp = data.basketProfile || (BPF ? BPF.blank() : {
+    practiceDays: [],
+    matchDay: null
   });
-  const offState = (id, weeks) => ({
-    ...data,
-    themes: SP.setTheme(data, id, false, {
-      weeks,
-      now
-    })
-  });
-  const onState = id => {
-    let next = {
-      ...data,
-      themes: SP.setTheme(data, id, true, {
-        now
-      })
-    };
-    if (id === 'cardio' && cardioN === 0) next = {
-      ...next,
-      cardio: {
-        ...(next.cardio || {}),
-        perWeek: 1,
-        chosen: true
-      }
-    };
-    if (id === 'circuit') {
-      const c = {
-        ...(next.cardio || {})
-      };
-      delete c.circuit;
-      next = {
-        ...next,
-        cardio: c
-      };
-    }
-    return next;
-  };
-  const say = (d, word) => d.none ? `Rien ne change d’ici dimanche.` : [d.removed.length ? `${word} : ${d.removed.map(x => `${x.label} (${x.day})`).join(', ')}.` : '', d.added.length ? `Ajouté : ${d.added.map(x => `${x.label} (${x.day})`).join(', ')}.` : '', d.moved.length ? `Déplacé : ${d.moved.map(x => `${x.label} → ${x.day}`).join(', ')}.` : '', d.rest.length ? `${d.rest.join(', ')} : repos.` : ''].filter(Boolean).join(' ');
-  const apply = (next, text) => {
-    setUndo({
-      prev: slice(data),
-      text
-    });
-    setPending(null);
-    update(s => ({
-      ...s,
-      ...slice(next)
-    }));
-    notify(text);
-  };
-  const turnOn = id => {
-    const next = onState(id),
-      d = ptWeekDiff(week(data), week(next), now);
-    apply(next, `${SP.THEMES[id].label} rallumé. ${say(d, 'Retiré')}`);
-  };
-  const ask = id => setPending({
-    id,
-    weeks: 0
-  });
-  const setLife = (k, v) => update(s => {
+  const club = bp.practiceDays || [],
+    matchDay = Number.isInteger(bp.matchDay) ? bp.matchDay : null;
+  const free = SP.freeDays(data),
+    week = data.calendar && data.calendar.week || {};
+  const isRest = wd => week[wd] === 'off' || !free.includes(wd);
+  const total = SP.target(data),
+    cardioN = BC ? BC.perWeek(data) : 0;
+  const forceDays = window.BasketPathway && data.pathway && data.pathway.status !== 'archived' ? window.BasketPathway.stepById(data.pathway.step).days.length : null;
+  const dossierWith = (s, patch) => {
     const PD = window.PlayerDossier,
       base = s.dossier || (PD ? PD.blank() : {
         answers: {}
       });
     return {
-      ...s,
-      dossier: {
-        ...base,
-        answers: {
-          ...(base.answers || {}),
-          [k]: v
-        }
+      ...base,
+      answers: {
+        ...(base.answers || {}),
+        ...patch
       }
     };
+  };
+  // Jours de club et de match : écrits dans « Mon jeu » (basketProfile) et dans le dossier, pour qu'ils restent d'accord.
+  const setClub = (days, match) => update(s => {
+    const practice = [...new Set(days)].filter(d => d !== match).sort((a, b) => a - b);
+    const prev = s.basketProfile || (BPF ? BPF.blank() : {});
+    const next = {
+      ...prev,
+      practiceDays: practice,
+      matchDay: match
+    };
+    return {
+      ...s,
+      basketProfile: BPF ? BPF.validate(next) || next : next,
+      dossier: dossierWith(s, {
+        club: practice.length || match !== null ? 'yes' : s.dossier?.answers?.club || 'no',
+        practiceDays: practice,
+        matchDay: match === null ? 'none' : match
+      })
+    };
   });
-  const setSkillsPerWeek = n => update(s => ({
+  const toggleClub = wd => setClub(club.includes(wd) ? club.filter(d => d !== wd) : [...club, wd], matchDay);
+  const toggleRest = wd => update(s => {
+    const date = SP.at(monday, wd),
+      rest = isRest(wd);
+    let next = {
+      ...s,
+      calendar: SP.setDayMode(s, date, rest ? 'auto' : 'off', {
+        every: true
+      })
+    };
+    const days = SP.freeDays(s);
+    if (rest && !days.includes(wd)) next = {
+      ...next,
+      dossier: dossierWith(s, {
+        freeDays: [...days, wd].sort((a, b) => a - b)
+      })
+    };
+    return next;
+  });
+  const setSessions = n => update(s => ({
     ...s,
-    skills: {
-      ...s.skills,
-      program: {
-        ...s.skills.program,
-        perWeek: n,
-        status: 'active'
-      }
+    dossier: dossierWith(s, {
+      sessions: String(n)
+    }),
+    profile: {
+      ...s.profile,
+      weeklyTarget: n
     }
   }));
-  const setCardioPerWeek = n => update(s => ({
+  const setCardio = n => update(s => ({
     ...s,
     cardio: {
       ...(s.cardio || {}),
@@ -664,237 +646,105 @@ function PTThemes({
       chosen: true
     }
   }));
-  const circuitDay = Number.isInteger(data.cardio?.circuitDay) ? String(data.cardio.circuitDay) : 'auto';
-  const setCircuitDay = v => update(s => {
-    const c = {
-      ...(s.cardio || {})
-    };
-    if (v === 'auto') delete c.circuitDay;else c.circuitDay = Number(v);
-    return {
-      ...s,
-      cardio: c
-    };
-  });
-  const free = SP.freeDays(data);
-  const weekMode = wd => {
-    const m = SP.dayMode({
-      calendar: {
-        week: (data.calendar || {}).week || {}
-      },
-      themes: data.themes
-    }, SP.at(monday, wd));
-    return m === 'auto' && !free.includes(wd) ? 'off' : m;
-  };
-  const setWeekMode = (wd, mode) => update(s => {
-    const date = SP.at(monday, wd);
-    let next = {
-      ...s,
-      calendar: SP.setDayMode(s, date, mode, {
-        every: true
-      })
-    };
-    const days = SP.freeDays(s);
-    if (mode === 'auto' && !days.includes(wd)) {
-      const PD = window.PlayerDossier,
-        base = s.dossier || (PD ? PD.blank() : {
-          answers: {}
-        });
-      next = {
-        ...next,
-        dossier: {
-          ...base,
-          answers: {
-            ...(base.answers || {}),
-            freeDays: [...days, wd].sort((a, b) => a - b)
-          }
-        }
-      };
-    }
-    return next;
-  });
-  const modeOptions = Object.entries(SP.modesFor ? SP.modesFor(data, now) : SP.MODES).map(([value, label]) => ({
-    value,
-    label
-  }));
-  const status = id => {
-    const o = offInfo(id);
-    if (o) return o.until ? `En pause jusqu’au ${ptLongDay(o.until)}` : 'Éteint';
-    if (id === 'skills' && !skActive) return 'Questionnaire à faire';
-    if (id === 'cardio' && !cardioN) return 'Réglé sur 0';
-    if (id === 'circuit' && !circuitN) return 'Réglé sur 0';
-    return 'Allumé';
-  };
-  const settings = id => {
-    if (id === 'muscu') return /*#__PURE__*/React.createElement("div", {
-      className: "topline"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "fine"
-    }, "S\xE9ances physiques / semaine"), /*#__PURE__*/React.createElement(PTChips, {
-      value: SP.target(data),
-      onChange: v => setLife('sessions', String(v)),
-      options: [2, 3, 4, 5, 6].map(n => ({
-        value: n,
-        label: String(n)
-      }))
-    }));
-    if (id === 'skills') return skActive ? /*#__PURE__*/React.createElement("div", {
-      className: "topline"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "fine"
-    }, "S\xE9ances skills / semaine"), /*#__PURE__*/React.createElement(PTChips, {
-      value: sk.perWeek,
-      onChange: setSkillsPerWeek,
-      options: [1, 2, 3, 4].map(n => ({
-        value: n,
-        label: String(n)
-      }))
-    })) : null;
-    if (id === 'cardio') return BC ? /*#__PURE__*/React.createElement("div", {
-      className: "topline"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "fine"
-    }, "Cardio / semaine, club compris"), /*#__PURE__*/React.createElement(PTChips, {
-      value: cardioN,
-      onChange: setCardioPerWeek,
-      options: [1, 2, 3].map(n => ({
-        value: n,
-        label: String(n)
-      }))
-    })) : null;
-    if (id === 'circuit') return /*#__PURE__*/React.createElement("label", {
-      className: "calendar-mode-row"
-    }, /*#__PURE__*/React.createElement("span", null, "Jour du circuit"), /*#__PURE__*/React.createElement("select", {
-      "aria-label": "Jour du circuit training",
-      value: circuitDay,
-      onChange: e => setCircuitDay(e.target.value)
-    }, /*#__PURE__*/React.createElement("option", {
-      value: "auto"
-    }, "L\u2019app choisit"), SP.DAYS.map((d, i) => /*#__PURE__*/React.createElement("option", {
-      key: d,
-      value: i
-    }, d))));
-    if (id === 'shooting') return /*#__PURE__*/React.createElement("p", {
-      className: "fine"
-    }, "Une s\xE9ance par semaine, plus une par jour r\xE9gl\xE9 sur \xAB Shooting \xBB dans ta semaine type.");
-    if (id === 'vivacite') return /*#__PURE__*/React.createElement("p", {
-      className: "fine"
-    }, "Une \xE0 deux fois par semaine, \xE0 partir de l\u2019\xE9tape 2 du parcours.");
-    return null;
-  };
-  const preview = pending ? ptWeekDiff(week(data), week(offState(pending.id, pending.weeks)), now) : null;
+  const sched = SP.weekSchedule(data, monday, now),
+    items = sched.days.flatMap(d => d.items);
+  const nForce = items.filter(x => ['pathway', 'reset', 'muscu'].includes(x.type)).length,
+    nCardio = items.filter(x => x.type === 'cardio').length;
+  const off = SP.themesOff ? SP.themesOff(data, now) : [];
+  const dayChips = (on, toggle, label) => /*#__PURE__*/React.createElement("div", {
+    className: "week-days-pick",
+    role: "group",
+    "aria-label": label
+  }, SP.DAYS.map((d, i) => /*#__PURE__*/React.createElement("button", {
+    key: d,
+    type: "button",
+    className: `chip${on(i) ? ' is-selected' : ''}`,
+    "aria-pressed": on(i),
+    onClick: () => toggle(i)
+  }, d.slice(0, 3))));
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
     onBack: () => go('calendar'),
-    title: "Mes th\xE8mes."
-  }, "Garde ce que tu veux travailler. Le planning se refait seul, sans casser tes r\xE8gles de charge."), /*#__PURE__*/React.createElement("div", {
+    title: "Ma semaine."
+  }, "Tes jours de club et de repos, et combien de s\xE9ances tu veux. Le planning se refait seul."), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
-  }, undo && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("section", {
+    className: "card stack-sm"
+  }, /*#__PURE__*/React.createElement("strong", null, "Cette semaine : ", nForce, " force", nForce > 1 ? 's' : '', " + ", nCardio, " cardio"), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Une s\xE9ance par jour au plus. Skills, tir et circuit se font \xE0 la carte, dans Extra.")), off.map(t => /*#__PURE__*/React.createElement("div", {
+    key: t.id,
     className: "theme-undo",
     role: "status"
-  }, /*#__PURE__*/React.createElement("p", null, undo.text), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("p", null, t.label, " ", t.until ? `en pause jusqu’au ${ptLongDay(t.until)}` : 'éteint', " : rien de ce th\xE8me au planning."), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
-    onClick: () => {
-      update(s => ({
-        ...s,
-        ...undo.prev
-      }));
-      setUndo(null);
-      notify('Retour au planning d’avant.');
-    }
-  }, "Annuler")), /*#__PURE__*/React.createElement(PTThemeSuggestion, {
-    data: data,
-    update: update,
-    notify: notify
-  }), /*#__PURE__*/React.createElement("ul", {
-    className: "theme-list"
-  }, Object.entries(SP.THEMES).map(([id, t]) => {
-    const on = isOn(id),
-      asking = pending?.id === id;
-    return /*#__PURE__*/React.createElement("li", {
-      key: id,
-      className: `theme-row theme-${id}${on ? ' is-on' : ' is-off'}`
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "theme-row-head"
-    }, /*#__PURE__*/React.createElement("b", {
-      className: "theme-dot is-big"
-    }, /*#__PURE__*/React.createElement(PTIcon, {
-      name: ptThemeIcon[id] || 'weight',
-      size: 18
-    })), /*#__PURE__*/React.createElement("span", {
-      className: "theme-row-text"
-    }, /*#__PURE__*/React.createElement("strong", null, t.label), /*#__PURE__*/React.createElement("small", null, status(id))), id === 'skills' && !skActive && themeOn(id) ? /*#__PURE__*/React.createElement("button", {
-      className: "text-button",
-      onClick: () => go('skills-quiz')
-    }, "Faire le questionnaire") : /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      role: "switch",
-      "aria-checked": on,
-      "aria-label": `${t.label} : ${on ? 'allumé' : 'éteint'}`,
-      className: "theme-switch",
-      onClick: () => on ? ask(id) : turnOn(id)
-    }, /*#__PURE__*/React.createElement("span", null))), /*#__PURE__*/React.createElement("p", {
-      className: "fine theme-what"
-    }, t.what), on && !asking && settings(id), asking && /*#__PURE__*/React.createElement("div", {
-      className: "theme-confirm stack-sm"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "topline"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "fine"
-    }, "Combien de temps ?"), /*#__PURE__*/React.createElement(PTChips, {
-      value: pending.weeks,
-      onChange: v => setPending({
-        ...pending,
-        weeks: v
-      }),
-      options: [{
-        value: 0,
-        label: 'Jusqu’à nouvel ordre'
-      }, {
-        value: 1,
-        label: '1 sem.'
-      }, {
-        value: 2,
-        label: '2 sem.'
-      }, {
-        value: 4,
-        label: '4 sem.'
-      }]
-    })), /*#__PURE__*/React.createElement("p", {
-      className: "theme-preview"
-    }, /*#__PURE__*/React.createElement("strong", null, "Cette semaine"), " ", say(preview, 'En moins')), id === 'muscu' && /*#__PURE__*/React.createElement("p", {
-      className: "notice warning"
-    }, "Ton parcours \xAB Retour au jeu \xBB se met en pause : ses \xE9tapes et ses tests n\u2019avancent plus tant que la muscu est \xE9teinte."), /*#__PURE__*/React.createElement("div", {
-      className: "button-row"
-    }, /*#__PURE__*/React.createElement(PTButton, {
-      primary: true,
-      onClick: () => apply(offState(id, pending.weeks), `${t.label} ${pending.weeks ? `en pause ${pending.weeks} sem.` : 'éteint'}. ${say(preview, 'Retiré')}`)
-    }, pending.weeks ? 'Mettre en pause' : 'Éteindre'), /*#__PURE__*/React.createElement(PTButton, {
-      quiet: true,
-      onClick: () => setPending(null)
-    }, "Annuler"))));
-  })), /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Le soin n\u2019est pas un th\xE8me : il reste au programme tant qu\u2019une douleur est active. Extra garde tout \xE0 la carte, tir compris."), /*#__PURE__*/React.createElement("details", {
-    className: "card stack-sm calendar-life disclosure"
-  }, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("strong", null, "Ma semaine type"), /*#__PURE__*/React.createElement("small", null, "Le type de chaque jour, toutes les semaines")), /*#__PURE__*/React.createElement("div", {
+    onClick: () => update(s => ({
+      ...s,
+      themes: SP.setTheme(s, t.id, true, {
+        now
+      })
+    }))
+  }, "Rallumer"))), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "calendar-modes"
-  }, SP.DAYS.map((d, i) => /*#__PURE__*/React.createElement("label", {
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Entra\xEEnements au club"), dayChips(i => club.includes(i), toggleClub, 'Jours d’entraînement au club'), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Ces jours-l\xE0 : \xE9chauffement avant le club, pas de jambes lourdes ni de cardio en plus.")), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Jour de match"), /*#__PURE__*/React.createElement("div", {
+    className: "chips",
+    role: "group",
+    "aria-label": "Jour de match"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: `chip${matchDay === null ? ' is-selected' : ''}`,
+    "aria-pressed": matchDay === null,
+    onClick: () => setClub(club, null)
+  }, "Aucun"), SP.DAYS.map((d, i) => /*#__PURE__*/React.createElement("button", {
     key: d,
-    className: "calendar-mode-row"
-  }, /*#__PURE__*/React.createElement("span", null, d), /*#__PURE__*/React.createElement("select", {
-    value: weekMode(i),
-    onChange: e => setWeekMode(i, e.target.value)
-  }, modeOptions.map(o => /*#__PURE__*/React.createElement("option", {
-    key: o.value,
-    value: o.value
-  }, o.label)))))), /*#__PURE__*/React.createElement("p", {
+    type: "button",
+    className: `chip${matchDay === i ? ' is-selected' : ''}`,
+    "aria-pressed": matchDay === i,
+    onClick: () => setClub(club, i)
+  }, d.slice(0, 3))))), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Jours de repos"), dayChips(isRest, toggleRest, 'Jours de repos')), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "S\xE9ances de force par semaine"), /*#__PURE__*/React.createElement(PTChips, {
+    value: Math.min(total, 5),
+    onChange: setSessions,
+    options: [1, 2, 3, 4, 5].map(n => ({
+      value: n,
+      label: String(n)
+    }))
+  }), forceDays && total > forceDays ? /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "\xAB Auto \xBB : l\u2019app choisit selon tes r\xE8gles de charge. \xAB Muscu + skills \xBB : la s\xE9ance skills, raccourcie, suit la s\xE9ance physique. Les types li\xE9s \xE0 un th\xE8me \xE9teint sont masqu\xE9s."), /*#__PURE__*/React.createElement("div", {
-    className: "topline"
-  }, /*#__PURE__*/React.createElement("span", {
+  }, "Ton \xE9tape compte ", forceDays, " s\xE9ances de force par semaine : au-del\xE0, rien de plus n\u2019est ajout\xE9.") : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Terrain de basket"), /*#__PURE__*/React.createElement(PTChips, {
+  }, "Le cardio se r\xE8gle juste en dessous.")), BC && /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Cardio, club compris"), /*#__PURE__*/React.createElement(PTChips, {
+    value: cardioN,
+    onChange: setCardio,
+    options: [1, 2, 3].map(n => ({
+      value: n,
+      label: String(n)
+    }))
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Chaque entra\xEEnement au club compte comme un cardio ; il en reste au moins un \xE0 faire toi-m\xEAme.")), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure"
+  }, /*#__PURE__*/React.createElement("summary", null, "Terrain de basket"), /*#__PURE__*/React.createElement("div", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement(PTChips, {
     value: !!(data.calendar && data.calendar.courtNear),
     onChange: v => update(s => ({
       ...s,
@@ -910,10 +760,10 @@ function PTThemes({
       value: true,
       label: 'À côté'
     }]
-  })), /*#__PURE__*/React.createElement("p", {
+  }), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, data.calendar && data.calendar.courtNear ? 'À côté : une séance peut commencer au terrain (sprints, dribble) et finir à la maison.' : 'Loin : chaque séance se fait à un seul endroit. À la maison : charges, soin, abdos et sauts sur place. Au terrain : sprints, vivacité, navettes, dribble.'))), /*#__PURE__*/React.createElement(PTButton, {
-    quiet: true,
+  }, "Loin : chaque s\xE9ance se fait \xE0 un seul endroit."))), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
     onClick: () => go('calendar')
   }, "Voir mon planning")));
 }

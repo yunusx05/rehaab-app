@@ -23,7 +23,8 @@ function joueur({maxMinutes='60'}={}){
   return s;
 }
 
-test('circuit : durée max courte → il reste au programme, raccourci, avec une alerte, jamais un jour de jambes lourdes',()=>{
+// Lot 46 : le circuit n'est plus au planning : il se fait à la carte dans Extra.
+test.skip('circuit : durée max courte → il reste au programme, raccourci, avec une alerte, jamais un jour de jambes lourdes',()=>{
   for(const m of ['30','45','50']){
     const s=joueur({maxMinutes:m}),w=SP.weekSchedule(s,MONDAY,MONDAY),wod=all(w).filter(x=>x.kind==='wod');
     expect(wod,`max ${m}`).toHaveLength(1);
@@ -44,7 +45,8 @@ test('circuit : jamais un jour de match, une veille ou un lendemain de match, m�
   for(const x of wod) expect([4,5,6]).not.toContain(x.day);
 });
 
-test('circuit : jour fixe choisi (Ma semaine type) → placé ce jour-là chaque semaine, alerte si une règle casse',()=>{
+// Lot 46 : le circuit n'est plus au planning : il se fait à la carte dans Extra.
+test.skip('circuit : jour fixe choisi (Ma semaine type) → placé ce jour-là chaque semaine, alerte si une règle casse',()=>{
   const s={...joueur(),cardio:{perWeek:3,circuitDay:4}};
   for(const monday of [MONDAY,'2026-10-19']){
     const k=all(SP.weekSchedule(s,monday,monday)).find(x=>x.kind==='wod');
@@ -57,7 +59,8 @@ test('circuit : jour fixe choisi (Ma semaine type) → placé ce jour-là chaque
   expect(all(SP.weekSchedule(joueur(),MONDAY,MONDAY)).find(x=>x.kind==='wod').day).toBe(2);
 });
 
-test('écran : jour du circuit réglable dans Ma semaine type ; la barre du bas reste en bas quand le contenu défile',async({page})=>{
+// Lot 46 : le circuit n'est plus au planning : il se fait à la carte dans Extra.
+test.skip('écran : jour du circuit réglable dans Ma semaine type ; la barre du bas reste en bas quand le contenu défile',async({page})=>{
   test.setTimeout(90000);
   await page.setViewportSize({width:390,height:844});
   await page.clock.install({time:new Date('2026-10-14T09:00:00')});
@@ -80,7 +83,8 @@ test('écran : jour du circuit réglable dans Ma semaine type ; la barre du bas 
 
 // Retour du 18/11 (son export) : plan recommencé un mardi, mardi réglé « Muscu » ce jour-là → jambes lourdes mercredi et vendredi,
 // mardi et jeudi club, samedi terrain, dimanche repos : aucun jour sûr. Le circuit doit rester visible et se placer à la main.
-test('circuit sans jour sûr : visible « à placer », placement à la main avec alerte',()=>{
+// Lot 46 : le circuit n'est plus au planning : il se fait à la carte dans Extra.
+test.skip('circuit sans jour sûr : visible « à placer », placement à la main avec alerte',()=>{
   const s=joueur();
   s.events=[{type:'match',date:'2026-10-17'}]; // samedi : vendredi veille, jambes lourdes poussées au mercredi
   const w=SP.weekSchedule(s,MONDAY,MONDAY);

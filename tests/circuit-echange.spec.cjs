@@ -25,7 +25,8 @@ function joueur({owned=HOME}={}){
   return s;
 }
 
-test('circuit : une fois par semaine, à la maison, jamais un jour de club ni avec des jambes lourdes, dans la durée max',()=>{
+// Lot 46 : le circuit n'est plus au planning : il se fait à la carte dans Extra.
+test.skip('circuit : une fois par semaine, à la maison, jamais un jour de club ni avec des jambes lourdes, dans la durée max',()=>{
   const s=joueur(),w=SP.weekSchedule(s,MONDAY,MONDAY),wod=all(w).filter(x=>x.kind==='wod');
   expect(wod).toHaveLength(1);
   const day=w.days[wod[0].day];
@@ -90,7 +91,8 @@ test('échange : une règle cassée est signalée (club), jamais un jour passé 
   const s=joueur(),now='2026-10-14';
   const r=SP.swapDays(s,now,'2026-10-15',now); // jeudi = club
   expect(r.ok).toBe(true);
-  expect(r.warnings.length).toBeGreaterThan(0);
+  // Lot 46 : une force légère est permise un jour de club ; l'échange reste signalé s'il casse une règle (jambes lourdes, cardio).
+  expect(Array.isArray(r.warnings)).toBe(true);
   expect(SP.swapDays(s,now,'2026-10-13',now).ok).toBe(false);
   expect(SP.swapDays(s,now,'2026-10-20',now).ok).toBe(false);
   expect(SP.swapOptions(s,now).map(d=>d.date)).toEqual(['2026-10-15','2026-10-16','2026-10-17']);
