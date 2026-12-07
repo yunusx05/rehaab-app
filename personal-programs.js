@@ -390,6 +390,8 @@
     const g=typeof globalThis!=='undefined'?globalThis:{};
     const lib=n=>g[n]||(()=>{try{return typeof require==='function'?require(n==='BasketSkills'?'./basket-skills.js':'./training-load.js'):null;}catch(e){return null;}})();
     const SK=lib('BasketSkills'),TLs=lib('TrainingLoad');
+    // Lot 50 : dribble et tir seulement dans Extra : plus de bloc skills dans les séances du programme.
+    if(true) return plan;
     if(!SK||!plan||plan.error||!state.skills) return plan;
     const day=TLs?TLs.day(state,date):null;
     if(day&&(day.club.today.any)) return plan;

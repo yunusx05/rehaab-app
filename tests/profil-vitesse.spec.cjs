@@ -55,3 +55,24 @@ test('hanche & genou au réveil : protocole complet, jamais de rouleau sur le ge
   expect(proto.levels).toHaveLength(3);
   expect(RW.where.knee[0][0]).toBe('hip-knee-lateral');
 });
+
+// Lot 50 : dribble et tir seulement dans Extra, jamais dans une séance du planning.
+test('planning : aucune séance du parcours ne contient de dribble ou de tir, même avec les skills actifs',()=>{
+  const SK=require('../basket-skills.js');
+  const s=player();delete s.pathway;
+  const weak={weakHand:0,eyesUp:0,pressure:0,moves:1,speedDribble:1,catchShoot:1,pullup:0,freeThrow:2,range:0,onMove:1,weakFinish:0,contactFinish:1,floater:1,footFinish:1,explosive:1,tripleThreat:1,stops:2};
+  s.skills=SK.saveProfile(null,{answers:weak,tests:{freeThrows:15,spotShooting:12}});
+  expect(SK.validate(s.skills).program.status).toBe('active');
+  for(const step of [1,2,3,4,5]) for(const day of ['A','B','C']){
+    const p=BP.sessionPlan(PT,JP,s,BP.create({startStep:step}),day);
+    if(p.error) continue;
+    expect(p.exercises.some(e=>e.skillBlock||e.skillArea),`${step}${day}`).toBe(false);
+  }
+  // Ancienne séance pas commencée avec un bloc skills : nettoyée au chargement.
+  const st=PT.initialState();
+  st.draft={id:'d1',source:'pathway',status:'preview',entries:{},reasons:['Étape 1.','Bloc skills : dribble.'],estimatedMinutes:60,skillBlockMinutes:15,
+    exercises:[{...PT.catalog.find(e=>e.id==='squat')},{id:'sk-1',name:'Dribble',skillBlock:true,skillArea:'handle'}]};
+  const v=PT.validateState(JSON.parse(JSON.stringify(st)));
+  expect(v.draft.exercises.map(e=>e.id)).toEqual(['squat']);
+  expect(v.draft.estimatedMinutes).toBe(45);
+});

@@ -436,3 +436,14 @@ Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/p
 **À savoir**
 - Pas testé sur iPhone.
 - Fusionné dans `main`, **pas envoyé en ligne** : attendre son « push ».
+
+## 2026-12-07 — Lot 50 « Dribble et tir seulement dans Extra » (v107)
+
+**Fait**
+- Il voyait encore du dribble et du tir dans les séances du planning : un « bloc skills » était collé à la fin des séances du parcours (et de l'ancien programme muscu) les jours sans club. Le lot 46 avait retiré les séances skills du planning, pas ce bloc.
+- Le bloc n'est plus ajouté nulle part. Dribble et tir restent dans Extra.
+- Une séance déjà préparée mais pas commencée perd son ancien bloc au chargement de l'app.
+- Tests : `tests/profil-vitesse.spec.cjs` (+1, vérifié : il échoue si le bloc revient) ; `skills.spec.cjs` adapté. Suite complète : 261 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone.
