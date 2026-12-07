@@ -603,7 +603,7 @@ function PTWeight({
     notify('Pesée enregistrée.');
   };
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('profile'),
+    onBack: () => go('progress'),
     title: "Poids de forme."
   }, "Ton poids face \xE0 ton poids de jeu, liss\xE9 sur 7 jours. P\xE8se-toi le matin, une fois par semaine suffit."), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
@@ -647,19 +647,7 @@ function PTWeight({
     className: "card stack-sm"
   }, /*#__PURE__*/React.createElement("h2", null, "D\xE9tente et poids"), /*#__PURE__*/React.createElement("p", null, s.jump.value, " cm de saut vertical (mesur\xE9 le ", ptDay(s.jump.date), ") pour ", ptFr(s.avg), " kg : ", ptFr(s.ratio), " cm par kg."), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Un rep\xE8re personnel \xE0 suivre dans le temps, pas une norme : il monte quand tu sautes plus haut, quand tu all\xE8ges, ou les deux.")), !blocked && s.protein && /*#__PURE__*/React.createElement("section", {
-    className: "card stack-sm"
-  }, /*#__PURE__*/React.createElement("h2", null, "Rep\xE8res d\u2019alimentation sportive"), /*#__PURE__*/React.createElement("ul", {
-    className: "reason-list"
-  }, /*#__PURE__*/React.createElement("li", null, "Prot\xE9ines : environ ", s.protein.min, " \xE0 ", s.protein.max, " g par jour (1,4 \xE0 2,0 g par kg), r\xE9parties sur 3 \xE0 4 repas."), /*#__PURE__*/React.createElement("li", null, "Les jours d\u2019entra\xEEnement, un repas avec des glucides 2 \xE0 3 h avant et une collation prot\xE9in\xE9e apr\xE8s aident la r\xE9cup\xE9ration."), /*#__PURE__*/React.createElement("li", null, "Pour perdre du poids sans perdre de d\xE9tente : une baisse lente et r\xE9guli\xE8re, sans sauter de repas les jours de s\xE9ance.")), /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Rep\xE8res g\xE9n\xE9raux, pas une prescription. Sources : ", BW.SOURCES.slice(0, 2).map((x, i) => /*#__PURE__*/React.createElement(React.Fragment, {
-    key: x.url
-  }, i > 0 && ' · ', /*#__PURE__*/React.createElement("a", {
-    href: x.url,
-    target: "_blank",
-    rel: "noopener noreferrer"
-  }, x.label))), ".")), /*#__PURE__*/React.createElement("label", {
+  }, "Un rep\xE8re personnel \xE0 suivre dans le temps, pas une norme : il monte quand tu sautes plus haut, quand tu all\xE8ges, ou les deux.")), /*#__PURE__*/React.createElement("label", {
     className: "check-label"
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",

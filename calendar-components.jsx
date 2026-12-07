@@ -324,7 +324,7 @@ function PTProgressLine({data,go}){
   if(!SP)return null;
   const now=PT.dateKey(),items=SP.weekSchedule(data,now,now).days.flatMap(d=>d.items).filter(x=>x.type!=='care'&&x.type!=='warmup');
   const done=items.filter(x=>x.status==='done').length;
-  return <button className="progress-line sport-reveal" onClick={()=>go(window.PTProgress?'progress':'card')}>
+  return <button className="progress-line sport-reveal" onClick={()=>go('progress')}>
     <PTIcon name="chart" size={18}/><span><small>Ma progression</small><strong>{done}/{items.length} cette semaine</strong></span><PTIcon name="arrow" size={16}/>
   </button>;
 }

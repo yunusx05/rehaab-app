@@ -157,7 +157,7 @@ function PTWeight({data,update,go,notify}){
   if(!BW)return <p className="empty">Module indisponible.</p>;
   const s=BW.summary(data),pts=BW.series(data,12),blocked=s.guard.blocks.length>0;
   const save=()=>{const r=BW.addWeighIn(data,value.replace(',','.'));if(r.error){setError(r.error);return;}setError('');setValue('');update(()=>r.state);notify('Pesée enregistrée.');};
-  return <><PTPageHead onBack={()=>go('profile')} title="Poids de forme.">Ton poids face à ton poids de jeu, lissé sur 7 jours. Pèse-toi le matin, une fois par semaine suffit.</PTPageHead>
+  return <><PTPageHead onBack={()=>go('progress')} title="Poids de forme.">Ton poids face à ton poids de jeu, lissé sur 7 jours. Pèse-toi le matin, une fois par semaine suffit.</PTPageHead>
     <div className="stack-lg">
       <section className="card stack-sm">
         <PTField label="Pesée du jour (kg)" type="text" inputMode="decimal" autoComplete="off" placeholder="ex. 87,6" value={value} onChange={e=>setValue(e.target.value)}/>
@@ -177,9 +177,7 @@ function PTWeight({data,update,go,notify}){
         <details className="disclosure"><summary>Voir les pesées</summary><div><table className="data-table"><thead><tr><th>Date</th><th>Pesée</th><th>Moyenne 7 j</th></tr></thead><tbody>{pts.slice().reverse().map(p=><tr key={p.date}><td>{ptDay(p.date)}</td><td>{ptFr(p.weight)} kg</td><td>{ptFr(p.avg)} kg</td></tr>)}</tbody></table></div></details>
       </section>}
       {s.jump&&s.avg&&<section className="card stack-sm"><h2>Détente et poids</h2><p>{s.jump.value} cm de saut vertical (mesuré le {ptDay(s.jump.date)}) pour {ptFr(s.avg)} kg : {ptFr(s.ratio)} cm par kg.</p><p className="fine">Un repère personnel à suivre dans le temps, pas une norme : il monte quand tu sautes plus haut, quand tu allèges, ou les deux.</p></section>}
-      {!blocked&&s.protein&&<section className="card stack-sm"><h2>Repères d’alimentation sportive</h2>
-        <ul className="reason-list"><li>Protéines : environ {s.protein.min} à {s.protein.max} g par jour (1,4 à 2,0 g par kg), réparties sur 3 à 4 repas.</li><li>Les jours d’entraînement, un repas avec des glucides 2 à 3 h avant et une collation protéinée après aident la récupération.</li><li>Pour perdre du poids sans perdre de détente : une baisse lente et régulière, sans sauter de repas les jours de séance.</li></ul>
-        <p className="fine">Repères généraux, pas une prescription. Sources : {BW.SOURCES.slice(0,2).map((x,i)=><React.Fragment key={x.url}>{i>0&&' · '}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></React.Fragment>)}.</p></section>}
+      {/* Lot 48 : la nutrition est sortie de l'app (lot 41) ; plus de repères d'alimentation ici. */}
       <label className="check-label"><input type="checkbox" checked={!!data.weightPrefs?.followUp} onChange={e=>update(st=>({...st,weightPrefs:{followUp:e.target.checked}}))}/>Je suis suivi par un professionnel pour mon poids ou mon alimentation (l’app n’affiche alors ni écart ni objectif).</label>
     </div></>;
 }
