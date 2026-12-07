@@ -407,3 +407,16 @@ Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/p
 
 **À savoir**
 - Pas testé sur iPhone.
+
+## 2026-12-07 — Lot 48 « Ma progression » (v105)
+
+**Fait**
+- Nouvel écran « Ma progression » (route `progress`, la route `card` y mène aussi) : semaines tenues (x/N sur les 8 dernières semaines), mes dernières séances (une ligne chacune, ouvre le détail ; « Retour » revient au suivi), carte joueur, tests (mesurer, critères d'étape), tir, poids (dernière pesée).
+- Accès : ligne « Ma progression » de l'accueil et en haut de Moi (la carte joueur n'est plus en tête de Moi).
+- Écran poids : la carte « Repères d'alimentation » est retirée (nutrition sortie de l'app au lot 41) ; « Retour » mène à Ma progression.
+- Correctif : un cardio fait d'une autre sorte que celle prévue (ex. corde au lieu de navettes) compte comme fait, après les correspondances exactes.
+- Tests : `tests/progression.spec.cjs` (1). Suite complète : 256 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone.
+- Lots 46 → 48 fusionnés dans `main`, **pas envoyés en ligne** : attendre son « push ».

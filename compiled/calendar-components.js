@@ -1113,7 +1113,7 @@ function PTProgressLine({
   const done = items.filter(x => x.status === 'done').length;
   return /*#__PURE__*/React.createElement("button", {
     className: "progress-line sport-reveal",
-    onClick: () => go(window.PTProgress ? 'progress' : 'card')
+    onClick: () => go('progress')
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "chart",
     size: 18

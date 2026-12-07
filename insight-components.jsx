@@ -172,3 +172,50 @@ function PTVideoMeasure({mode,onResult}) {
     <p className="fine">Filme de profil, téléphone posé au sol, corps entier visible. Plus le ralenti est fort (240 i/s), plus la mesure est précise. La vidéo ne quitte pas ton téléphone.</p>
   </div>;
 }
+
+// Lot 48 : « Ma progression ». Tout le suivi au même endroit : semaines tenues, séances passées, carte joueur, tests, tir, poids.
+// Rien de nouveau n'est calculé : chaque bloc réutilise le planning, l'historique et les écrans existants.
+function PTProgress({data,go}){
+  const SPL=window.SeasonPlan,now=PT.dateKey();
+  const counted=x=>x.type!=='care'&&x.type!=='warmup';
+  const start=SPL?SPL.build(data,now).start:now;
+  const weeks=SPL?Array.from({length:8},(_,i)=>SPL.at(SPL.mondayOf(now),-7*i)).filter(m=>PT.dayDiff(SPL.at(m,6),start)>=0).map(m=>{const items=SPL.weekSchedule(data,m,now).days.flatMap(d=>d.items).filter(counted);return {monday:m,done:items.filter(x=>x.status==='done').length,total:items.length,current:m===SPL.mondayOf(now)};}):[];
+  const sessions=[...(data.sessions||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.completedAt||'').localeCompare(String(a.completedAt||''))).slice(0,12);
+  const p=data.pathway&&data.pathway.status!=='archived'?data.pathway:null,BP=window.BasketPathway;
+  const st=p&&BP?BP.weekStatus(p):null;
+  const tests=p?Object.values(p.tests||{}).reduce((n,l)=>n+(l||[]).length,0):0;
+  const SH=window.Shooting,shots=SH&&data.shooting?SH.summary(data.shooting):'';
+  const BW=window.BodyWeight,weights=(data.measurements||[]).filter(m=>m&&m.weight!==''&&m.weight!=null&&Number(m.weight)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const lastW=weights[weights.length-1];
+  const fmt=d=>new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return <><PTPageHead onBack={()=>go('profile')} eyebrow="Mon suivi" title="Ma progression.">Ce que tu as fait, et où tu en es.</PTPageHead>
+    <div className="stack-lg progress-page">
+      <section className="stack-sm"><h2 className="section-title">Semaines tenues</h2>
+        {weeks.length?<ol className="progress-weeks">{weeks.map(w=><li key={w.monday} className={w.current?'is-current':''}>
+          <span className="progress-week-label">{w.current?'Cette semaine':`Sem. du ${fmt(w.monday)}`}</span>
+          <span className="progress-week-bar" aria-hidden="true"><i style={{transform:`scaleX(${w.total?Math.min(1,w.done/w.total):0})`}}/></span>
+          <strong>{w.done}/{w.total}</strong></li>)}</ol>
+          :<p className="fine">Ton plan commence cette semaine.</p>}
+      </section>
+      <section className="stack-sm"><h2 className="section-title">Mes dernières séances</h2>
+        {sessions.length?<ul className="progress-sessions">{sessions.map(s=><li key={s.id}><button onClick={()=>go('history',s.id)}>
+          <span><strong>{typeof ptCleanTitle==='function'?ptCleanTitle(s.title):s.title}</strong><small>{fmt(s.date)}{s.minutes?` · ${Math.round(Number(s.minutes))} min`:''}{s.effort?` · effort ${s.effort}/10`:''}</small></span><PTIcon name="arrow" size={16}/></button></li>)}</ul>
+          :<p className="fine">Aucune séance enregistrée pour l’instant.</p>}
+      </section>
+      <section className="stack-sm"><h2 className="section-title">Ma carte joueur</h2><PTPlayerCard data={data} go={go}/></section>
+      <section className="stack-sm"><h2 className="section-title">Mes tests</h2>
+        {st&&<p className="fine">Étape {p.step} · {st.sessions}/{st.needed} séances pour passer à l’étape suivante.</p>}
+        <div className="home-options">
+          <button className="home-action" onClick={()=>go('bilan','tests')}><PTIcon name="chart"/><span><strong>Mesurer ma détente et mes tests</strong><small>{tests?`${tests} mesure${tests>1?'s':''} enregistrée${tests>1?'s':''}`:'Saut, sprint, RSI : un mur, un mètre ou une vidéo.'}</small></span><PTIcon name="arrow" size={18}/></button>
+          {p&&<button className="home-action" onClick={()=>go('pathway')}><PTIcon name="weight"/><span><strong>Mes critères d’étape</strong><small>Ce qu’il reste pour passer à l’étape suivante.</small></span><PTIcon name="arrow" size={18}/></button>}
+        </div>
+      </section>
+      <section className="stack-sm"><h2 className="section-title">Tir et poids</h2>
+        <div className="home-options">
+          <button className="home-action" onClick={()=>go('shooting')}><PTIcon name="basket"/><span><strong>Mon tir</strong><small>{shots||'Aucune séance de tir comptée pour l’instant.'}</small></span><PTIcon name="arrow" size={18}/></button>
+          {BW&&<button className="home-action" onClick={()=>go('weight')}><PTIcon name="body"/><span><strong>Mon poids</strong><small>{lastW?`${String(lastW.weight).replace('.',',')} kg le ${fmt(lastW.date)}`:'Aucune pesée pour l’instant.'}</small></span><PTIcon name="arrow" size={18}/></button>}
+        </div>
+      </section>
+    </div></>;
+}
+if(typeof window!=='undefined')window.PTProgress=PTProgress;

@@ -1788,7 +1788,7 @@ function PTHistory({
     notify('Séance ajoutée à tes favoris.');
   };
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('today'),
+    onBack: () => go('progress'),
     eyebrow: shortDate(session.date),
     title: session.title
   }), /*#__PURE__*/React.createElement("div", {
@@ -2110,7 +2110,7 @@ function PTProfile({
     title: "Moi."
   }), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
-  }, /*#__PURE__*/React.createElement(PTPlayerCard, {
+  }, typeof PTProgressLine === 'function' && /*#__PURE__*/React.createElement(PTProgressLine, {
     data: data,
     go: go
   }), typeof PTQuestionnaires === 'function' && /*#__PURE__*/React.createElement(PTQuestionnaires, {
@@ -2610,6 +2610,7 @@ function PersonalApp() {
       'qi-review': PTQiReview,
       rehab: PTRehabQuiz,
       history: PTHistory,
+      progress: typeof PTProgress === 'function' ? PTProgress : PTSportToday,
       profile: PTProfile,
       coach: PTCoach,
       library: PTLibrary,
@@ -2636,7 +2637,7 @@ function PersonalApp() {
       ...(typeof PTExtra === 'function' ? {
         extra: PTExtra
       } : {}),
-      card: PTPlayerCardScreen,
+      card: typeof PTProgress === 'function' ? PTProgress : PTPlayerCardScreen,
       ...(typeof PTMishap === 'function' ? {
         mishap: PTMishap,
         stretch: PTStretchPicker
