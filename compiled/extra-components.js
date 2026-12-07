@@ -55,6 +55,17 @@ const PT_EXTRA = [{
   place: 'home',
   legs: true
 }, {
+  id: 'jump',
+  label: 'Détente · profil vitesse',
+  icon: 'spark',
+  place: 'court',
+  legs: true
+}, {
+  id: 'hipknee',
+  label: 'Hanche & genou · matin',
+  icon: 'heart',
+  place: 'home'
+}, {
   id: 'explosive',
   label: 'Explosivité',
   icon: 'spark',
@@ -127,7 +138,19 @@ function ptExtraPlan(data, {
   }) : PT.generate(data, {
     ...check,
     focus: 'plyo'
-  });else if (theme === 'iso') plan = BP ? BP.quickPlan(PT, JP, {
+  });
+  // Lot 49 : détente du sauteur d'élan (Louis Bourlier) et routine du matin pour la raideur fessier → genou.
+  else if (theme === 'jump') plan = BP ? BP.quickPlan(PT, JP, {
+    ...data,
+    owned: equipment
+  }, 'detente-vitesse', {
+    minutes
+  }) : null;else if (theme === 'hipknee') plan = BP ? BP.quickPlan(PT, JP, {
+    ...data,
+    owned: equipment
+  }, 'reveil-hanche', {
+    minutes
+  }) : null;else if (theme === 'iso') plan = BP ? BP.quickPlan(PT, JP, {
     ...data,
     owned: equipment
   }, 'iso-tendons', {

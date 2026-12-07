@@ -72,13 +72,14 @@ test('Quick rehab : hanches et pieds-genou, trois niveaux nommés, avec ou sans 
   expect(RW.record(r,{protocolId:'hips',level:0,painAfter:0,sessionId:'b'}).level).toBe(1);
 });
 
-test('début de séance : jambes = 1 hanche + 1 pied, haut du corps = 1, sans doublon avec la séance',()=>{
+test('début de séance : jambes = Bourlier court (hanche + cheville), haut du corps = 1, sans doublon avec la séance',()=>{
   const data=player();
   const prep=new Set([...RW.POOLS.hipPrep,...RW.POOLS.footPrep]);
   const legs=RW.attachRoutines(PT,JP,data,BP.sessionPlan(PT,JP,data,BP.create(),'A'));
   const w=legs.warmupMoves.map(e=>e.id);
-  expect(w.filter(id=>RW.POOLS.hipPrep.includes(id))).toHaveLength(1);
-  expect(w.filter(id=>RW.POOLS.footPrep.includes(id))).toHaveLength(1);
+  // Lot 49 : version courte de l'échauffement Louis Bourlier (hanche ouverte, cheville-genou, mollets tenus, une jambe).
+  expect(w.slice(0,2)).toEqual(['lb-lunge-open','lb-ankle-knee']);
+  expect(w).toEqual(expect.arrayContaining(['lb-tiptoe-squat-iso','lb-sl-rdl']));
   expect(w.some(id=>legs.exercises.some(e=>e.id===id))).toBe(false);
   const upper=RW.attachRoutines(PT,JP,data,BP.sessionPlan(PT,JP,data,BP.create(),'B'));
   expect(upper.warmupMoves.filter(e=>prep.has(e.id))).toHaveLength(1);

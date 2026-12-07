@@ -10,6 +10,8 @@ const PT_EXTRA=[
   {id:'lower',label:'Bas du corps',icon:'body',place:'home',legs:true},
   {id:'core',label:'Abdos & gainage',icon:'core',place:'home'},
   {id:'wod',label:'Circuit training',icon:'run',place:'home',legs:true},
+  {id:'jump',label:'Détente · profil vitesse',icon:'spark',place:'court',legs:true},
+  {id:'hipknee',label:'Hanche & genou · matin',icon:'heart',place:'home'},
   {id:'explosive',label:'Explosivité',icon:'spark',place:'court',legs:true},
   {id:'iso',label:'Isométrie & tendons',icon:'body',place:'home',legs:true},
   {id:'mobility',label:'Mobilité & récup',icon:'refresh',place:'home'}
@@ -31,6 +33,9 @@ function ptExtraPlan(data,{theme,place,minutes,tier}){
   else if(theme==='core')plan=BC?BC.workout(PT,{...data,owned:equipment},{minutes}):null;
   // Lot 43 : à la maison, l'explosivité suit la méthode « iso puis saut » (Joey Bergles) ; au terrain, la vivacité.
   else if(theme==='explosive')plan=court&&minutes<=20&&BP?BP.quickPlan(PT,JP,data,'vivacite'):!court&&BP?BP.quickPlan(PT,JP,{...data,owned:equipment},'explosif',{minutes}):PT.generate(data,{...check,focus:'plyo'});
+  // Lot 49 : détente du sauteur d'élan (Louis Bourlier) et routine du matin pour la raideur fessier → genou.
+  else if(theme==='jump')plan=BP?BP.quickPlan(PT,JP,{...data,owned:equipment},'detente-vitesse',{minutes}):null;
+  else if(theme==='hipknee')plan=BP?BP.quickPlan(PT,JP,{...data,owned:equipment},'reveil-hanche',{minutes}):null;
   else if(theme==='iso')plan=BP?BP.quickPlan(PT,JP,{...data,owned:equipment},'iso-tendons',{minutes}):null;
   else if(theme==='mobility')plan=PT.generate(data,{...check,focus:'mobility'});
   else if(theme==='wod')plan=window.BasketCardio&&window.BasketCardio.wodPlan?window.BasketCardio.wodPlan(PT,JP,{...data,owned:equipment},{minutes}):null;

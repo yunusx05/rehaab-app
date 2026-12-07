@@ -136,14 +136,14 @@
   "query": "jump landing drill stick"
  },
  "pogo": {
-  "videoId": "wa1ClvLqSHo",
-  "duration": 12,
-  "title": "Ankle Pogo Jumps",
-  "start": 0,
-  "seen": "pogo jumps ankle",
-  "quality": 4,
-  "size": 125828,
-  "query": "pogo jumps ankle"
+  "videoId": "YhKaUCXP81s",
+  "duration": 85,
+  "title": "Louis Bourlier · JUMP HIGHER with Pogo Jumps (calf bounces)",
+  "start": 8,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 112150,
+  "manual": true
  },
  "march": {
   "videoId": "XrOxOD913yM",
@@ -392,14 +392,14 @@
   "query": "ankle alphabet rehab exercise"
  },
  "iso-split": {
-  "videoId": "9-E7YW2WAlM",
-  "duration": 26,
-  "title": "Resilient Performance - Split Squat Isometric Hold",
-  "start": 13,
-  "seen": "isometric split squat hold",
+  "videoId": "M5yAdrVxNxE",
+  "duration": 66,
+  "title": "Louis Bourlier · Strengthen your QUADRICEPS with ISOMETRIC Lunges",
+  "start": 8,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
   "quality": 5,
-  "size": 115397,
-  "query": "isometric split squat hold"
+  "size": 113579,
+  "manual": true
  },
  "bridge": {
   "videoId": "sh63qy5EV_8",
@@ -621,14 +621,14 @@
   "query": "quadruped thoracic rotation"
  },
  "hip-90-90": {
-  "videoId": "qq_Z7sAmVrA",
-  "duration": 69,
-  "title": "90/90 Hip Switch (Improve Hip Health & Mobility)",
-  "start": 56,
-  "seen": "90 90 hip switch",
+  "videoId": "nNH8GTq6S54",
+  "duration": 135,
+  "title": "Louis Bourlier · Improve Your Hip Mobility with the 90/90",
+  "start": 20,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
   "quality": 5,
-  "size": 203059,
-  "query": "90 90 hip switch"
+  "size": 179986,
+  "manual": true
  },
  "hamstring": {
   "videoId": "5f5aHVj-f9Q",
@@ -5136,15 +5136,14 @@
   "query": "deep squat lateral weight shift hip mobility"
  },
  "side-lying-abduction": {
-  "videoId": "-rDiQXjeXO0",
-  "duration": 48,
-  "title": "Foolproof Guide to Side Lying Hip Abduction",
-  "start": 36,
-  "seen": "side lying hip abduction straight leg",
+  "videoId": "MAg3lXGGaD4",
+  "duration": 513,
+  "title": "Rehab Science · Top 5 Exercises for Gluteus Medius & Minimus",
+  "start": 398,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
   "quality": 5,
-  "size": 162623,
-  "rejected": [],
-  "query": "side lying hip abduction straight leg"
+  "size": 208528,
+  "manual": true
  },
  "pad-single-calf": {
   "rejected": [],
@@ -6846,6 +6845,296 @@
   "seen": "choix manuel sur planche, extrait contrôlé, démonstrateur masculin",
   "quality": 4,
   "size": 92416,
+  "manual": true
+ },
+ "calf-iso-oc-long": {
+  "videoId": "gLiMuHMmrsY",
+  "duration": 831,
+  "title": "Louis Bourlier · TENDON D�ACHILLE : Les 8 meilleurs exercices pour SAUTER HAUT et �tre EXPLOSIF (guide complet)",
+  "start": 276,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 217499,
+  "manual": true
+ },
+ "seated-calf-iso-ballistic": {
+  "videoId": "gLiMuHMmrsY",
+  "duration": 831,
+  "title": "Louis Bourlier · TENDON D�ACHILLE : Les 8 meilleurs exercices pour SAUTER HAUT et �tre EXPLOSIF (guide complet)",
+  "start": 171,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 205578,
+  "manual": true
+ },
+ "split-iso-oc-long": {
+  "videoId": "_rHIhAjbMPE",
+  "duration": 756,
+  "title": "Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+  "start": 156,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 183093,
+  "manual": true
+ },
+ "split-iso-ballistic": {
+  "videoId": "_rHIhAjbMPE",
+  "duration": 756,
+  "title": "Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+  "start": 204,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 164771,
+  "manual": true
+ },
+ "approach-jump-1": {
+  "videoId": "_rHIhAjbMPE",
+  "duration": 756,
+  "title": "Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+  "start": 385,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 135636,
+  "manual": true
+ },
+ "sl-hop-vertical": {
+  "videoId": "_rHIhAjbMPE",
+  "duration": 756,
+  "title": "Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+  "start": 244,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 165718,
+  "manual": true
+ },
+ "pogo-split": {
+  "videoId": "Idyifx03ffE",
+  "duration": 1390,
+  "title": "Louis Bourlier · Strength and Conditioning Coach: I Train Like My Basketball Players to Jump Higher (Force-Power)",
+  "start": 675,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 186297,
+  "manual": true
+ },
+ "tempo-bulgarian": {
+  "videoId": "_rHIhAjbMPE",
+  "duration": 756,
+  "title": "Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+  "start": 112,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 206577,
+  "manual": true
+ },
+ "lb-lunge-open": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 65,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 166142,
+  "manual": true
+ },
+ "lb-ham-kick": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 102,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 149158,
+  "manual": true
+ },
+ "lb-90-90": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 131,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 159590,
+  "manual": true
+ },
+ "lb-ankle-knee": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 171,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 172062,
+  "manual": true
+ },
+ "lb-calf-raise": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 227,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 151027,
+  "manual": true
+ },
+ "lb-tiptoe-squat-iso": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 245,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 145097,
+  "manual": true
+ },
+ "lb-lateral-lunge": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 268,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 166829,
+  "manual": true
+ },
+ "lb-sl-rdl": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 297,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 155045,
+  "manual": true
+ },
+ "lb-dyn-lunge": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 322,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 169141,
+  "manual": true
+ },
+ "lb-pogo": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 375,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 171267,
+  "manual": true
+ },
+ "lb-deep-squat-jump": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 399,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 235444,
+  "manual": true
+ },
+ "lb-lateral-hop-1": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 412,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 190555,
+  "manual": true
+ },
+ "lb-skater": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 441,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 227762,
+  "manual": true
+ },
+ "lb-split-rebound": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 470,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 257715,
+  "manual": true
+ },
+ "lb-court-moves": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 509,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 170487,
+  "manual": true
+ },
+ "lb-line-hops": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 600,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 179153,
+  "manual": true
+ },
+ "lb-hip-twist": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 609,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 142210,
+  "manual": true
+ },
+ "lb-pogo-sprint": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 661,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 180144,
+  "manual": true
+ },
+ "lb-accel-decel": {
+  "videoId": "RvNinCgY0Po",
+  "duration": 824,
+  "title": "Louis Bourlier · 13 minutes to get ready to train in basketball",
+  "start": 698,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 167406,
+  "manual": true
+ },
+ "side-plank-clam": {
+  "videoId": "n7pR1MEUkJU",
+  "duration": 424,
+  "title": "Squat University · IT Band Syndrome: Fix It Fast Without Foam Rolling or Stretching",
+  "start": 233,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 200657,
+  "manual": true
+ },
+ "pelvic-drop": {
+  "videoId": "MAg3lXGGaD4",
+  "duration": 513,
+  "title": "Rehab Science · Top 5 Exercises for Gluteus Medius & Minimus",
+  "start": 205,
+  "seen": "lot 49 : choix manuel sur planche, démonstrateur masculin vérifié",
+  "quality": 5,
+  "size": 268159,
   "manual": true
  }
 }

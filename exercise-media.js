@@ -449,8 +449,8 @@ window.RehaabMedia = {
   "pogo": {
     "video": "media/videos/yt/pogo.mp4",
     "poster": "media/videos/yt/pogo.webp",
-    "credit": "YouTube · Ankle Pogo Jumps",
-    "source": "https://www.youtube.com/watch?v=wa1ClvLqSHo&t=0s"
+    "credit": "YouTube · Louis Bourlier · JUMP HIGHER with Pogo Jumps (calf bounces)",
+    "source": "https://www.youtube.com/watch?v=YhKaUCXP81s&t=8s"
   },
   "lateral-hop": {
     "video": "media/videos/yt/lateral-hop.mp4",
@@ -1746,8 +1746,8 @@ window.RehaabMedia = {
   "iso-split": {
     "video": "media/videos/yt/iso-split.mp4",
     "poster": "media/videos/yt/iso-split.webp",
-    "credit": "YouTube · Resilient Performance - Split Squat Isometric Hold",
-    "source": "https://www.youtube.com/watch?v=9-E7YW2WAlM&t=13s"
+    "credit": "YouTube · Louis Bourlier · Strengthen your QUADRICEPS with ISOMETRIC Lunges",
+    "source": "https://www.youtube.com/watch?v=M5yAdrVxNxE&t=8s"
   },
   "step-down": {
     "video": "media/videos/yt/step-down.mp4",
@@ -1950,8 +1950,8 @@ window.RehaabMedia = {
   "hip-90-90": {
     "video": "media/videos/yt/hip-90-90.mp4",
     "poster": "media/videos/yt/hip-90-90.webp",
-    "credit": "YouTube · 90/90 Hip Switch (Improve Hip Health & Mobility)",
-    "source": "https://www.youtube.com/watch?v=qq_Z7sAmVrA&t=56s"
+    "credit": "YouTube · Louis Bourlier · Improve Your Hip Mobility with the 90/90",
+    "source": "https://www.youtube.com/watch?v=nNH8GTq6S54&t=20s"
   },
   "band-er": {
     "video": "media/videos/yt/band-er.mp4",
@@ -3312,8 +3312,8 @@ window.RehaabMedia = {
   "side-lying-abduction": {
     "video": "media/videos/yt/side-lying-abduction.mp4",
     "poster": "media/videos/yt/side-lying-abduction.webp",
-    "credit": "YouTube · Foolproof Guide to Side Lying Hip Abduction",
-    "source": "https://www.youtube.com/watch?v=-rDiQXjeXO0&t=36s"
+    "credit": "YouTube · Rehab Science · Top 5 Exercises for Gluteus Medius & Minimus",
+    "source": "https://www.youtube.com/watch?v=MAg3lXGGaD4&t=398s"
   },
   "rfe-goblet-hold": {
     "video": "media/videos/yt/rfe-goblet-hold.mp4",
@@ -4124,5 +4124,179 @@ window.RehaabMedia = {
     "poster": "media/videos/yt/db-thruster.webp",
     "credit": "YouTube · Dumbbell Thruster",
     "source": "https://www.youtube.com/watch?v=sLIswEpOHng&t=1s"
+  },
+  "calf-iso-oc-long": {
+    "video": "media/videos/yt/calf-iso-oc-long.mp4",
+    "poster": "media/videos/yt/calf-iso-oc-long.webp",
+    "credit": "YouTube · Louis Bourlier · TENDON D�ACHILLE : Les 8 meilleurs exercices pour SAUTER HAUT et �tre EXPLOSIF (guide complet)",
+    "source": "https://www.youtube.com/watch?v=gLiMuHMmrsY&t=276s"
+  },
+  "seated-calf-iso-ballistic": {
+    "video": "media/videos/yt/seated-calf-iso-ballistic.mp4",
+    "poster": "media/videos/yt/seated-calf-iso-ballistic.webp",
+    "credit": "YouTube · Louis Bourlier · TENDON D�ACHILLE : Les 8 meilleurs exercices pour SAUTER HAUT et �tre EXPLOSIF (guide complet)",
+    "source": "https://www.youtube.com/watch?v=gLiMuHMmrsY&t=171s"
+  },
+  "split-iso-oc-long": {
+    "video": "media/videos/yt/split-iso-oc-long.mp4",
+    "poster": "media/videos/yt/split-iso-oc-long.webp",
+    "credit": "YouTube · Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+    "source": "https://www.youtube.com/watch?v=_rHIhAjbMPE&t=156s"
+  },
+  "split-iso-ballistic": {
+    "video": "media/videos/yt/split-iso-ballistic.mp4",
+    "poster": "media/videos/yt/split-iso-ballistic.webp",
+    "credit": "YouTube · Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+    "source": "https://www.youtube.com/watch?v=_rHIhAjbMPE&t=204s"
+  },
+  "approach-jump-1": {
+    "video": "media/videos/yt/approach-jump-1.mp4",
+    "poster": "media/videos/yt/approach-jump-1.webp",
+    "credit": "YouTube · Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+    "source": "https://www.youtube.com/watch?v=_rHIhAjbMPE&t=385s"
+  },
+  "sl-hop-vertical": {
+    "video": "media/videos/yt/sl-hop-vertical.mp4",
+    "poster": "media/videos/yt/sl-hop-vertical.webp",
+    "credit": "YouTube · Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+    "source": "https://www.youtube.com/watch?v=_rHIhAjbMPE&t=244s"
+  },
+  "pogo-split": {
+    "video": "media/videos/yt/pogo-split.mp4",
+    "poster": "media/videos/yt/pogo-split.webp",
+    "credit": "YouTube · Louis Bourlier · Strength and Conditioning Coach: I Train Like My Basketball Players to Jump Higher (Force-Power)",
+    "source": "https://www.youtube.com/watch?v=Idyifx03ffE&t=675s"
+  },
+  "tempo-bulgarian": {
+    "video": "media/videos/yt/tempo-bulgarian.mp4",
+    "poster": "media/videos/yt/tempo-bulgarian.webp",
+    "credit": "YouTube · Louis Bourlier · SINGLE-LEG VERTICAL JUMP: The 5 Best Exercises to Jump Higher",
+    "source": "https://www.youtube.com/watch?v=_rHIhAjbMPE&t=112s"
+  },
+  "lb-lunge-open": {
+    "video": "media/videos/yt/lb-lunge-open.mp4",
+    "poster": "media/videos/yt/lb-lunge-open.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=65s"
+  },
+  "lb-ham-kick": {
+    "video": "media/videos/yt/lb-ham-kick.mp4",
+    "poster": "media/videos/yt/lb-ham-kick.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=102s"
+  },
+  "lb-90-90": {
+    "video": "media/videos/yt/lb-90-90.mp4",
+    "poster": "media/videos/yt/lb-90-90.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=131s"
+  },
+  "lb-ankle-knee": {
+    "video": "media/videos/yt/lb-ankle-knee.mp4",
+    "poster": "media/videos/yt/lb-ankle-knee.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=171s"
+  },
+  "lb-calf-raise": {
+    "video": "media/videos/yt/lb-calf-raise.mp4",
+    "poster": "media/videos/yt/lb-calf-raise.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=227s"
+  },
+  "lb-tiptoe-squat-iso": {
+    "video": "media/videos/yt/lb-tiptoe-squat-iso.mp4",
+    "poster": "media/videos/yt/lb-tiptoe-squat-iso.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=245s"
+  },
+  "lb-lateral-lunge": {
+    "video": "media/videos/yt/lb-lateral-lunge.mp4",
+    "poster": "media/videos/yt/lb-lateral-lunge.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=268s"
+  },
+  "lb-sl-rdl": {
+    "video": "media/videos/yt/lb-sl-rdl.mp4",
+    "poster": "media/videos/yt/lb-sl-rdl.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=297s"
+  },
+  "lb-dyn-lunge": {
+    "video": "media/videos/yt/lb-dyn-lunge.mp4",
+    "poster": "media/videos/yt/lb-dyn-lunge.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=322s"
+  },
+  "lb-pogo": {
+    "video": "media/videos/yt/lb-pogo.mp4",
+    "poster": "media/videos/yt/lb-pogo.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=375s"
+  },
+  "lb-deep-squat-jump": {
+    "video": "media/videos/yt/lb-deep-squat-jump.mp4",
+    "poster": "media/videos/yt/lb-deep-squat-jump.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=399s"
+  },
+  "lb-lateral-hop-1": {
+    "video": "media/videos/yt/lb-lateral-hop-1.mp4",
+    "poster": "media/videos/yt/lb-lateral-hop-1.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=412s"
+  },
+  "lb-skater": {
+    "video": "media/videos/yt/lb-skater.mp4",
+    "poster": "media/videos/yt/lb-skater.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=441s"
+  },
+  "lb-split-rebound": {
+    "video": "media/videos/yt/lb-split-rebound.mp4",
+    "poster": "media/videos/yt/lb-split-rebound.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=470s"
+  },
+  "lb-court-moves": {
+    "video": "media/videos/yt/lb-court-moves.mp4",
+    "poster": "media/videos/yt/lb-court-moves.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=509s"
+  },
+  "lb-line-hops": {
+    "video": "media/videos/yt/lb-line-hops.mp4",
+    "poster": "media/videos/yt/lb-line-hops.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=600s"
+  },
+  "lb-hip-twist": {
+    "video": "media/videos/yt/lb-hip-twist.mp4",
+    "poster": "media/videos/yt/lb-hip-twist.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=609s"
+  },
+  "lb-pogo-sprint": {
+    "video": "media/videos/yt/lb-pogo-sprint.mp4",
+    "poster": "media/videos/yt/lb-pogo-sprint.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=661s"
+  },
+  "lb-accel-decel": {
+    "video": "media/videos/yt/lb-accel-decel.mp4",
+    "poster": "media/videos/yt/lb-accel-decel.webp",
+    "credit": "YouTube · Louis Bourlier · 13 minutes to get ready to train in basketball",
+    "source": "https://www.youtube.com/watch?v=RvNinCgY0Po&t=698s"
+  },
+  "side-plank-clam": {
+    "video": "media/videos/yt/side-plank-clam.mp4",
+    "poster": "media/videos/yt/side-plank-clam.webp",
+    "credit": "YouTube · Squat University · IT Band Syndrome: Fix It Fast Without Foam Rolling or Stretching",
+    "source": "https://www.youtube.com/watch?v=n7pR1MEUkJU&t=233s"
+  },
+  "pelvic-drop": {
+    "video": "media/videos/yt/pelvic-drop.mp4",
+    "poster": "media/videos/yt/pelvic-drop.webp",
+    "credit": "YouTube · Rehab Science · Top 5 Exercises for Gluteus Medius & Minimus",
+    "source": "https://www.youtube.com/watch?v=MAg3lXGGaD4&t=205s"
   }
 };
