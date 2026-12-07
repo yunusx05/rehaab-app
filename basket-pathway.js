@@ -219,10 +219,13 @@
 
   // Résout une séance du parcours contre le catalogue réel : matériel, niveau, douleurs, poste, bilan athlétique.
   // Bloc skills basket ajouté après la séance (programme skills actif), sauf jour de club ou de match.
+  const PLANNING_SKILLS_OFF=true;
   function withSkills(PT,state,plan,date){
     const g=typeof globalThis!=='undefined'?globalThis:{};
     const lib=n=>g[n]||(()=>{try{return typeof require==='function'?require(n==='BasketSkills'?'./basket-skills.js':'./training-load.js'):null;}catch(e){return null;}})();
     const SK=lib('BasketSkills'),TLs=lib('TrainingLoad');
+    // Lot 50 : dribble et tir seulement dans Extra (décision du 07/12) : plus aucun bloc skills ajouté aux séances du planning.
+    if(PLANNING_SKILLS_OFF) return plan;
     // Lot 39 : terrain loin : pas de bloc dribble dans une séance à la maison, il a ses jours de terrain.
     if(!SK||!plan||plan.error||!state.skills||courtAway(state)) return plan;
     const day=TLs?TLs.day(state,date):null;

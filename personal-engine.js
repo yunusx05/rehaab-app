@@ -717,6 +717,11 @@
     s.shooting=s.shooting==null?null:shooting?shooting.validate(s.shooting):null;
     s.weightPrefs=s.weightPrefs==null?null:bw?bw.validatePrefs(s.weightPrefs):null;
     s.weeklyReviews=(Array.isArray(s.weeklyReviews)?s.weeklyReviews:[]).filter(r=>r&&isoDay(r.monday)).slice(-26).map(r=>({monday:r.monday,date:isoDay(r.date)?r.date:r.monday,accepted:(Array.isArray(r.accepted)?r.accepted:[]).filter(x=>typeof x==='string').slice(0,5),message:typeof r.message==='string'?r.message.slice(0,900):''}));
+    // Lot 50 : dribble et tir seulement dans Extra. Une séance pas encore commencée qui garde un ancien bloc skills le perd au chargement.
+    if(s.draft&&s.draft.status==='preview'&&!['skills','match-intensity'].includes(s.draft.source)&&!s.draft.extra&&s.draft.exercises.some(e=>e&&e.skillBlock)){
+      const kept=s.draft.exercises.filter(e=>!(e&&e.skillBlock));
+      if(kept.length) s.draft={...s.draft,exercises:kept,reasons:(s.draft.reasons||[]).filter(r=>typeof r!=='string'||!r.startsWith('Bloc skills')),estimatedMinutes:Math.max(0,(s.draft.estimatedMinutes||0)-(s.draft.skillBlockMinutes||0)),skillBlockMinutes:undefined};
+    }
     // Skills basket : questionnaire, paliers, programme et journal, absents des anciennes sauvegardes.
     const skillsLib=globals.BasketSkills||tryRequire('./basket-skills.js');
     s.skills=s.skills&&skillsLib?skillsLib.validate(s.skills):(s.skills&&typeof s.skills==='object'?s.skills:null);

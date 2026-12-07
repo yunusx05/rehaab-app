@@ -67,8 +67,9 @@ test('skills : blocs après muscu haut du corps, footing et jambes ; rien les jo
   expect(legs.exercises.some(e=>e.impact||e.cuts)).toBe(false);
   data.program=PP.createProgram(data,{familyId:'basket',weeks:8,daysPerWeek:3,minutes:45,equipment:data.owned}).program;
   const muscu=PP.sessionPlan(data.program,1,'A',data);
-  expect(muscu.exercises.filter(e=>e.skillBlock).length).toBeGreaterThan(1);
-  expect(muscu.reasons.join(' ')).toContain('Bloc skills');
+  // Lot 50 : dribble et tir seulement dans Extra, jamais collés à une séance du planning.
+  expect(muscu.exercises.some(e=>e.skillBlock||e.skillArea)).toBe(false);
+  expect(muscu.reasons.join(' ')).not.toContain('Bloc skills');
   data.basketProfile=require('../basket-profile.js').save({weaknesses:['engine'],practiceDays:[TL.weekday(PT.dateKey())]});
   expect(PP.sessionPlan(data.program,1,'A',data).exercises.some(e=>e.skillBlock)).toBe(false);
   expect(TL.day(data).skills).toBe('none');
