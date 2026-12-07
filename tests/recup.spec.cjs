@@ -38,13 +38,18 @@ test('catalogue : rouleau et électrostimulation au matériel, tous les mouvemen
 
 test('warm-up : même structure, mouvements différents d’un jour à l’autre, avec des étirements dynamiques',()=>{
   const s=athlete();
-  RW.warmups.forEach(w=>{
+  // Lot 49 : « Avant entraînement » = échauffement fixe de Louis Bourlier, testé à part.
+  RW.warmups.filter(w=>w.id!=='practice').forEach(w=>{
     const days=[0,1,2,3,4,5,6].map(n=>RW.warmupPlan(PT,JP,s,w.id,{date:day(n)}));
     days.forEach(p=>{expect(p.error).toBeUndefined();expect(new Set(p.exercises.map(e=>e.id)).size).toBe(p.exercises.length);});
     expect(new Set(days.map(p=>p.exercises.map(e=>e.id).join())).size,w.id).toBeGreaterThanOrEqual(4);
     const mobile=new Set([...RW.POOLS.mobLegs,...RW.POOLS.mobUpper]);
     days.forEach(p=>expect(p.exercises.filter(e=>mobile.has(e.id)).length,w.id).toBeGreaterThanOrEqual(2));
   });
+  // Lot 49 : Bourlier, toujours le même ordre, mobilité d'abord, accélérations à la fin.
+  const lb=[0,3,5].map(n=>RW.warmupPlan(PT,JP,s,'practice',{date:day(n)}).exercises.map(e=>e.id));
+  expect(lb[0]).toEqual(lb[1]);expect(lb[0]).toEqual(lb[2]);
+  expect(lb[0][0]).toBe('lb-lunge-open');expect(lb[0].at(-1)).toBe('lb-accel-decel');
   // Même jour, même échauffement : on peut le relancer sans surprise.
   expect(RW.warmupPlan(PT,JP,s,'practice',{date:day(3)}).exercises.map(e=>e.id)).toEqual(RW.warmupPlan(PT,JP,s,'practice',{date:day(3)}).exercises.map(e=>e.id));
   // Retours au calme : étirements tenus.

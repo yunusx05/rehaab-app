@@ -45,7 +45,8 @@
           S('force',['bb-squat','db-squat','goblet','squat'],['3x8','4x6-8','4x6','3x6']),
           S('force',['trapbar-deadlift','deadlift','kb-deadlift','rdl','single-rdl'],['3x8','4x8','4x6','3x6']),
           S('unilatéral',['db-bulgarian','bulgarian','split-squat'],['3x8','3x8','3x10','2x8'],null,{big:['db-step-up','step-up','split-squat']}),
-          S('rebond',['pogo'],['3x15','3x20','4x20','2x15']),
+          S('rebond',['pogo-split','pogo'],['3x6','3x8','4x8','2x8']),
+          S('tendon',['calf-iso-oc-long','hatfield-ankle-iso','single-calf'],['3x1','3x1','3x1','2x1'],[8,8,10,8]),
           S('gainage',['copenhagen','side-plank'],['3x1','3x1','3x1','2x1'],[30,30,35,30])]},
         {key:'B',name:'Haut du corps & armure',slots:[
           S('force',['bb-press','db-press','floor-press','pushup'],['4x8','4x6-8','5x5-6','3x6']),
@@ -69,9 +70,9 @@
       days:[
         {key:'A',name:'Force & détente',slots:[
           S('force',['bb-squat','front-squat','db-squat','goblet'],['4x5','4x5','5x4','3x4']),
-          S('détente',['seated-box-jump','box-jump-step','broad-jump'],['4x4','4x5','5x5','3x4'],null,{big:['box-jump-step','split-jump','broad-jump']}),
-          S('force',['trapbar-deadlift','bb-rdl','rdl','kb-rdl'],['3x8','3x6','4x6','3x6']),
-          S('unilatéral',['single-hop-stick','lateral-bound-stick'],['3x3','3x4','4x4','2x4']),
+          S('isométrie',['split-iso-oc-long','iso-split'],['3x1','3x1','3x1','2x1'],[8,8,10,8]),
+          S('force',['tempo-bulgarian','db-bulgarian','trapbar-deadlift','bb-rdl'],['3x5','4x5','4x4','3x4']),
+          S('unilatéral',['sl-hop-vertical','single-hop-stick','lateral-bound-stick'],['3x3','3x4','3x5','2x3']),
           S('gainage',['copenhagen-long','copenhagen','side-plank-full'],['3x1','3x1','3x1','2x1'],[35,40,40,30])]},
         {key:'B',name:'Haut du corps · puissance',slots:[
           S('puissance',['push-press','kb-press','db-shoulder'],['4x5','4x5','5x4','3x5']),
@@ -84,8 +85,8 @@
           S('vitesse',['sled-push','accel-10','run-interval','bike-interval'],['1x4','1x5','1x6','1x4']),
           S('freinage',['stop-go-single-leg','decel-stick','lateral-bound-stick'],['3x4','3x5','4x5','2x4'],null,{guard:['stop-go-single-leg','decel-stick','crossover-start'],big:['box-jump-step','decel-stick']}),
           S('latéral',['lateral-bound-stick','lateral-hop'],['3x4','3x5','3x6','2x4'],null,{big:['split-jump','landing']}),
-          S('puissance',['mb-scoop','kb-swing','db-hip-thrust'],['4x10','4x10','5x10','3x10']),
-          S('tendon',['single-calf','db-calf'],['3x15','3x15','3x20','2x15'])]}
+          S('puissance',['kb-swing','mb-scoop','db-hip-thrust'],['4x10','4x10','5x10','3x10']),
+          S('tendon',['seated-calf-iso-ballistic','calf-iso-oc-long','single-calf'],['5x1','5x1','5x1','3x1'],[2,2,2,2])]}
       ],
       tests:['hop','hopquality','sprint10','pain']},
     {id:4,name:'Vitesse & changements de direction',short:'Vitesse',minWeeks:3,base:'Bloc 3 · Pré-saison',
@@ -96,7 +97,8 @@
           S('puissance',['db-squat','bb-squat','goblet'],['4x4','4x4','5x3','3x3']),
           S('détente',['trapbar-jump','broad-jump','box-jump-step'],['4x4','4x4','5x4','3x3'],null,{big:['box-jump-step','split-jump']}),
           S('unilatéral',['db-single-rdl','single-rdl'],['3x8','3x8','3x6','2x6']),
-          S('unilatéral',['single-hop-stick','lateral-bound-stick'],['3x4','3x5','3x5','2x4']),
+          S('unilatéral',['sl-hop-vertical','single-hop-stick','lateral-bound-stick'],['3x4','3x5','3x5','2x4']),
+          S('isométrie',['split-iso-ballistic','calf-iso-oc-long','iso-split'],['4x1','4x1','4x1','3x1'],[2,2,2,2]),
           S('gainage',['copenhagen-long','copenhagen','side-plank'],['3x1','3x1','3x1','2x1'],[35,40,40,30])]},
         {key:'B',name:'Haut du corps & gainage',slots:[
           S('force',['sa-db-press','db-press','incline','bb-press'],['4x6','4x6','4x5','3x6']),
@@ -127,8 +129,8 @@
           S('vitesse',['wall-drill'],['2x1','2x1','2x1','2x1'],[20,20,20,20]),
           S('vitesse',['sprint-20','accel-10'],['1x3','1x3','1x4','1x3']),
           S('appuis',['shuttle-5105','decel-stick'],['1x2','1x3','1x3','1x2'],null,{big:['decel-stick','box-jump-step']}),
-          S('unilatéral',['single-hop-stick','lateral-bound-stick'],['2x4','2x4','2x4','2x3']),
-          S('rebond',['pogo'],['2x15','2x15','2x20','2x15'])]}
+          S('unilatéral',['sl-hop-vertical','single-hop-stick','lateral-bound-stick'],['2x4','2x4','2x4','2x3']),
+          S('rebond',['pogo-split','pogo'],['2x8','2x8','2x8','2x6'])]}
       ],
       tests:['ladder','pain']}
   ];
@@ -141,13 +143,13 @@
        B:[P('explosivité',['pogo','pogo-lateral'],['2x10','2x12','3x10','3x12']),P('vitesse',['accel-10','court-shuttle'],['1x3','1x3','1x4','1x4'])],
        C:[P('vitesse',['accel-10','court-shuttle'],['1x3','1x4','1x4','1x4'])]},
     2:{A:[P('vitesse',['accel-10','falling-start'],['1x4','1x4','1x5','1x3'])],
-       B:[P('explosivité',['broad-jump','vertical-jump','pogo'],['3x3','3x3','3x4','2x3']),P('vitesse',['accel-10','falling-start'],['1x4','1x4','1x5','1x3'])],
+       B:[P('élan',['approach-jump-1','broad-jump','vertical-jump'],['1x6','1x6','1x8','1x6']),P('vitesse',['accel-10','falling-start'],['1x4','1x4','1x5','1x3'])],
        C:[P('vitesse',['accel-10','falling-start'],['1x4','1x4','1x5','1x3'])]},
     3:{A:[P('vitesse',['accel-10','split-start'],['1x4','1x5','1x5','1x3'])],
-       B:[P('explosivité',['seated-hurdle-jump','vertical-jump','broad-jump','pogo'],['3x3','3x4','4x3','2x3']),P('vitesse',['accel-10','reaction-start'],['1x4','1x5','1x5','1x3'])]},
+       B:[P('élan',['approach-jump-1','seated-hurdle-jump','vertical-jump'],['1x8','1x8','1x10','1x6']),P('vitesse',['accel-10','reaction-start'],['1x4','1x5','1x5','1x3'])]},
     4:{A:[P('vitesse',['max-velocity-sprint','sprint-20','accel-10'],['1x2','1x3','1x3','1x2'])],
-       B:[P('explosivité',['broad-jump','vertical-jump'],['3x3','3x4','4x3','2x3']),P('vitesse',['reaction-start','accel-10'],['1x4','1x5','1x5','1x3'])]},
-    5:{A:[P('explosivité',['vertical-jump','broad-jump'],['3x3','3x3','3x3','2x3']),P('vitesse',['accel-10'],['1x4','1x4','1x4','1x3'])]}
+       B:[P('élan',['approach-jump-1','broad-jump','vertical-jump'],['1x8','1x10','1x10','1x6']),P('vitesse',['max-velocity-sprint','reaction-start','accel-10'],['1x2','1x3','1x3','1x2'])]},
+    5:{A:[P('élan',['approach-jump-1','vertical-jump','broad-jump'],['1x8','1x8','1x8','1x6']),P('vitesse',['accel-10'],['1x4','1x4','1x4','1x3'])]}
   };
   // Durée par défaut d'une séance du parcours, échauffement et finisher abdos compris (hors bloc skills).
   const DEFAULT_MINUTES = 45;
@@ -559,6 +561,12 @@
       ids:[['hatfield-ankle-iso','split-calf-iso','calf-hold'],['db-wall-sit-heels','slant-iso-squat','wall-sit'],['cossack-iso'],['ffe-split-hold','bb-split-yield','iso-split'],['lateral-stepdown-iso','single-wall-sit'],['ankle-iso-push','soleus-wall-iso']]},
     {id:'explosif',title:'Explosivité · iso puis saut',minutes:20,icon:'spark',impactFromStep:2,source:'Joey Bergles · Explosive Athlete Training',
       ids:[['imtp','iso-split-pull','iso-wall-drive'],['seated-hurdle-jump','seated-box-jump','pause-squat-jump'],['db-jump','pause-squat-jump','vertical-jump'],['ankle-iso-push','hatfield-ankle-iso'],['resisted-pogo','pogo'],['rfd-iso-pull','knee-drive-iso']]},
+    // Lot 49 : profil vitesse (sauteur d'élan), d'après Louis Bourlier. Frais, en début de journée ou avant le club : élan, rebonds courts, poussées.
+    {id:'detente-vitesse',title:'Détente · profil vitesse',minutes:25,icon:'spark',impactFromStep:2,source:'Louis Bourlier · Préparation Physique',
+      ids:[['sprint-20','accel-10'],['approach-jump-1','vertical-jump'],['sl-hop-vertical','single-hop-stick'],['pogo-split','pogo'],['split-iso-ballistic','iso-wall-drive'],['calf-iso-oc-long','hatfield-ankle-iso']]},
+    // Lot 49 : le matin, raideur du moyen fessier jusqu'au côté du genou droit. Relâcher la fesse (jamais le genou), tenir, réveiller le moyen fessier.
+    {id:'reveil-hanche',title:'Hanche & genou · matin',minutes:12,sets:1,icon:'heart',source:'Squat University, Rehab Science et E3 Rehab',
+      ids:[['gun-glutes','foam-glutes'],['lb-90-90','hip-90-90'],['glute-med-wall-iso'],['side-lying-abduction','clamshell'],['iso-split','wall-sit'],['single-bridge','bridge']]},
     {id:'kine',title:'Mon bloc kiné',minutes:15,icon:'heart',ids:[['ankle-mob'],['couch-stretch','hip-flexor'],['spanish-squat','wall-sit'],['calf-hold'],['foot-doming','tibialis'],['active-slr','hamstring']]}
   ];
   function quickPlan(PT,PP,state,id,{minutes=null}={}) {
@@ -575,7 +583,7 @@
     const exercises=[];
     kine.map(x=>[x.id]).concat(q.ids).forEach(options=>{
       const e=options.map(x=>all.find(y=>y.id===x)).find(x=>ok(x)&&!exercises.some(y=>y.id===x.id));
-      if(e) exercises.push({...PT.makePrescription(e,'classic',q.minutes,ctx),sets:2,rest:Math.min(e.rest,40),...alignSide(e,kine.find(x=>x.id===e.id))});
+      if(e) exercises.push({...PT.makePrescription(e,'classic',q.minutes,ctx),sets:q.sets||2,rest:Math.min(e.rest,40),...alignSide(e,kine.find(x=>x.id===e.id))});
     });
     if(exercises[0]&&exercises[0].kind==='cardio'){exercises[0].sets=1;exercises[0].seconds=300;}
     while(PT.estimateSeconds(exercises,'classic')>q.minutes*60&&exercises.length>2) exercises.pop();
@@ -584,6 +592,8 @@
     if(kine.length) reasons.push(`Construite depuis ton bilan : ${[...new Set(kine.map(x=>x.why))].join(', ')}. Elle ne remplace pas l’avis d’un kiné.`);
     if(noImpact) reasons.push('Pas de départ chronométré avant l’étape 3 du parcours : on prépare le premier pas sans sprint.');
     if(q.id==='iso-tendons') reasons.push('Isométries tenues : on reste dans la position, talon haut, sans laisser descendre. Ça tremble : c’est le signe que ça travaille.');
+    if(q.id==='reveil-hanche') reasons.push('Au réveil, 12 minutes, un tour : on relâche la fesse, on tient des positions qui calment le genou, on réveille le moyen fessier. Pistolet et rouleau jamais sur le côté du genou.','Raideur qui dure plus de 30 minutes, douleur la nuit, genou qui gonfle ou qui bloque : montre-le à un kiné.');
+    if(q.id==='detente-vitesse') reasons.push('Ton profil : sauteur d’élan. Appuis courts, élan transformé en hauteur. 30 à 40 sauts au plus, arrête dès que tu t’écrases au sol.');
     if(q.id==='explosif') reasons.push('Par paires : d’abord pousser ou tirer de toutes tes forces contre une charge qui ne bouge pas, puis sauter tout de suite. Le saut part plus fort.');
     if(q.source) reasons.push(`D’après ${q.source}.`);
     return groupByPlace(PT,state,{id:uid(),title:q.title,source:'quick',focus:'mobility',format:'classic',exercises,check,reasons,warmupSeconds:q.id==='recovery'?0:120,estimatedMinutes:q.minutes,status:'preview',entries:{},createdAt:new Date().toISOString()},{pull:()=>true});

@@ -46,7 +46,12 @@
     mckeonFoot:{label:'McKeon et al. 2015 · les muscles du pied, socle de la stabilité (BJSM)',url:'https://pubmed.ncbi.nlm.nih.gov/24659509/'},
     footMeta:{label:'Méta-analyse · renforcer les muscles du pied améliore son fonctionnement et l’équilibre',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9020712/'},
     myobjFoot:{label:'MyObjectiv (Richard, kiné du sport) · pied plat, voûte et genou',url:'https://www.instagram.com/p/DeCYnSJIrFV/'},
-    hipVideo:{label:'cleopatra.niaa · mobilité de hanche : amplitude, contrôle et charge',url:'https://www.instagram.com/p/DcyzD_2Ok1R/'}
+    hipVideo:{label:'cleopatra.niaa · mobilité de hanche : amplitude, contrôle et charge',url:'https://www.instagram.com/p/DcyzD_2Ok1R/'},
+    // Lot 49 : échauffement Louis Bourlier, et protocole latéral hanche → genou (trois kinés, démonstrations reprises).
+    bourlierWarm:{label:'Louis Bourlier · 13 min pour être prêt à t’entraîner au basket',url:'https://www.youtube.com/watch?v=RvNinCgY0Po'},
+    squatuItb:{label:'Squat University · bandelette ilio-tibiale : les fessiers plutôt que le rouleau',url:'https://www.youtube.com/watch?v=n7pR1MEUkJU'},
+    rehabSciGlute:{label:'Rehab Science · les 5 exercices qui activent le plus le moyen fessier (revue 2020)',url:'https://www.youtube.com/watch?v=MAg3lXGGaD4'},
+    e3Itb:{label:'E3 Rehab · douleur latérale du genou : charge progressive, pas d’étirement de la bandelette',url:'https://www.youtube.com/watch?v=qJ1mrNXXjSo'}
   };
 
   // Un créneau : liste d'ids par ordre de préférence, ou {ids, sets, seconds, min, max, rest}.
@@ -132,6 +137,19 @@
         [['psoas-march','knee-drive-iso'],['single-bridge'],['couch-stretch','hip-flexor'],['deadbug']],
         [['a-march'],['psoas-march'],['wall-drill'],['skip-a','a-march']]
       ]},
+    // Lot 49 : raideur qui part du moyen fessier et descend jusqu'au côté du genou, surtout au réveil.
+    // Les trois sources disent la même chose : le côté de la cuisse se crispe quand les fessiers ne tiennent pas le bassin.
+    // On renforce les fessiers ; le rouleau et le pistolet restent sur le muscle, jamais sur le genou.
+    {id:'hip-knee-lateral',zone:'hip',region:'hip',title:'Fessier → côté du genou',short:'Raideur du moyen fessier jusqu’au côté du genou, au réveil',sources:['squatuItb','rehabSciGlute','e3Itb'],
+      levelNames:['Calmer','Renforcer','Charger'],
+      levelHints:['Le matin : relâcher le fessier, tenir des positions qui calment le genou, réveiller le moyen fessier.','Les 5 exercices qui activent le plus le moyen fessier, lents, 3 séries de 10 à 15.','Une jambe, plus lourd : le fessier tient le bassin à vitesse de match.'],
+      why:['La raideur vient souvent d’un moyen fessier qui ne tient pas le bassin : le côté de la cuisse se crispe pour compenser.','Rouleau et pistolet : sur la fesse et le haut de la cuisse, jamais sur le côté du genou (ça comprime une zone sensible).','Raideur qui dure plus de 30 minutes le matin, douleur la nuit, genou qui gonfle ou qui bloque : montre-le à un kiné ou un médecin.'],
+      basis:'Exercices repris de trois kinés (Squat University, Rehab Science, E3 Rehab), adaptés à ton matériel. L’app ne pose pas de diagnostic.',
+      levels:[
+        [['gun-glutes','foam-glutes'],['hip-90-90'],{ids:['glute-med-wall-iso'],sets:3,seconds:30},{ids:['iso-split','wall-sit'],sets:2,seconds:45},['side-lying-abduction','clamshell'],['single-bridge','bridge']],
+        [['side-lying-abduction','hip-abduction'],['single-bridge'],['pelvic-drop','hip-abduction'],['side-plank-clam','side-plank'],['lateral-step-down','step-down'],{ids:['glute-med-wall-iso'],sets:2,seconds:30}],
+        [['kb-single-rdl','db-single-rdl','single-rdl'],['lateral-step-down','step-down'],['tempo-bulgarian','db-bulgarian','split-squat'],['side-plank-clam','side-plank-full'],['monster-walk','hip-abduction'],['copenhagen','side-plank']]
+      ]},
     {id:'hip-lateral',zone:'hip',region:'hip',title:'Côté de la hanche',short:'Couché sur le côté, monter les escaliers',sources:['pfp','fifa'],
       levels:[
         [['side-plank'],['single-bridge','bridge'],['clamshell'],['hip-abduction']],
@@ -188,9 +206,9 @@
   const zoneOfRegion = {knee:'knee',ankle:'foot',hip:'hip',back:'back',shoulder:'shoulder',wrist:'hand',elbow:'hand',neck:'neck'};
   // Endroit précis : chaque réponse renvoie vers un protocole.
   const where = {
-    knee:[['knee-patellar','Juste sous la rotule, sur le tendon'],['knee-pfp','Autour ou derrière la rotule'],['knee-control','Pas de douleur nette : le genou rentre, je veux le protéger'],['foot-knee','Le genou part sur le côté en marchant (pied, cheville)'],['unknown','Je ne sais pas']],
+    knee:[['hip-knee-lateral','Côté du genou, raideur qui descend du fessier'],['knee-patellar','Juste sous la rotule, sur le tendon'],['knee-pfp','Autour ou derrière la rotule'],['knee-control','Pas de douleur nette : le genou rentre, je veux le protéger'],['foot-knee','Le genou part sur le côté en marchant (pied, cheville)'],['unknown','Je ne sais pas']],
     foot:[['ankle-sprain','Cheville, après une ou plusieurs entorses'],['ankle-stiff','Cheville raide, sans vraie douleur'],['achilles','Tendon d’Achille, derrière le talon'],['plantar','Sous le talon ou la voûte'],['shin','Long du tibia'],['foot-knee','Pied qui s’écrase ou qui roule, genou qui part sur le côté'],['unknown','Je ne sais pas']],
-    hip:[['groin','Aine, intérieur de cuisse'],['hip-flexor','Pli de l’aine, devant la hanche'],['hip-lateral','Côté de la hanche'],['hamstring','Arrière de cuisse'],['hips','Hanches raides ou faibles, sans douleur nette'],['unknown','Je ne sais pas']],
+    hip:[['hip-knee-lateral','Fessier raide jusqu’au côté du genou, au réveil'],['groin','Aine, intérieur de cuisse'],['hip-flexor','Pli de l’aine, devant la hanche'],['hip-lateral','Côté de la hanche'],['hamstring','Arrière de cuisse'],['hips','Hanches raides ou faibles, sans douleur nette'],['unknown','Je ne sais pas']],
     back:[['low-back','Bas du dos'],['neck','Haut du dos, entre les omoplates']],
     shoulder:[['shoulder','Épaule']],
     hand:[['hand','Doigts ou poignet'],['elbow','Coude']],
@@ -204,7 +222,7 @@
     const has=t=>trig.includes(t);
     if(zone==='knee') return has('jump')||has('land')?'knee-patellar':has('stairs')||has('sit')?'knee-pfp':'knee-control';
     if(zone==='foot') return has('morning')&&has('run')?'achilles':has('morning')?'plantar':has('run')?'shin':'ankle-sprain';
-    if(zone==='hip') return has('cut')?'groin':has('run')?'hamstring':has('stairs')?'hip-lateral':'hip-flexor';
+    if(zone==='hip') return has('morning')?'hip-knee-lateral':has('cut')?'groin':has('run')?'hamstring':has('stairs')?'hip-lateral':'hip-flexor';
     return (where[zone]||[])[0]?.[0]||null;
   }
   function byId(id) {return protocols.find(p=>p.id===id)||null;}
@@ -412,9 +430,22 @@
   const moveSeconds = list => list.reduce((n,e)=>n+(e.measure==='seconds'?e.seconds:(e.targetMax||e.max||10)*3)*(e.unilateral?2:1)+(e.rest||0),0);
 
   // Échauffements à la carte (rail « Warm Up ») : 5 classiques + étirements dynamiques. Les ids restent stables (sauvegardes, tests).
+  // Lot 49 : échauffement Louis Bourlier (« 13 min pour être prêt à t'entraîner au basket »). [ids, nombre, secondes par côté, options].
+  const LB=(ids,sec)=>[ids,1,sec,{fixed:true}];
+  const BOURLIER_WARMUP=[
+    LB(['lb-lunge-open','worlds-greatest'],25),LB(['lb-ham-kick','active-slr'],25),LB(['lb-90-90','hip-90-90'],40),LB(['lb-ankle-knee','ankle-mob'],25),
+    LB(['lb-calf-raise','calf'],20),LB(['lb-tiptoe-squat-iso','wall-sit'],45),LB(['lb-lateral-lunge','lateral-lunge'],30),LB(['lb-sl-rdl','single-rdl'],20),LB(['lb-dyn-lunge','reverse-lunge'],30),
+    LB(['lb-pogo','pogo','calf'],30),LB(['lb-deep-squat-jump','squat'],25),LB(['lb-lateral-hop-1','lateral-hop'],15),LB(['lb-skater','skater','lateral-lunge'],25),LB(['lb-split-rebound','iso-split'],20),
+    LB(['lb-court-moves','lateral-shuffle','march'],120),
+    LB(['lb-line-hops','lateral-hop'],15),LB(['lb-hip-twist'],15),LB(['lb-pogo-sprint','accel-10'],30),LB(['lb-accel-decel','decel-stick'],40)
+  ];
+  // Version courte en tête d'une séance de jambes : une ou deux par phase, toujours dans le même ordre.
+  const BOURLIER_SHORT=[LB(['lb-lunge-open','worlds-greatest'],25),LB(['lb-ankle-knee','ankle-mob'],25),LB(['lb-tiptoe-squat-iso','wall-sit'],45),LB(['lb-sl-rdl','single-rdl'],20),LB(['lb-dyn-lunge','reverse-lunge'],30)];
+  const BOURLIER_JUMPS=[LB(['lb-pogo','pogo','calf'],30),LB(['lb-split-rebound','iso-split'],20)];
   const warmups = [
-    {id:'practice',title:'Avant entraînement',minutes:12,thumb:'lateral-shuffle',sources:['shred','fifaBasket','ankleWarm','behm'],
-      steps:[[['gun-legs'],1,45,{optional:true,fixed:true}],['raise',1,90],['feet',2,20],['mobLegs',3,30],['actLegs',2,30],['power',2,20]]},
+    // Lot 49 : l'échauffement de Louis Bourlier remplace l'ancien. Ordre fixe : mobilité → muscles → tendons → cardio → nerveux.
+    {id:'practice',title:'Avant entraînement · Louis Bourlier',minutes:15,thumb:'lb-lunge-open',sources:['bourlierWarm'],
+      steps:BOURLIER_WARMUP},
     {id:'match',title:'Avant match',minutes:20,thumb:'carioca',sources:['shred','fifaBasket','ankleWarm','behm'],
       // Lot 27 : deux isométriques de 35 s avant les sauts (GBG, avant-match) : tendons du genou et du mollet prêts, sans fatigue.
       steps:[[['gun-legs'],1,45,{optional:true,fixed:true}],['raise',1,120],['feet',3,20],[['ankle-mob'],1,30,{fixed:true}],['mobLegs',4,30],['mobUpper',1,30],['actLegs',2,30],[['iso-split','soleus-wall-iso','wall-sit'],2,35,{fixed:true}],['power',4,20]]},
@@ -462,6 +493,7 @@
     const reasons=w.id==='barefoot'?['Pieds nus : les gros orteils, les chevilles et les genoux bougent mieux sans chaussures. On prépare le pied avant le terrain.','Orteils, cheville au-delà des orteils, mini-rebonds genou verrouillé, puis quadriceps tenus 60 secondes. Chaussures ensuite.','Sol propre et sans risque pour les pieds. Rebonds seulement s’ils ne font pas mal.']
       :w.id==='after-match-iso'?['Après match : des positions tenues sous tension, en plus des étirements. La mobilité, c’est aussi de la force.','Isométriques de 30 à 45 secondes, sans aller jusqu’à l’épuisement. Ils calment souvent le tendon du genou.','Puis trois étirements tenus et une minute de respiration.']
       :w.id==='activation'?['Activation : on réveille les muscles qui tiennent le genou et la cheville (pied, mollets, fessiers, adducteurs) avant de leur demander de sauter.','Ordre fixe : mobilité → pied → hanche → équilibre sur une jambe → effort tenu → petits rebonds. Chaque côté travaille seul.','À faire avant une séance de jambes, un entraînement ou un match, ou seule les jours de repos pour garder des jambes vivantes.']
+      :w.id==='practice'?['Échauffement de Louis Bourlier, dans son ordre : mobilité, muscles, tendons, cardio, puis système nerveux. Environ 13 minutes.','Mêmes mouvements à chaque fois : tu le connais par cœur, tu le fais vite et bien, même seul au gymnase.','Les sauts montent en intensité à la fin : le corps est prêt quand l’entraînement commence.']
       :cool?['Retour au calme : le cœur redescend, puis des étirements tenus 30 à 45 secondes, sans forcer.','Les étirements tenus vont après l’effort : avant, ils peuvent faire perdre un peu de force et de détente.']
       :['Échauffement basket : on monte en température, on mobilise en étirements dynamiques, on active, puis on finit par des appuis et des sauts.','Les échauffements neuromusculaires de ce type réduisent les blessures de genou et de cheville chez les basketteurs. Les étirements tenus seuls, eux, ne les préviennent pas.','Les mouvements changent chaque jour : même structure, jamais la même routine.'];
     if(w.id==='legs') reasons.push('Avant ta première série lourde : une poussée isométrique de 10 secondes à fond (contre une barre bloquée ou un mur) réveille les muscles.');
@@ -495,7 +527,7 @@
       // haut du corps = 1 seul, hanche et pied un jour sur deux, à la place de la mobilité des jambes.
       const prep=dayIndex(date)%2?'hipPrep':'footPrep';
       const steps=legs>=arms
-        ?(short?[['mobLegs',1,30],['hipPrep',1,25],['footPrep',1,25]]:[['raise',1,60],['mobLegs',2,30],['mobUpper',arms?1:0,30],['hipPrep',1,25],['footPrep',1,25],...(jumps?[['power',1,20]]:[])])
+        ?(short?[['mobLegs',1,30],['hipPrep',1,25],['footPrep',1,25]]:[...BOURLIER_SHORT,['mobUpper',arms?1:0,30],...(jumps?BOURLIER_JUMPS:[])])
         :(short?[['mobUpper',2,30],['actUpper',1,30]]:[['raise',1,60],['mobUpper',3,30],['actUpper',2,30],[prep,1,25]]);
       if(list.some(e=>['shoot','handle','coordination'].includes(e.skillArea))&&!short) steps.push(['hands',1,25]);
       // Rien de ce que la séance contient déjà (bloc kiné, soin) : l'échauffement ajoute du neuf.

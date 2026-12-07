@@ -420,3 +420,19 @@ Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/p
 **À savoir**
 - Pas testé sur iPhone.
 - Lots 46 → 48 fusionnés dans `main`, **pas envoyés en ligne** : attendre son « push ».
+
+## 2026-12-07 — Lot 49 « Profil vitesse » + hanche-genou du matin (v106)
+
+**Fait**
+- Profil « sauteur d'élan » d'après Louis Bourlier (44 vidéos, NotebookLM + Gemini) : poussées contre barre bloquée longues (8 à 10 s) et courtes (1 à 2 s, à fond), sauts à une jambe avec élan, pogos en fente, bulgare lente lourde. La force pure reste (squat, bulgare, soulevé).
+- Parcours, étapes 2 à 5 : ces exercices remplacent une partie des sauts et mollets classiques ; bloc « élan » en début de séance B (6 à 10 sauts). Plafond rappelé : 30 à 40 sauts par séance.
+- Échauffement « Avant entraînement » = celui de Bourlier (13 à 15 min, ordre fixe : mobilité, muscles, tendons, cardio, nerveux). Version courte en tête des séances de jambes.
+- Raideur moyen fessier → côté du genou droit au réveil : protocole « Fessier → côté du genou » (3 niveaux, dans Mes douleurs, proposé en premier pour genou et hanche) et routine Extra « Hanche & genou · matin » (6 exercices, un tour, ~12 min). Pistolet et rouleau jamais sur le côté du genou ; quand consulter est écrit.
+- Extra : « Détente · profil vitesse » (terrain) et « Hanche & genou · matin » (maison).
+- 33 démos vidéo (30 Bourlier, 3 kinés), vérifiées image par image (hommes uniquement).
+- Réglage : repos 90 s sur les poussées longues, 2 min sur la bulgare lente, pour que le Copenhague reste dans la séance A de l'étape 3.
+- Tests : `tests/profil-vitesse.spec.cjs` (4) ; 3 tests adaptés (catalogue 525, échauffement Bourlier fixe). Suite complète : 260 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone.
+- Fusionné dans `main`, **pas envoyé en ligne** : attendre son « push ».
