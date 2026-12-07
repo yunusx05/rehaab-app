@@ -106,10 +106,8 @@ test('bilan dans l’app : répondre, passer les tests, lancer le parcours',asyn
   await page.waitForTimeout(300);
   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PT.STORAGE_KEY);
   expect(saved.pathway.step).toBe(1);expect(saved.athletic.date).toBeTruthy();expect(saved.athletic.tests.kneewall).toHaveLength(1);
-  // Lot 41 : le détail des séances de l'étape est replié sous la semaine du planning.
-  await page.getByText('Le contenu des séances de l’étape').click();
-  await page.locator('.dose-details summary').first().click();
-  await expect(page.locator('.dose-list small',{hasText:'Kiné'}).first()).toBeVisible();
+  // Lot 47 : le contenu des séances n'est plus listé dans Plan ; le bloc kiné est vérifié dans la séance A de l'étape.
+  expect(await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('rh_personal_v1')),BP=window.BasketPathway;return BP.sessionPlan(window.PersonalTraining,window.PlayerProfile,s,s.pathway,BP.stepById(s.pathway.step).days[0].key).exercises.some(e=>/^kin/i.test(e.pathwayRole||''));})).toBe(true);
 
   await page.setViewportSize({width:390,height:844});await page.goto('/#bilan');
   await page.getByRole('button',{name:/Continuer/}).click();await page.getByRole('button',{name:/Voir mon bilan/}).click();

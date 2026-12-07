@@ -47,7 +47,7 @@ const RW_BLOCKS = {
 // Écran d'un bloc : la liste de ses entraînements en grille, un appui lance ou ouvre.
 function PTRoutines(props) {
   const block = RW_BLOCKS[props.id] || RW_BLOCKS.warmup;
-  return <div className="stack-lg routines-screen"><PTPageHead eyebrow={block.eyebrow} title={block.title} onBack={() => props.go('today')}>{block.text}</PTPageHead>
+  return <div className="stack-lg routines-screen"><PTPageHead eyebrow={block.eyebrow} title={block.title} onBack={() => props.go('extra')}>{block.text}</PTPageHead>
     <div className="routine-grid">{block.tiles(props)}</div></div>;
 }
 

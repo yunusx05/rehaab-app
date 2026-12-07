@@ -193,7 +193,7 @@ function PTBodyMap({
   }, /*#__PURE__*/React.createElement("title", null, label)))));
 }
 // Accueil (lot 23) : tout tient dans l'écran du téléphone, sans défiler. « Ma semaine » est au centre et porte la séance du jour ;
-// en dessous, six tuiles : activation, warm-up, étirements, quick rehab, lecture du jeu, carte joueur (toile).
+// Lot 47 : en dessous, une ligne « Ma progression » et le bilan de la semaine (court). Les raccourcis sont dans Extra.
 function PTSportToday({
   data,
   update,
@@ -238,10 +238,6 @@ function PTSportToday({
   })(), typeof PTDoneToday === 'function' && /*#__PURE__*/React.createElement(PTDoneToday, {
     data: data,
     go: go
-  }), typeof PTWeekReview === 'function' && /*#__PURE__*/React.createElement(PTWeekReview, {
-    data: data,
-    update: update,
-    notify: notify
   }), /*#__PURE__*/React.createElement("section", {
     className: "week-hub sport-reveal",
     "aria-label": "Ma semaine et la s\xE9ance du jour"
@@ -276,13 +272,12 @@ function PTSportToday({
     update: update,
     go: go,
     notify: notify
-  })), typeof PTRadarBlock === 'function' && /*#__PURE__*/React.createElement(PTRadarBlock, {
+  })), typeof PTProgressLine === 'function' && /*#__PURE__*/React.createElement(PTProgressLine, {
     data: data,
     go: go
-  }), typeof PTHomeBlocks === 'function' && /*#__PURE__*/React.createElement(PTHomeBlocks, {
+  }), typeof PTWeekReview === 'function' && /*#__PURE__*/React.createElement(PTWeekReview, {
     data: data,
     update: update,
-    go: go,
     notify: notify
   })));
 }

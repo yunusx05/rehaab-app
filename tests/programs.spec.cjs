@@ -343,9 +343,8 @@ for(const width of [320,390])test(`mon jeu puis ma muscu depuis le parcours, san
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width,height:900});
   const data=basketPlayer(null);data.pathway=BP.create();
-  await seed(page,data,'profile');
-  // Les questionnaires sont regroupés dans « Moi ».
-  await page.getByRole('button',{name:/Mon jeu & mon club/}).click();
+  // Lot 47 : « Mon jeu » n'est plus une ligne de Moi (le dossier et « Ma semaine » le couvrent) ; l'écran reste joignable.
+  await seed(page,data,'basket-profile');
   await expect(page.getByRole('heading',{name:'Mon jeu.'})).toBeVisible();
   await page.locator('.coach-q',{hasText:'Où es-tu en difficulté'}).getByRole('button',{name:/Tenir au contact/}).click();
   await page.locator('.coach-q',{hasText:'Entraînements au club'}).getByRole('button',{name:'Mar',exact:true}).click();
@@ -370,6 +369,7 @@ for(const width of [320,390])test(`mon jeu puis ma muscu depuis le parcours, san
   await expect(page.locator('.precheck')).toContainText('Comment tu te sens ?');
   await page.getByRole('button',{name:'Rien à signaler'}).click();
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toBeVisible();
-  await expect(page.locator('.role-tag',{hasText:'Priorité terrain'})).toHaveCount(1);
+  // Lot 47 : un exercice = une ligne ; son rôle est écrit après la dose.
+  await expect(page.locator('.exercise-fold-text small',{hasText:'Priorité terrain'})).toHaveCount(1);
   expect(errors).toEqual([]);
 });

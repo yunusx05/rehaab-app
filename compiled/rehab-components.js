@@ -196,7 +196,7 @@ function PTRoutines(props) {
   }, /*#__PURE__*/React.createElement(PTPageHead, {
     eyebrow: block.eyebrow,
     title: block.title,
-    onBack: () => props.go('today')
+    onBack: () => props.go('extra')
   }, block.text), /*#__PURE__*/React.createElement("div", {
     className: "routine-grid"
   }, block.tiles(props)));

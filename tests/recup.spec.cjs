@@ -147,6 +147,8 @@ test('écran : séance avec échauffement guidé mouvement par mouvement',async(
   data.draft=PT.generate(data,{...data.checkIn,equipment:home,focus:'muscle',minutes:30});
   data.draft.precheck={date:PT.dateKey(),status:'ok'};
   await seed(page,data,'preview');
+  // Lot 47 : échauffement et retour au calme repliés sur une ligne dans l'aperçu.
+  await page.locator('.routine-preview > summary').click();
   await expect(page.getByRole('heading',{name:/Échauffement guidé/})).toBeVisible();
   await expect(page.getByRole('heading',{name:/Retour au calme/})).toBeVisible();
   await page.getByRole('button',{name:/Démarrer la séance/}).click();

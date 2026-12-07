@@ -31,10 +31,14 @@ function PTRoutinePreview({
   }, list.map(e => /*#__PURE__*/React.createElement("li", {
     key: e.id
   }, e.name))));
-  return /*#__PURE__*/React.createElement("section", {
-    className: "routine-preview card stack-sm",
+  // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
+  const parts = [r.warmup.length ? `Échauffement ${mins(r.warmup)} min` : '', r.cooldown.length ? `retour au calme ${mins(r.cooldown)} min` : ''].filter(Boolean).join(' · ');
+  return /*#__PURE__*/React.createElement("details", {
+    className: "routine-preview card disclosure",
     "aria-label": "\xC9chauffement et retour au calme"
-  }, r.warmup.length > 0 && row('Échauffement guidé', 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown));
+  }, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Inclus"), " ", parts)), /*#__PURE__*/React.createElement("div", {
+    className: "stack-sm"
+  }, r.warmup.length > 0 && row('Échauffement guidé', 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown)));
 }
 
 // Lot 19 : le matériel à sortir avant de commencer (exercices + échauffement + retour au calme), à cocher.
@@ -348,7 +352,7 @@ function PTStretchPicker(props) {
     ptRecoveryLaunch(props, o);
   };
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('today'),
+    onBack: () => go('extra'),
     eyebrow: "R\xE9cup\xE9ration",
     title: "\xC9tirements cibl\xE9s."
   }, "Lourdeur, tension, courbatures : touche les zones sur le personnage, la s\xE9ance se construit pour elles."), /*#__PURE__*/React.createElement(PTRecoveryBuilder, {

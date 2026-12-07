@@ -916,6 +916,11 @@ function PTPrepare({
     size: 18
   }))));
 }
+// Lot 47 : « Force · Force jambes & rebond » se lit « Force jambes & rebond » (le premier mot est déjà dans la suite).
+function ptCleanTitle(t) {
+  const m = /^([^·]+?) · (.+)$/.exec(t || '');
+  return m && m[2].toLowerCase().startsWith(m[1].trim().toLowerCase()) ? m[2] : t;
+}
 function PTPreview({
   data,
   update,
@@ -1005,8 +1010,8 @@ function PTPreview({
     className: "visual-preview"
   }, /*#__PURE__*/React.createElement(PTPageHead, {
     onBack: () => go(plan.extra ? 'extra' : plan.source === 'program' ? 'program-legacy' : plan.source === 'program-plan' ? 'program' : plan.source === 'pathway' ? 'pathway' : plan.source === 'skills' ? 'skills' : ['quick', 'rehab', 'warmup', 'recovery'].includes(plan.source) ? 'today' : plan.source === 'cardio' ? 'calendar' : 'prepare'),
-    eyebrow: "Ta proposition",
-    title: plan.title
+    eyebrow: "Ta s\xE9ance",
+    title: ptCleanTitle(plan.title)
   }), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
   }, typeof PTPreCheck === 'function' && /*#__PURE__*/React.createElement(PTPreCheck, {
@@ -1070,18 +1075,20 @@ function PTPreview({
     }, /*#__PURE__*/React.createElement(PTIcon, {
       name: e.place === 'out' ? 'court' : 'body',
       size: 16
-    }), e.placeStart), /*#__PURE__*/React.createElement("article", {
+    }), e.placeStart), /*#__PURE__*/React.createElement("details", {
+      className: "exercise-fold"
+    }, /*#__PURE__*/React.createElement("summary", {
+      className: "exercise-fold-head"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "exercise-number"
+    }, String(i + 1).padStart(2, '0')), /*#__PURE__*/React.createElement("span", {
+      className: "exercise-fold-text"
+    }, /*#__PURE__*/React.createElement("strong", null, e.name), /*#__PURE__*/React.createElement("small", null, typeof ptDoseLabel === 'function' ? ptDoseLabel(e) : '', ptRoleTag(e) ? ` · ${ptRoleTag(e)}` : ''))), /*#__PURE__*/React.createElement("article", {
       className: "exercise-item"
     }, /*#__PURE__*/React.createElement(PTDemo, {
       minimal: true,
       exercise: e
-    }), /*#__PURE__*/React.createElement("div", {
-      className: "exercise-summary"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "exercise-number"
-    }, String(i + 1).padStart(2, '0')), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", null, e.name), ptRoleTag(e) && /*#__PURE__*/React.createElement("small", {
-      className: "role-tag"
-    }, ptRoleTag(e)))), /*#__PURE__*/React.createElement(PTExerciseMetrics, {
+    }), /*#__PURE__*/React.createElement(PTExerciseMetrics, {
       exercise: e,
       weight: advice?.value
     }), /*#__PURE__*/React.createElement("details", {
@@ -1175,7 +1182,7 @@ function PTPreview({
         }));
         setReplaceId(null);
       }
-    }, "Retirer de cette s\xE9ance"))));
+    }, "Retirer de cette s\xE9ance")))));
   })), error && /*#__PURE__*/React.createElement("p", {
     role: "alert",
     className: "error"
@@ -1802,13 +1809,7 @@ function PTHistory({
     className: "plan-meta"
   }, /*#__PURE__*/React.createElement("span", null, Math.round(session.minutes), " min"), /*#__PURE__*/React.createElement("span", null, session.partial ? 'Séance partielle' : 'Séance enregistrée'), /*#__PURE__*/React.createElement("span", null, "Effort ", session.effort || '—', "/10")), session.notes && /*#__PURE__*/React.createElement("p", {
     className: "notice"
-  }, session.notes), session.exercises.length > 0 && /*#__PURE__*/React.createElement(PTButton, {
-    quiet: true,
-    onClick: saveTemplate
-  }, /*#__PURE__*/React.createElement(PTIcon, {
-    name: "heart",
-    size: 18
-  }), "Garder cette s\xE9ance \xE0 refaire"), session.exercises.map(e => {
+  }, session.notes), session.exercises.map(e => {
     const rows = session.entries[e.id] || [];
     return /*#__PURE__*/React.createElement("article", {
       key: e.id,
@@ -2116,6 +2117,11 @@ function PTProfile({
     data: data,
     go: go
   }), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure settings-fold",
+    id: "settings"
+  }, /*#__PURE__*/React.createElement("summary", null, "R\xE9glages"), /*#__PURE__*/React.createElement("div", {
+    className: "stack-lg"
+  }, /*#__PURE__*/React.createElement("details", {
     className: "disclosure"
   }, /*#__PURE__*/React.createElement("summary", null, "Mes informations & mon niveau"), /*#__PURE__*/React.createElement("div", {
     className: "stack"
@@ -2195,7 +2201,8 @@ function PTProfile({
     checked: form.safeties,
     onChange: e => set('safeties', e.target.checked)
   }), "J\u2019ai un rack avec s\xE9curit\xE9s adapt\xE9es ou un pareur pour les mouvements \xE0 la barre."))), /*#__PURE__*/React.createElement("details", {
-    className: "disclosure"
+    className: "disclosure",
+    id: "gear"
   }, /*#__PURE__*/React.createElement("summary", null, "Mon mat\xE9riel & mes vrais paliers de charge"), /*#__PURE__*/React.createElement("div", {
     className: "stack"
   }, /*#__PURE__*/React.createElement(PTEquipment, {
@@ -2348,7 +2355,7 @@ function PTProfile({
     href: "media/ATTRIBUTION.md",
     target: "_blank",
     rel: "noreferrer"
-  }, "les attributions"), "."))), /*#__PURE__*/React.createElement(PTAppVersion, null)));
+  }, "les attributions"), "."))), /*#__PURE__*/React.createElement(PTAppVersion, null)))));
 }
 // Même numéro sur le téléphone et l’ordi = même version. Le cache actif dit ce que le service worker sert réellement.
 function PTAppVersion() {
@@ -2436,9 +2443,11 @@ class PTErrorBoundary extends React.Component {
 }
 // Lot 41 : QI et nutrition retirés de la navigation (jamais utilisés) ; leurs données restent dans l'export. Extra prend leur place.
 const ptTabs = ['today', 'pathway', 'extra', 'profile'];
-const ptPlanRoutes = ['pathway', 'calendar', 'themes', 'plan', 'shooting', 'shooting-new', 'shooting-live', 'pathway-test', 'bilan', 'library', 'program', 'program-new', 'program-checkin', 'basket-profile', 'skills', 'skills-quiz'];
+const ptPlanRoutes = ['pathway', 'calendar', 'plan', 'pathway-test', 'bilan', 'library', 'program', 'program-new', 'program-checkin'];
+// Lot 47 : skills, tir, récup et soins s'ouvrent depuis Extra ; « Ma semaine » depuis Moi (et le planning).
+const ptExtraRoutes = ['extra', 'skills', 'skills-quiz', 'shooting', 'shooting-new', 'shooting-live', 'routines', 'rehab', 'stretch'];
 function ptTabOf(route) {
-  return ptPlanRoutes.includes(route) ? 'pathway' : route === 'extra' ? 'extra' : route === 'profile' || route === 'player' || route === 'weight' || route.startsWith('dossier') ? 'profile' : 'today';
+  return ptPlanRoutes.includes(route) ? 'pathway' : ptExtraRoutes.includes(route) ? 'extra' : route === 'themes' || route === 'basket-profile' || route === 'progress' || route === 'card' ? 'profile' : route === 'profile' || route === 'player' || route === 'weight' || route.startsWith('dossier') ? 'profile' : 'today';
 }
 function PersonalApp() {
   const initial = usePTRef(null);

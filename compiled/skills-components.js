@@ -51,7 +51,7 @@ function PTSkillsHome({
     skills: fn(SK.validate(st.skills))
   }));
   if (!SK.complete(s)) return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('pathway'),
+    onBack: () => go('extra'),
     eyebrow: "Skills basket",
     title: "Mes skills."
   }, "Dribble, tir, finition, appuis : un programme \xE0 ton niveau, reli\xE9 \xE0 ta muscu et \xE0 ton parcours."), /*#__PURE__*/React.createElement("div", {
@@ -92,7 +92,7 @@ function PTSkillsHome({
   const prio = SK.priorities(s, data.player).slice(0, 3);
   const last = [...s.log].reverse().slice(0, 5);
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('pathway'),
+    onBack: () => go('extra'),
     eyebrow: "Skills basket",
     title: "Mes skills."
   }, SK.summary(s)), /*#__PURE__*/React.createElement("div", {

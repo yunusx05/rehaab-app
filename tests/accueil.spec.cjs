@@ -55,19 +55,20 @@ test(`accueil : tout tient dans l'écran sans défiler (${size.width}×${size.he
   await expect(page.locator('.today-plan.has-photo')).toHaveCount(0);
   await expect(page.locator('.week-hub .week-strip')).toBeVisible();
   await expect(page.locator('.week-hub .today-plan').getByRole('button',{name:/Préparer ma séance/})).toBeVisible();
-  await expect(page.locator('.home-blocks .home-tile')).toHaveCount(5); // lot 31 : + Abdos
-  // La toile de progression est sous « Ma séance » ; Lire le jeu et Ma carte ne sont plus des tuiles.
-  await expect(page.locator('.radar-block .player-radar.is-mini')).toBeVisible();
-  await expect(page.locator('.home-blocks').getByRole('button',{name:/Lire le jeu|Ma carte/})).toHaveCount(0);
+  // Lot 47 : plus de tuiles ni de toile sur l'accueil ; une ligne « Ma progression ». Les raccourcis sont dans Extra.
+  await expect(page.locator('.home-blocks')).toHaveCount(0);
+  await expect(page.locator('.radar-block')).toHaveCount(0);
+  await expect(page.locator('.progress-line')).toBeVisible();
   await page.waitForTimeout(700);
-  const m=await page.evaluate(()=>({scroll:document.getElementById('root').scrollHeight,inner:document.getElementById('root').clientHeight,tiles:document.querySelector('.home-blocks').getBoundingClientRect().bottom,nav:document.querySelector('.bottom-nav').getBoundingClientRect().top}));
-  expect(m.scroll).toBeLessThanOrEqual(m.inner+1);
-  expect(m.tiles).toBeLessThanOrEqual(m.nav);
+  const m=await page.evaluate(()=>({scroll:document.getElementById('root').scrollHeight,inner:document.getElementById('root').clientHeight,line:document.querySelector('.progress-line').getBoundingClientRect().bottom,nav:document.querySelector('.bottom-nav').getBoundingClientRect().top}));
+  // Le bouton principal et la progression se voient sans défiler, au-dessus de la barre du bas.
+  expect(m.line).toBeLessThanOrEqual(m.nav);
 });
 
-test('accueil : les blocs ouvrent leurs entraînements, l’activation se lance, la toile ouvre la carte joueur',async({page})=>{
+// Lot 47 : les blocs récup et soins vivent dans Extra ; la ligne « Ma progression » de l'accueil ouvre le suivi.
+test('Extra : les blocs ouvrent leurs entraînements, l’activation se lance ; l’accueil ouvre la progression',async({page})=>{
   await seed(page,player());
-  await page.goto('/#today');
+  await page.goto('/#extra');
   const tiles=page.locator('.home-blocks');
   await expect(tiles).toBeVisible({timeout:20000});
 
@@ -87,13 +88,11 @@ test('accueil : les blocs ouvrent leurs entraînements, l’activation se lance,
   await expect(page.locator('.routine-grid')).toContainText('Trouver mon protocole');
   await page.getByRole('button',{name:'Retour'}).click();
 
-  // La toile (sous « Ma séance ») montre la progression ; un appui ouvre la carte joueur.
-  await expect(page.locator('.radar-block .radar-shape')).toHaveCount(1);
-  await expect(page.locator('.radar-block-list li')).toHaveCount(7);
-  await page.locator('.radar-block').click();
+  await page.goto('/#today');
+  await page.locator('.progress-line').click();
   await expect(page.locator('.player-card')).toBeVisible();
   await expect(page.locator('.player-card .player-radar')).toBeVisible();
-  await page.getByRole('button',{name:'Retour'}).click();
+  await page.goto('/#extra');
 
   await tiles.getByRole('button',{name:/Activation/}).click();
   await expect.poll(async()=>(await state(page)).draft?.warmupId).toBe('activation');

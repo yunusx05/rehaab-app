@@ -106,7 +106,8 @@ test('coach : genou 3/10, le soin est intégré à la séance au lieu de seuleme
   await expect(page.locator('.coach-plan')).toContainText('Soin intégré');
   await page.getByRole('button',{name:/Appliquer à ma séance/}).click();
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toBeVisible();
-  await expect(page.locator('.role-tag').first()).toHaveText('Soin · calmer');
+  // Lot 47 : un exercice = une ligne ; son rôle est écrit après la dose.
+  await expect(page.locator('.exercise-fold-text small').first()).toContainText('Soin · calmer');
   const saved=await state(page);
   const care=saved.draft.exercises.filter(e=>e.pathwayRole==='soin');
   expect(care.length).toBeGreaterThanOrEqual(2);
@@ -211,10 +212,14 @@ test('coach : veille de match, il choisit la muscu et l’app protège les jambe
 });
 
 /* ---------- Bilan avant séance (UX simple) : la question posée au lancement de la séance prévue ---------- */
+// Lot 47 : Plan ne lance plus les séances A/B/C hors planning ; le test prépare la séance A de l'étape comme le ferait le planning.
+async function launchStep(page){
+  await page.waitForTimeout(300);
+  await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)),BP=window.BasketPathway;const day=BP.stepById(s.pathway.step).days[0].key;s.draft=BP.sessionPlan(window.PersonalTraining,window.PlayerProfile,s,s.pathway,day);localStorage.setItem(key,JSON.stringify(s));},PT.STORAGE_KEY);
+  await page.goto('/#preview');await page.reload();
+}
 async function prepare(page){
-  // Lot 41 : sur le Plan, une séance de l'étape se lance depuis « Le contenu des séances de l'étape ».
-  await page.getByText('Le contenu des séances de l’étape').click();
-  await page.getByRole('button',{name:/Faire celle-ci maintenant/}).first().click();
+  await launchStep(page);
   await expect(page.locator('.precheck')).toContainText('Comment tu te sens ?');
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toHaveCount(0);
 }

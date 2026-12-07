@@ -61,7 +61,7 @@ function PTBodyMap({selected='all',onSelect,back=false}){
   </svg>;
 }
 // Accueil (lot 23) : tout tient dans l'écran du téléphone, sans défiler. « Ma semaine » est au centre et porte la séance du jour ;
-// en dessous, six tuiles : activation, warm-up, étirements, quick rehab, lecture du jeu, carte joueur (toile).
+// Lot 47 : en dessous, une ligne « Ma progression » et le bilan de la semaine (court). Les raccourcis sont dans Extra.
 function PTSportToday({data,update,go,notify}){
   const ctx=PT.context(data),symptoms=PT.activeSymptoms(data);
   const done=data.draft?Object.values(data.draft.entries).flat().filter(r=>r.done).length:0,total=data.draft?Object.values(data.draft.entries).flat().length:0;
@@ -71,14 +71,15 @@ function PTSportToday({data,update,go,notify}){
       // Lot 34 : une simple gêne (2/10 ou moins) ne change presque rien à la séance : rappel discret au lieu d'un bandeau d'alerte.
       return <button className={`constraint-strip${gene?' is-quiet':''}`} onClick={()=>go('symptoms')}><PTIcon name="pain" size={gene?16:18}/><span>{ctx.active.blocked?'Fais le point avant de démarrer':gene?'Gêne légère · '+symptoms.map(s=>PT.regions[s.region]).join(' · '):symptoms.map(s=>PT.regions[s.region]).join(' · ')+' : séance adaptée'}</span><PTIcon name="arrow" size={16}/></button>;})()}
     {typeof PTDoneToday==='function'&&<PTDoneToday data={data} go={go}/>}
-    {typeof PTWeekReview==='function'&&<PTWeekReview data={data} update={update} notify={notify}/>}
     <section className="week-hub sport-reveal" aria-label="Ma semaine et la séance du jour">
       {typeof PTWeekStrip==='function'&&<PTWeekStrip data={data} go={go}/>}{typeof PTThemesOff==='function'&&<PTThemesOff data={data} go={go}/>}
       {data.draft&&<button className="resume-workout" onClick={()=>go(data.draft.status==='active'?'session':'preview')}><PTThumbnail exercise={data.draft.exercises[0]}/><span><small>{data.draft.status==='active'?'Reprendre la séance':'Ta séance est prête'}</small><strong>{data.draft.title}</strong><span className="mini-progress"><i style={{transform:`scaleX(${total?done/total:0})`}}/></span></span><span className="round-play"><PTIcon name="play" size={20}/></span></button>}
       {data.draft&&typeof PTDraftCancel==='function'&&<PTDraftCancel update={update} notify={notify} compact/>}
       {!data.draft&&typeof PTTodayPlan==='function'&&<PTTodayPlan data={data} update={update} go={go} notify={notify}/>}
     </section>
-    {typeof PTRadarBlock==='function'&&<PTRadarBlock data={data} go={go}/>}
-    {typeof PTHomeBlocks==='function'&&<PTHomeBlocks data={data} update={update} go={go} notify={notify}/>}
+    {/* Lot 47 : la progression en une ligne (le radar part dans « Ma progression ») ; le bilan de la semaine, court, sous la séance ;
+       les raccourcis récup et soins sont dans Extra. */}
+    {typeof PTProgressLine==='function'&&<PTProgressLine data={data} go={go}/>}
+    {typeof PTWeekReview==='function'&&<PTWeekReview data={data} update={update} notify={notify}/>}
   </div></PTSportMotion>;
 }

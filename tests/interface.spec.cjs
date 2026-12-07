@@ -32,16 +32,17 @@ test('accueil, hub Plan et Moi : photos, carte joueur fidèle au bilan, sans dé
   for(const width of [320,430,1440]){
     await open(page,data,'today',width);
     await expect(page.locator('.week-hub .today-plan')).toHaveCount(1);
-    await expect(page.locator('.home-blocks .home-tile')).toHaveCount(5); // lot 31 : + Abdos
-    await expect(page.locator('.radar-block')).toHaveCount(1);
+    // Lot 47 : accueil allégé (ligne « Ma progression »), les tuiles récup sont dans Extra.
+    await expect(page.locator('.progress-line')).toHaveCount(1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await page.goto('/#pathway');
-    await expect(page.locator('.plan-arsenal .image-tile')).toHaveCount(5); // lot 41 : outils allégés
+    await expect(page.locator('.plan-arsenal .image-tile')).toHaveCount(2); // lot 47 : tests et exercices
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await page.goto('/#profile');
     await expect(page.getByRole('heading',{name:'Moi.'})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   }
+  await page.goto('/#card');
   const card=page.locator('.player-card');
   await expect(card).toContainText('YUNUS');
   await expect(card.locator('.player-card-number')).toHaveText('1');
@@ -54,7 +55,8 @@ test('accueil, hub Plan et Moi : photos, carte joueur fidèle au bilan, sans dé
   // Toile d'araignée : 6 qualités + le tir.
   await expect(card.locator('.player-radar .radar-label')).toHaveCount(7);
   await expect(card.locator('.player-radar')).toContainText('Tir');
-  await expect(page.getByRole('heading',{name:'Mes questionnaires'})).toBeVisible();
   expect(await card.locator('.player-card-stats').textContent()).not.toMatch(/\b\d{2}\s*\/\s*99\b|OVR/);
+  await page.goto('/#profile');
+  await expect(page.getByRole('heading',{name:'Mes réglages'})).toBeVisible();
   expect(errors).toEqual([]);
 });

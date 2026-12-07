@@ -392,3 +392,18 @@ Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/p
 **À savoir**
 - Son téléphone a le club mar + jeu : il doit cocher mercredi dans Moi › Ma semaine (ou Plan › Changer un jour › Ma semaine).
 - Pas testé sur iPhone.
+
+## 2026-12-07 — Lot 47 « Écrans allégés » (v104)
+
+**Fait**
+- Accueil : la séance du jour, la semaine, une ligne « Ma progression · x/4 cette semaine », puis le bilan de la semaine dernière en carte courte (détail à la demande, « C'est noté » pour le ranger). Tient sur un écran à 390 × 844 (avant : environ 3 écrans).
+- Les 5 tuiles (Activation, Abdos, Warm-up, Étirements, Quick rehab) passent dans Extra › « Récup & soins ». Extra a aussi « Mes skills · mon niveau » et « Compteur de tir ». Ces écrans reviennent vers Extra.
+- Plan : plus de lancement des séances A/B/C hors planning (« Le contenu des séances de l'étape » devient « Les règles de l'étape »). Outils réduits à « Mesurer ma détente et mes tests » et « Tous les exercices » (+ Muscu si un programme existe).
+- Aperçu de séance : la question « Comment tu te sens ? » reste en haut ; un exercice = une ligne (nom, dose, rôle), réglages au toucher ; échauffement et retour au calme repliés sur une ligne. Hauteur ≈ 1 960 px au lieu de ≈ 5 970 px.
+- Titres sans doublon : « Force · Force jambes & rebond » devient « Force jambes & rebond ».
+- Moi : 4 entrées (Dossier joueur, Ma semaine, Mon matériel, Mes douleurs) ; tout le reste dans un bloc replié « Réglages ». Les écrans « Poste & profil » et « Mon jeu » restent joignables (dossier, liens directs).
+- Retiré : le bouton « Garder cette séance à refaire » (il n'était relié à rien).
+- Tests : `tests/ecrans-legers.spec.cjs` (2) ; 12 fichiers adaptés aux nouveaux emplacements. Suite complète : 255 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone.
