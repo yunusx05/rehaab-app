@@ -702,7 +702,11 @@ function PTSession({
         day: session.pathwayDay,
         sessionId: session.id,
         date: session.date,
-        partial: session.partial
+        partial: session.partial,
+        ratio: (() => {
+          const rows = Object.values(session.entries || {}).flat();
+          return rows.length ? rows.filter(r => r.done && !r.pain).length / rows.length : 1;
+        })()
       });
       return next;
     });

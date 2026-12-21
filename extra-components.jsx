@@ -38,6 +38,8 @@ function ptExtraLoad(data,t){
   const legsToday=items.some(x=>x.legs==='heavy'||x.legs==='impact')||(data.sessions||[]).some(s=>s.date===now&&TL&&TL.legsWorked&&TL.legsWorked(s));
   const club=TL?TL.club(data,now):{any:false},tomorrow=TL&&SPL?TL.club(data,SPL.at(now,1)):{any:false};
   const rec=TL&&TL.recovery?TL.recovery(data,now):null;
+  // Consigne médicale : un extra de jambes ou à impacts est signalé en premier (ce qu'elle interdit sera retiré au lancement).
+  if(rec&&rec.medical&&(t.legs||t.load==='high'))return {level:'high',text:`${rec.medical.why} Ce qu’elle interdit sera retiré de cette séance ; préfère le haut du corps, le gainage ou la mobilité.`};
   const why=[];
   if(t.legs&&legsToday)why.push('tu as déjà une séance de jambes aujourd’hui');
   if(club.any)why.push(club.match?'match aujourd’hui':'club ce soir');
@@ -106,7 +108,9 @@ function PTExtra({data,update,go,notify}){
   const start=()=>{
     if(data.draft?.status==='active'){go('session');notify('Une séance est en cours : termine-la d’abord.');return;}
     if(!plan||plan.error){notify(plan?.error||'Séance indisponible.');return;}
-    update(s=>({...s,draft:{...plan,createdAt:new Date().toISOString()}}));go('preview');
+    const ready=typeof ptDayAdjust==='function'?ptDayAdjust(data,plan,null,{medicalOnly:true}):plan;
+    if(ready.error){notify(ready.error);return;}
+    update(s=>({...s,draft:{...ready,createdAt:new Date().toISOString()}}));go('preview');
   };
   return <><PTPageHead eyebrow="À la carte" title="Extra.">Une séance en plus, sur un seul thème. Ton programme ne bouge pas.</PTPageHead>
     <div className="stack-lg extra-page">

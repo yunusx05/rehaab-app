@@ -506,3 +506,16 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
+
+## 2026-12-21 — Lot 55 « Plan, tests et consignes de santé » (v112)
+
+**Fait**
+- « Mes douleurs » : nouveau bloc « Consignes de mon kiné ou médecin » (pas de sauts/sprints/course, pas de charge lourde sur les jambes, jusqu'à une date, la consigne avec ses mots). Rien n'est déduit ni diagnostiqué : on recopie ce que le professionnel a dit.
+- La consigne passe avant tout : ce qu'elle interdit sort de toutes les séances (parcours, cardio, échauffements, Extra), même épinglé ; le soin de la zone reste. Si plus rien ne reste : message clair (soin ou mobilité douce). Accueil et Plan affichent la consigne ; pas de passage d'étape tant qu'elle court (critère « Consigne de ton professionnel de santé levée »). Elle s'arrête seule à la date donnée.
+- Plan : bloc « Ajustements cette semaine » (club intense, 3 jours de club d'affilée, consigne médicale, séance placée malgré une règle, séance sans jour).
+- Séance arrêtée avant la moitié des séries : gardée dans l'historique et dans la rotation (pas de rattrapage), mais pas comptée pour le passage d'étape (« 1 séance arrêtée avant la moitié, non comptée »). Les anciennes séances (sans ce chiffre) comptent comme avant.
+- Tests de saut et de sprint : « Pour une mesure comparable » (échauffé 10 min, mêmes surface, chaussures et heure, 2-3 essais, arrêt si douleur) ; alerte du jour (club ce soir, club intense hier, 3 jours de club, douleur, consigne médicale) avec des tests sans impact à la place (pont fessier, mollets, planche latérale, genou au mur). Même bloc dans le bilan athlétique.
+- Tests : `tests/plan-sante.spec.cjs` (7). Suite complète : 285 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.

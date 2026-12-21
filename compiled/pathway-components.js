@@ -257,6 +257,10 @@ function PTPathway({
     go('preview');
   };
   const dayName = d => d.date === now ? 'Aujourd’hui' : d.label;
+  // Lot 55 : pourquoi la semaine a bougé (club, consigne médicale, séance placée malgré une règle, séance sans jour).
+  const TLp = window.TrainingLoad,
+    recNow = TLp && TLp.recovery ? TLp.recovery(data, now) : null;
+  const adjustments = [...new Set([...(recNow ? recNow.reasons : []), ...(week ? week.days.flatMap(d => d.items.filter(x => x.softWhy).map(x => `${d.label} : ${x.softWhy}`)) : []), ...(week ? week.days.flatMap(d => d.items.filter(x => x.forced && x.warning).map(x => `${d.label} · ${x.label} : ${x.warning}`)) : []), ...(week ? week.warnings : [])])];
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
     onBack: () => go('today'),
     eyebrow: `Étape ${step.id} sur ${BP.steps.length}${step.base ? ` · ${step.base}` : ''}`,
@@ -324,7 +328,13 @@ function PTPathway({
     }, d.club.match ? 'Match' : d.club.practice ? 'Club' : 'Repos'), items.length > 0 && d.club.practice && /*#__PURE__*/React.createElement("em", {
       className: "is-club"
     }, "+ club")));
-  })), /*#__PURE__*/React.createElement("button", {
+  })), adjustments.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "plan-adjust stack-sm"
+  }, /*#__PURE__*/React.createElement("h3", null, "Ajustements cette semaine"), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, adjustments.map(a => /*#__PURE__*/React.createElement("li", {
+    key: a
+  }, a)))), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: () => go('calendar')
   }, "Changer un jour ou ma semaine type \u2192"), error && /*#__PURE__*/React.createElement("p", {
@@ -623,6 +633,144 @@ function PTTestForm({
     onChange: e => set('value', e.target.value)
   })));
 }
+
+// Lot 55 : consignes de ton kiné ou médecin. Elles passent avant le coach : ce qu'elles interdisent sort de toutes les séances,
+// et on ne passe pas d'étape tant qu'elles courent. Rien n'est déduit ni diagnostiqué : tu recopies ce qu'on t'a dit.
+function PTRestrictions({
+  data,
+  update,
+  notify
+}) {
+  const r = data.restrictions || {};
+  const [form, setForm] = usePTState({
+    noImpact: !!r.noImpact,
+    noHeavyLegs: !!r.noHeavyLegs,
+    until: r.until || '',
+    note: r.note || ''
+  });
+  const set = (k, v) => setForm(f => ({
+    ...f,
+    [k]: v
+  }));
+  const active = window.TrainingLoad?.restrictions?.(data, PT.dateKey());
+  const save = () => {
+    const next = form.noImpact || form.noHeavyLegs ? {
+      noImpact: form.noImpact,
+      noHeavyLegs: form.noHeavyLegs,
+      until: form.until || null,
+      note: form.note.trim(),
+      date: PT.dateKey()
+    } : null;
+    update(s => ({
+      ...s,
+      restrictions: next
+    }));
+    notify(next ? 'Consigne enregistrée : tes séances la respectent dès maintenant.' : 'Consigne retirée.');
+  };
+  return /*#__PURE__*/React.createElement("section", {
+    className: "stack restrictions",
+    "aria-labelledby": "restr-title"
+  }, /*#__PURE__*/React.createElement("h2", {
+    id: "restr-title"
+  }, "Consignes de mon kin\xE9 ou m\xE9decin"), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Ce que ton professionnel de sant\xE9 t\u2019a demand\xE9 d\u2019\xE9viter. L\u2019app le retire de toutes tes s\xE9ances et ne te fait pas changer d\u2019\xE9tape tant que la consigne court."), active && /*#__PURE__*/React.createElement("p", {
+    className: "notice warning"
+  }, active.why), /*#__PURE__*/React.createElement("label", {
+    className: "check-label"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: form.noImpact,
+    onChange: e => set('noImpact', e.target.checked)
+  }), "Pas de sauts, de sprints ni de course"), /*#__PURE__*/React.createElement("label", {
+    className: "check-label"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: form.noHeavyLegs,
+    onChange: e => set('noHeavyLegs', e.target.checked)
+  }), "Pas de charge lourde sur les jambes (squat, soulev\xE9 de terre, fentes charg\xE9es)"), /*#__PURE__*/React.createElement(PTField, {
+    label: "Jusqu\u2019au (facultatif)",
+    type: "date",
+    value: form.until,
+    onChange: e => set('until', e.target.value)
+  }), /*#__PURE__*/React.createElement(PTField, {
+    label: "Sa consigne, avec tes mots (facultatif)",
+    maxLength: "400",
+    value: form.note,
+    placeholder: "Ex. : pas de sauts pendant 2 semaines, v\xE9lo autoris\xE9",
+    onChange: e => set('note', e.target.value)
+  }), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: save
+  }, form.noImpact || form.noHeavyLegs ? 'Enregistrer la consigne' : r.noImpact || r.noHeavyLegs ? 'Retirer la consigne' : 'Enregistrer'), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Rehaab ne remplace pas ton professionnel de sant\xE9 : en cas de doute, sa consigne passe avant l\u2019app."));
+}
+
+// Lot 55 : conditions d'une mesure comparable, et le jour qui convient (ou pas) pour les sauts et les sprints.
+const PT_IMPACT_TESTS = ['hop', 'hopquality', 'sprint10', 'shuttle', 'rsa', 'landingq', 'vertical', 'broad', 'sprint5', 'run17', 'pogoq'];
+const PT_SOFT_TESTS = ['bridge', 'calf', 'sideplank', 'kneewall'];
+function ptTestDay(data) {
+  const TL = window.TrainingLoad,
+    now = PT.dateKey();
+  const rec = TL && TL.recovery ? TL.recovery(data, now) : null,
+    c = TL ? TL.club(data, now) : {
+      any: false
+    };
+  const pains = PT.activeSymptoms(data).filter(s => ['knee', 'hip', 'ankle', 'back'].includes(s.region) && Number(s.severity) >= 3);
+  if (rec && rec.medical && rec.medical.noImpact) return {
+    ok: false,
+    why: rec.medical.why
+  };
+  if (pains.length) return {
+    ok: false,
+    why: `Douleur ${pains.map(s => `${PT.regions[s.region].toLowerCase()} ${s.severity}/10`).join(', ')} : pas de sauts ni de sprints tant qu’elle est là.`
+  };
+  if (rec && rec.level === 'reduced') return {
+    ok: false,
+    why: `${rec.reasons[0]} Une mesure faite fatigué sous-estime ton niveau.`
+  };
+  if (rec && rec.streak >= 3) return {
+    ok: false,
+    why: `${rec.streak} jours de club d’affilée : tes jambes ne sont pas fraîches, la mesure serait faussée.`
+  };
+  if (c.any) return {
+    ok: false,
+    later: true,
+    why: c.match ? 'Match aujourd’hui : mesure un autre jour.' : 'Club ce soir : mesure plutôt un jour sans club, après une nuit de récupération.'
+  };
+  return {
+    ok: true
+  };
+}
+function PTTestConditions({
+  data,
+  impact,
+  go
+}) {
+  const day = impact ? ptTestDay(data) : {
+      ok: true
+    },
+    BPx = window.BasketPathway;
+  return /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm test-conditions",
+    "aria-label": "Conditions de la mesure"
+  }, !day.ok && /*#__PURE__*/React.createElement("div", {
+    className: "notice warning stack-sm"
+  }, /*#__PURE__*/React.createElement("strong", null, day.later ? 'Pas le bon jour pour ce test.' : 'Test déconseillé aujourd’hui.'), /*#__PURE__*/React.createElement("span", null, day.why), go && BPx && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    className: "fine"
+  }, "Sans impact \xE0 la place :"), /*#__PURE__*/React.createElement("div", {
+    className: "chips"
+  }, PT_SOFT_TESTS.filter(id => BPx.tests[id]).map(id => /*#__PURE__*/React.createElement("button", {
+    key: id,
+    className: "chip",
+    onClick: () => go('pathway-test', id)
+  }, BPx.tests[id].label))))), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure"
+  }, /*#__PURE__*/React.createElement("summary", null, "Pour une mesure comparable"), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, /*#__PURE__*/React.createElement("li", null, "\xC9chauff\xE9 10 min avant (l\u2019\xE9chauffement \xAB Avant entra\xEEnement \xBB convient)."), /*#__PURE__*/React.createElement("li", null, "M\xEAmes conditions que la derni\xE8re fois : m\xEAme surface, m\xEAmes chaussures, m\xEAme moment de la journ\xE9e."), /*#__PURE__*/React.createElement("li", null, "2 \xE0 3 essais, le meilleur compte ; r\xE9cup\xE8re 1 \xE0 2 min entre deux."), /*#__PURE__*/React.createElement("li", null, "Arr\xEAte d\xE8s qu\u2019une douleur se r\xE9veille : la mesure attendra."))));
+}
 function PTPathwayTest({
   data,
   update,
@@ -671,7 +819,11 @@ function PTPathwayTest({
     title: `${t.label}.`
   }, t.why), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
-  }, /*#__PURE__*/React.createElement("ol", {
+  }, /*#__PURE__*/React.createElement(PTTestConditions, {
+    data: data,
+    impact: PT_IMPACT_TESTS.includes(id),
+    go: go
+  }), /*#__PURE__*/React.createElement("ol", {
     className: "instruction-list"
   }, t.how.map(line => /*#__PURE__*/React.createElement("li", {
     key: line

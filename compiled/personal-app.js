@@ -1518,7 +1518,11 @@ function PTSymptoms({
   }, "Le garder actif")) : /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: () => setResolving(s.id)
-  }, "Ce probl\xE8me n\u2019est plus actuel"))), /*#__PURE__*/React.createElement("section", {
+  }, "Ce probl\xE8me n\u2019est plus actuel"))), typeof PTRestrictions === 'function' && /*#__PURE__*/React.createElement(PTRestrictions, {
+    data: data,
+    update: update,
+    notify: notify
+  }), /*#__PURE__*/React.createElement("section", {
     className: "stack"
   }, /*#__PURE__*/React.createElement("h2", null, "Signaler une douleur"), /*#__PURE__*/React.createElement("div", {
     className: "body-regions"

@@ -211,7 +211,7 @@ function PTSession({data,update,go,notify}) {
       if(SKL&&session.exercises.some(e=>e.skillArea)){const r=SKL.record(s.skills,session,skillRatings);next.skills=r.skills;skillChanges=r.changes;}
       const BP=window.BasketPathway;
       if(BP&&session.pathwayId&&s.pathway&&s.pathway.id===session.pathwayId&&s.pathway.step===session.pathwayStep)
-        next.pathway=BP.markCompleted(s.pathway,{step:session.pathwayStep,week:session.pathwayWeek,day:session.pathwayDay,sessionId:session.id,date:session.date,partial:session.partial});
+        next.pathway=BP.markCompleted(s.pathway,{step:session.pathwayStep,week:session.pathwayWeek,day:session.pathwayDay,sessionId:session.id,date:session.date,partial:session.partial,ratio:(()=>{const rows=Object.values(session.entries||{}).flat();return rows.length?rows.filter(r=>r.done&&!r.pain).length/rows.length:1;})()});
       return next;
     });
     if(skillChanges.length&&window.BasketSkills)setTimeout(()=>notify(skillChanges.map(c=>`${window.BasketSkills.areas[c.area].short} : palier ${c.dir>0?'suivant débloqué':'précédent, on consolide'}`).join(' · ')),0);

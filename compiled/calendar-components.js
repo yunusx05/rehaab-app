@@ -22,12 +22,25 @@ const ptShortDay = date => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 // Lot 51 : ajustement du jour selon le club réel (intense hier, 3 jours d'affilée). Il ne fait qu'alléger.
 // Appliqué à la séance d'aujourd'hui seulement, quel que soit l'écran qui la lance (accueil, Plan, planning).
-function ptDayAdjust(data, plan, date) {
+// Lot 55 : une consigne de ton professionnel de santé s'applique à tout (échauffement et Extra compris), sauf au soin de la zone.
+// medicalOnly : séance choisie par toi (Extra) : seule la consigne médicale s'applique, le club n'allège pas.
+function ptDayAdjust(data, plan, date, {
+  medicalOnly = false
+} = {}) {
   const TL = window.TrainingLoad,
     today = PT.dateKey();
   if (!TL || !TL.recovery || !plan || plan.error || date && date !== today) return plan;
-  if (['warmup', 'recovery', 'rehab', 'quick'].includes(plan.source)) return plan;
-  return TL.lighten(plan, TL.recovery(data, today), PT.estimateSeconds);
+  let rec = TL.recovery(data, today);
+  if (rec.medical && plan.source === 'rehab') return plan;
+  if (!rec.medical && (medicalOnly || ['warmup', 'recovery', 'rehab', 'quick'].includes(plan.source))) return plan;
+  if (medicalOnly || ['warmup', 'recovery', 'quick'].includes(plan.source)) rec = {
+    ...rec,
+    avoidImpact: !!rec.medical.noImpact,
+    setsFactor: 1,
+    restFactor: 1,
+    reasons: [rec.medical.why]
+  };
+  return TL.lighten(plan, rec, PT.estimateSeconds);
 }
 // Construit la séance correspondant à un élément du calendrier, ajustée au club pour aujourd'hui.
 function ptCalendarPlan(data, item, day) {

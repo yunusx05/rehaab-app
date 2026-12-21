@@ -44,7 +44,7 @@ function PTAssessmentTests({data,draft,keep,open}) {
   const hidden = groups.some(g => g.tests.some(t => t.hidden));
   return <div className="stack">
     {hidden && <p className="notice warning">Une douleur des jambes est signalée : les sauts, les sprints et les navettes sont masqués. On les fera quand elle sera calmée.</p>}
-    <p className="fine">Échauffe-toi 5 minutes avant les sauts et les sprints. Arrête un test qui réveille une douleur.</p>
+    {typeof PTTestConditions==='function'?<PTTestConditions data={data} impact={!hidden}/>:<p className="fine">Échauffe-toi 5 minutes avant les sauts et les sprints. Arrête un test qui réveille une douleur.</p>}
     {groups.map(g => {
       const visible = g.tests.filter(t => !t.hidden);
       if (!visible.length) return null;
