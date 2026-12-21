@@ -171,6 +171,8 @@ function PTSession({
     [shotTotals, setShotTotals] = usePTState({}),
     [abandon, setAbandon] = usePTState(false),
     [menu, setMenu] = usePTState(false);
+  // Lot 56 : déclaré ici, avant tout retour anticipé (écran « Prêt ? ») : React exige le même nombre de hooks à chaque rendu.
+  const [swapOpen, setSwapOpen] = usePTState(false);
   const wake = usePTRef(null),
     fired = usePTRef(new Set()),
     saved = usePTRef(false),
@@ -394,6 +396,51 @@ function PTSession({
   const paused = !draft.clockStarted,
     exerciseIndex = draft.exercises.findIndex(e => e.id === exercise?.id);
   const makeTimer = (seconds, label, kind) => ptTimer(seconds, label, kind);
+  // Lot 56 : remplacer l'exercice en cours sans quitter la séance (machine prise, gêne, matériel absent).
+  // Trois choix du même rôle, compatibles avec tes douleurs et la consigne de ton professionnel de santé. Les séries faites restent.
+  const medNow = window.TrainingLoad?.restrictions?.(data, PT.dateKey());
+  const swapChoices = exercise && exercise.pathwayRole !== 'soin' && !exercise.skillBlock ? PT.alternatives(exercise, data, draft.check, draft.exercises.map(x => x.id)).filter(c => !(medNow && (medNow.noImpact && (c.impact || c.kind === 'plyo' || c.pattern === 'jump') || medNow.noHeavyLegs && ['squat', 'hinge', 'lunge'].includes(c.pattern) && c.weighted))).slice(0, 3) : [];
+  const swapTo = choice => {
+    const old = exercise;
+    setMenu(false);
+    setSwapOpen(false);
+    setDraft(d => {
+      const rows = d.entries[old.id] || [],
+        done = rows.filter(r => r.done);
+      const rx = {
+        ...PT.makePrescription(choice, d.format, d.check?.minutes || 45, PT.context(data, d.check)),
+        pinned: false,
+        ...(old.pathwayRole ? {
+          pathwayRole: old.pathwayRole
+        } : {}),
+        swappedFrom: old.name
+      };
+      rx.sets = Math.max(1, rows.length - done.length);
+      const exercises = done.length ? d.exercises.flatMap(x => x.id === old.id ? [{
+        ...x,
+        sets: done.length
+      }, rx] : [x]) : d.exercises.map(x => x.id === old.id ? rx : x);
+      const entries = {
+        ...d.entries,
+        [rx.id]: PT.newRows(rx)
+      };
+      if (done.length) entries[old.id] = done;else delete entries[old.id];
+      const sequence = PT.schedule(exercises, d.format),
+        next = sequence.findIndex(st => !entries[st.id][st.set].done);
+      return {
+        ...d,
+        exercises,
+        entries,
+        cursor: Math.max(0, next),
+        timer: rx.measure === 'seconds' ? ptReady(ptWorkTemplate(rx), !d.clockStarted) : null,
+        side: null,
+        stageElapsed: 0,
+        stageStarted: d.clockStarted ? Date.now() : null,
+        reasons: [...(d.reasons || []), `${old.name} remplacé par ${choice.name} pendant la séance.`]
+      };
+    });
+    notify(`${choice.name} à la place de ${old.name}.${(draft.entries[old.id] || []).some(r => r.done) ? ' Tes séries faites sont gardées.' : ''}`);
+  };
   const freeze = t => t ? {
     ...t,
     remaining: t.endAt ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) : t.remaining,
@@ -1179,7 +1226,26 @@ function PTSession({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "check",
     size: 18
-  }), "Terminer ici et enregistrer"), /*#__PURE__*/React.createElement(PTButton, {
+  }), "Terminer ici et enregistrer"), phase !== 'warmup' && phase !== 'cooldown' && swapChoices.length > 0 && (!swapOpen ? /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => setSwapOpen(true)
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "refresh",
+    size: 18
+  }), "Remplacer ", exercise.name) : /*#__PURE__*/React.createElement("div", {
+    className: "live-swap stack-sm",
+    role: "group",
+    "aria-label": `Remplacer ${exercise.name}`
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "M\xEAme r\xF4le dans la s\xE9ance, adapt\xE9 \xE0 ton mat\xE9riel et \xE0 tes douleurs :"), swapChoices.map(c => /*#__PURE__*/React.createElement(PTButton, {
+    key: c.id,
+    quiet: true,
+    onClick: () => swapTo(c)
+  }, c.name)), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => setSwapOpen(false)
+  }, "Garder ", exercise.name))), /*#__PURE__*/React.createElement(PTButton, {
     quiet: true,
     onClick: () => {
       setMenu(false);

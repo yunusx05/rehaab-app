@@ -47,6 +47,8 @@ function PTSession({data,update,go,notify}) {
   const draft=data.draft;
   const [tick,setTick]=usePTState(Date.now()),[logging,setLogging]=usePTState(false),[error,setError]=usePTState('');
   const [finishing,setFinishing]=usePTState(!!draft?.reviewing),[effort,setEffort]=usePTState(''),[liked,setLiked]=usePTState(null),[notes,setNotes]=usePTState(''),[painAfter,setPainAfter]=usePTState(null),[skillRatings,setSkillRatings]=usePTState({}),[shotTotals,setShotTotals]=usePTState({}),[abandon,setAbandon]=usePTState(false),[menu,setMenu]=usePTState(false);
+  // Lot 56 : déclaré ici, avant tout retour anticipé (écran « Prêt ? ») : React exige le même nombre de hooks à chaque rendu.
+  const [swapOpen,setSwapOpen]=usePTState(false);
   const wake=usePTRef(null),fired=usePTRef(new Set()),saved=usePTRef(false),segmentEnd=usePTRef(null),announce=usePTRef(null);
   const voice=data.preferences?.voice!==false,say=text=>{if(voice)ptSay(text);};
   const running=!!(draft?.status==='active'&&!finishing&&(draft.clockStarted||draft.stageStarted||draft.timer?.endAt||draft.blockTimer?.endAt));
@@ -126,6 +128,24 @@ function PTSession({data,update,go,notify}) {
   const guided=!!move;
   const paused=!draft.clockStarted,exerciseIndex=draft.exercises.findIndex(e=>e.id===exercise?.id);
   const makeTimer=(seconds,label,kind)=>ptTimer(seconds,label,kind);
+  // Lot 56 : remplacer l'exercice en cours sans quitter la séance (machine prise, gêne, matériel absent).
+  // Trois choix du même rôle, compatibles avec tes douleurs et la consigne de ton professionnel de santé. Les séries faites restent.
+  const medNow=window.TrainingLoad?.restrictions?.(data,PT.dateKey());
+  const swapChoices=exercise&&exercise.pathwayRole!=='soin'&&!exercise.skillBlock?PT.alternatives(exercise,data,draft.check,draft.exercises.map(x=>x.id)).filter(c=>!(medNow&&(medNow.noImpact&&(c.impact||c.kind==='plyo'||c.pattern==='jump')||medNow.noHeavyLegs&&['squat','hinge','lunge'].includes(c.pattern)&&c.weighted))).slice(0,3):[];
+  const swapTo=choice=>{
+    const old=exercise;setMenu(false);setSwapOpen(false);
+    setDraft(d=>{
+      const rows=d.entries[old.id]||[],done=rows.filter(r=>r.done);
+      const rx={...PT.makePrescription(choice,d.format,d.check?.minutes||45,PT.context(data,d.check)),pinned:false,...(old.pathwayRole?{pathwayRole:old.pathwayRole}:{}),swappedFrom:old.name};
+      rx.sets=Math.max(1,rows.length-done.length);
+      const exercises=done.length?d.exercises.flatMap(x=>x.id===old.id?[{...x,sets:done.length},rx]:[x]):d.exercises.map(x=>x.id===old.id?rx:x);
+      const entries={...d.entries,[rx.id]:PT.newRows(rx)};
+      if(done.length)entries[old.id]=done;else delete entries[old.id];
+      const sequence=PT.schedule(exercises,d.format),next=sequence.findIndex(st=>!entries[st.id][st.set].done);
+      return {...d,exercises,entries,cursor:Math.max(0,next),timer:rx.measure==='seconds'?ptReady(ptWorkTemplate(rx),!d.clockStarted):null,side:null,stageElapsed:0,stageStarted:d.clockStarted?Date.now():null,reasons:[...(d.reasons||[]),`${old.name} remplacé par ${choice.name} pendant la séance.`]};
+    });
+    notify(`${choice.name} à la place de ${old.name}.${(draft.entries[old.id]||[]).some(r=>r.done)?' Tes séries faites sont gardées.':''}`);
+  };
   const freeze=t=>t?{...t,remaining:t.endAt?Math.max(0,Math.ceil((t.endAt-Date.now())/1000)):t.remaining,endAt:null}:null;
   const thaw=t=>t?{...t,endAt:Date.now()+t.remaining*1000}:null;
   const updateRow=r=>setDraft(d=>({...d,entries:{...d.entries,[exercise.id]:d.entries[exercise.id].map((old,i)=>i===step.set?r:old)}}));
@@ -309,6 +329,8 @@ function PTSession({data,update,go,notify}) {
     {menu&&<div className="live-menu stack-sm" role="group" aria-label="Arrêter ou alléger la séance">
       {abandon?<div className="notice warning stack-sm live-cancel-confirm" role="alert"><p>Annuler la séance sans enregistrer ? Les séries faites seront perdues.</p><PTButton danger className="btn danger solid" onClick={()=>{update(s=>({...s,draft:null}));go('today');}}>Oui, annuler sans enregistrer</PTButton><PTButton quiet onClick={()=>setAbandon(false)}>Garder ma séance</PTButton></div>:<>
       <PTButton primary onClick={review}><PTIcon name="check" size={18}/>Terminer ici et enregistrer</PTButton>
+      {phase!=='warmup'&&phase!=='cooldown'&&swapChoices.length>0&&(!swapOpen?<PTButton quiet onClick={()=>setSwapOpen(true)}><PTIcon name="refresh" size={18}/>Remplacer {exercise.name}</PTButton>
+        :<div className="live-swap stack-sm" role="group" aria-label={`Remplacer ${exercise.name}`}><p className="fine">Même rôle dans la séance, adapté à ton matériel et à tes douleurs :</p>{swapChoices.map(c=><PTButton key={c.id} quiet onClick={()=>swapTo(c)}>{c.name}</PTButton>)}<button className="text-button" onClick={()=>setSwapOpen(false)}>Garder {exercise.name}</button></div>)}
       <PTButton quiet onClick={()=>{setMenu(false);setDraft(d=>{const entries={};const exercises=d.exercises.map(e=>{const rows=d.entries[e.id],done=rows.filter(r=>r.done),pending=rows.find(r=>!r.done&&!r.pain);entries[e.id]=pending?[...done,pending]:done;return {...e,sets:entries[e.id].length};}).filter(e=>e.sets);if(!exercises.length)return d;const sequence=PT.schedule(exercises,d.format),next=sequence.findIndex(s=>!entries[s.id][s.set].done);return {...d,entries,exercises,cursor:Math.max(0,next),timer:null,side:null,stageElapsed:0,stageStarted:paused?null:Date.now(),shortened:true};});notify('Une série restante par exercice. Tes résultats sont conservés.');}}>Raccourcir la fin · 10 min</PTButton>
       <details className="disclosure"><summary>Voir les séries / corriger un résultat</summary><div className="set-history">{steps.map((s,i)=><button key={`${s.id}-${s.set}`} className={`${draft.entries[s.id][s.set].done?'done ':''}${i===cursor?'current':''}`} aria-label={`${draft.exercises.find(e=>e.id===s.id).name}, série ${s.set+1}`} onClick={()=>jump(i)}>{i+1}{draft.entries[s.id][s.set].done?' ✓':''}</button>)}</div></details>
       <PTButton danger onClick={()=>setAbandon(true)}><PTIcon name="close" size={18}/>Annuler la séance</PTButton>
