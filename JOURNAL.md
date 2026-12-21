@@ -519,3 +519,15 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
+
+## 2026-12-21 — Lot 56 « Séance en direct » (v113)
+
+**Fait**
+- Pendant la séance (bouton « Arrêter ») : « Remplacer <exercice> » propose 3 mouvements du même rôle, compatibles avec le matériel, les douleurs et la consigne du professionnel de santé. Les séries déjà faites restent ; le nouvel exercice prend les séries restantes. La raison est gardée dans la séance.
+- Vidéo absente : « Pas de vidéo pour ce mouvement : suis les consignes » + les 3 premières consignes ; « Vidéo indisponible (connexion ?) » + « Réessayer la vidéo » quand le fichier ne charge pas. Jamais une autre variante à la place.
+- Correctif pendant le lot : le nouvel état « Remplacer » était déclaré après le retour anticipé de l'écran « Prêt ? » → plantage au « Je suis prêt » (erreur React 310). Déplacé en tête ; test de non-régression ajouté.
+- Bureau (1440 px) : accueil, Extra, progression sans débordement ni erreur.
+- Tests : `tests/seance-remplacer.spec.cjs` (4). Suite complète : 289 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone. Lots 51 → 56 fusionnés dans `main`, **pas envoyés en ligne** : attendre son « push ».

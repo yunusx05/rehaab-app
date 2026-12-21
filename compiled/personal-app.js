@@ -482,15 +482,20 @@ function PTDemo({
   })), !minimal && /*#__PURE__*/React.createElement("div", {
     className: "demo-controls"
   }, /*#__PURE__*/React.createElement("span", null, "Illustration \xB7 suis les rep\xE8res ci-dessous")));
+  // Lot 56 : sans vidéo ni photos, un message clair et les consignes du mouvement (jamais une autre variante à la place).
   if (!primary && !frames) return /*#__PURE__*/React.createElement("div", {
     className: "demo-fallback"
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: ptKindIcon(exercise),
     size: 44
-  }), /*#__PURE__*/React.createElement("span", null, url || media?.frames || media?.card ? 'Démonstration indisponible' : 'Pas de démonstration visuelle pour ce mouvement'), /*#__PURE__*/React.createElement("p", null, exercise.instructions[0]), (failed || photosFailed || stillFailed) && /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", null, url || media?.frames || media?.card ? 'Vidéo indisponible pour l’instant (connexion ?) : suis les consignes.' : 'Pas de vidéo pour ce mouvement : suis les consignes.'), /*#__PURE__*/React.createElement("ol", {
+    className: "demo-fallback-steps"
+  }, (exercise.instructions || []).slice(0, 3).map((line, i) => /*#__PURE__*/React.createElement("li", {
+    key: i
+  }, line))), (failed || photosFailed || stillFailed) && /*#__PURE__*/React.createElement("button", {
     className: "demo-retry",
     onClick: retry
-  }, "R\xE9essayer"));
+  }, "R\xE9essayer la vid\xE9o"));
   return /*#__PURE__*/React.createElement("div", {
     className: "movement-demo"
   }, unavailable, /*#__PURE__*/React.createElement("div", {
