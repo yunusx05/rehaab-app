@@ -115,7 +115,10 @@ function PTAssessmentTests({
     className: "stack"
   }, hidden && /*#__PURE__*/React.createElement("p", {
     className: "notice warning"
-  }, "Une douleur des jambes est signal\xE9e : les sauts, les sprints et les navettes sont masqu\xE9s. On les fera quand elle sera calm\xE9e."), /*#__PURE__*/React.createElement("p", {
+  }, "Une douleur des jambes est signal\xE9e : les sauts, les sprints et les navettes sont masqu\xE9s. On les fera quand elle sera calm\xE9e."), typeof PTTestConditions === 'function' ? /*#__PURE__*/React.createElement(PTTestConditions, {
+    data: data,
+    impact: !hidden
+  }) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
   }, "\xC9chauffe-toi 5 minutes avant les sauts et les sprints. Arr\xEAte un test qui r\xE9veille une douleur."), groups.map(g => {
     const visible = g.tests.filter(t => !t.hidden);

@@ -690,3 +690,12 @@
 .progress-effort li{display:grid;grid-template-rows:1fr auto;justify-items:center;height:100%;gap:.2rem}
 .progress-effort i{align-self:end;width:100%;max-width:22px;border-radius:6px 6px 2px 2px;background:var(--accent);opacity:.85}
 .progress-effort small{font-size:.66rem;color:var(--sub);font-variant-numeric:tabular-nums}
+
+/* Lot 55 · Consignes du professionnel de santé, conditions des tests, ajustements de la semaine. */
+.restrictions{padding:1rem;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.restrictions h2{font-size:1.15rem}
+.test-conditions .notice{display:grid;gap:.35rem}
+.test-conditions .chips{margin-top:.1rem}
+.plan-adjust{padding:.75rem .9rem;border-radius:14px;background:#ffffff08;border:1px solid var(--line)}
+.plan-adjust h3{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:0}
+.plan-adjust .reason-list{margin:0;font-size:.84rem}

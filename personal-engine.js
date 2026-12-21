@@ -679,6 +679,8 @@
     // Bilans du coach : simple journal, tronqué et nettoyé plutôt que rejeté.
     s.coachLog=Array.isArray(s.coachLog)?s.coachLog.filter(x=>x && typeof x==='object' && typeof x.id==='string' && isoDay(x.date) && x.plan && typeof x.plan==='object' && Array.isArray(x.messages)).slice(-60):[];
     // Lot 51 : ressenti du club (léger, normal, intense), noté le lendemain. Absent des anciennes sauvegardes : liste vide.
+    // Lot 55 : consignes du professionnel de santé (pas de sauts, pas de charge lourde sur les jambes, jusqu'à une date, note).
+    s.restrictions=s.restrictions&&typeof s.restrictions==='object'&&!Array.isArray(s.restrictions)?{noImpact:!!s.restrictions.noImpact,noHeavyLegs:!!s.restrictions.noHeavyLegs,until:isoDay(s.restrictions.until)?s.restrictions.until:null,note:typeof s.restrictions.note==='string'?s.restrictions.note.slice(0,400):'',date:isoDay(s.restrictions.date)?s.restrictions.date:null}:null;
     s.clubLog=Array.isArray(s.clubLog)?s.clubLog.filter(x=>x && typeof x==='object' && isoDay(x.date) && ['light','normal','hard'].includes(x.feel)).map(x=>({date:x.date,feel:x.feel})).slice(-120):[];
     const globals=typeof globalThis!=='undefined'?globalThis:{};
     const programs=globals.PersonalPrograms||tryRequire('./personal-programs.js');

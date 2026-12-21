@@ -462,9 +462,11 @@
     const side=item.side==='left'?'gauche':'droite';
     return e.unilateral?{sideNote:`Commence par la jambe ${side}, puis termine par une série de plus sur la jambe ${side} seule : c’est ce genou qui part sur le côté. Genou au-dessus du 2e orteil.`}:{sideNote:`Genou ${side==='gauche'?'gauche':'droit'} au-dessus du 2e orteil tout du long : c’est lui qui part sur le côté.`};
   }
-  function markCompleted(p,{step,week,day,sessionId,date,partial}) {
+  // Lot 55 : ratio = part des séries faites. Une séance arrêtée avant la moitié ne compte pas pour le passage d'étape
+  // (elle garde sa place dans la rotation : pas de séance en plus à rattraper).
+  function markCompleted(p,{step,week,day,sessionId,date,partial,ratio}) {
     if(p.completed.some(c=>c.sessionId===sessionId)) return p;
-    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial}]};
+    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial,...(Number.isFinite(ratio)?{ratio:Math.round(ratio*100)/100}:{})}]};
   }
   function weekStatus(p) {
     const step=stepById(p.step),week=weekOf(p),inStep=sessionsInStep(p);
@@ -494,7 +496,8 @@
   }
   function gate(PT,state,p) {
     const step=stepById(p.step),status=weekStatus(p);
-    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:status.sessions>=status.needed,detail:`${status.sessions} / ${status.needed}`}];
+    const short=sessionsInStep(p).filter(c=>c.partial&&Number.isFinite(c.ratio)&&c.ratio<.5).length,full=status.sessions-short;
+    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:full>=status.needed,detail:`${full} / ${status.needed}${short?` · ${short} séance${short>1?'s':''} arrêtée${short>1?'s':''} avant la moitié, non comptée${short>1?'s':''}`:''}`}];
     step.tests.forEach(id=>{
       if(id==='pain'){
         const active=PT.activeSymptoms(state).filter(s=>['knee','ankle','hip','back'].includes(s.region)&&Number(s.severity)>=3);
@@ -508,6 +511,9 @@
         criteria.push({id,label:tests[id].label,ok:r.ok,detail:r.detail});
       }
     });
+    // Lot 55 : une consigne de ton professionnel de santé en cours bloque le passage à l'étape suivante (les sauts y augmentent).
+    const r=state.restrictions,now=today();
+    if(r&&(r.noImpact||r.noHeavyLegs)&&!(r.until&&r.until<now)) criteria.push({id:'medical',label:'Consigne de ton professionnel de santé levée',ok:false,detail:`${[r.noImpact&&'pas de sauts ni de sprints',r.noHeavyLegs&&'pas de charge lourde sur les jambes'].filter(Boolean).join(', ')}${r.until?` jusqu’au ${Number(r.until.slice(8))}/${r.until.slice(5,7)}`:''} : on attend son feu vert`});
     return {criteria,ready:criteria.every(c=>c.ok),last:p.step===steps.length};
   }
   function advance(p,now=today()) {

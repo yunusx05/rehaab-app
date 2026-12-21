@@ -85,6 +85,14 @@ function PTPathway({data,update,go,notify}) {
     setError(''); update(s => ({...s, draft: plan})); go('preview');
   };
   const dayName = d => d.date === now ? 'Aujourd’hui' : d.label;
+  // Lot 55 : pourquoi la semaine a bougé (club, consigne médicale, séance placée malgré une règle, séance sans jour).
+  const TLp = window.TrainingLoad, recNow = TLp && TLp.recovery ? TLp.recovery(data, now) : null;
+  const adjustments = [...new Set([
+    ...(recNow ? recNow.reasons : []),
+    ...(week ? week.days.flatMap(d => d.items.filter(x => x.softWhy).map(x => `${d.label} : ${x.softWhy}`)) : []),
+    ...(week ? week.days.flatMap(d => d.items.filter(x => x.forced && x.warning).map(x => `${d.label} · ${x.label} : ${x.warning}`)) : []),
+    ...(week ? week.warnings : [])
+  ])];
   return <><PTPageHead onBack={() => go('today')} eyebrow={`Étape ${step.id} sur ${BP.steps.length}${step.base ? ` · ${step.base}` : ''}`} title={`${step.name}.`}>{step.goal}</PTPageHead>
     <div className="stack-lg">
       <section className="stack plan-week">
@@ -108,6 +116,7 @@ function PTPathway({data,update,go,notify}) {
             <span className="plan-day-name">{d.label.slice(0,3)}<small>{Number(d.date.slice(8))}</small></span>
             <span className="plan-day-items">{items.length ? items.map(x => <em key={x.key} className={`is-${x.status}`}>{x.status === 'done' && <PTIcon name="check" size={12}/>}{x.label}</em>) : <em className="is-rest">{d.club.match ? 'Match' : d.club.practice ? 'Club' : 'Repos'}</em>}{items.length > 0 && d.club.practice && <em className="is-club">+ club</em>}</span>
           </li>;})}</ol>}
+        {adjustments.length > 0 && <div className="plan-adjust stack-sm"><h3>Ajustements cette semaine</h3><ul className="reason-list">{adjustments.map(a => <li key={a}>{a}</li>)}</ul></div>}
         <button className="text-button" onClick={() => go('calendar')}>Changer un jour ou ma semaine type →</button>
         {error && <p className="error" role="alert">{error}</p>}
         {/* Lot 47 : plus de lancement des séances A/B/C ici (hors planning). Un jour manqué : « Faire la séance d’un autre jour » dans le planning. */}
@@ -194,6 +203,54 @@ function PTTestForm({test: t, form, set}) {
   </>;
 }
 
+// Lot 55 : consignes de ton kiné ou médecin. Elles passent avant le coach : ce qu'elles interdisent sort de toutes les séances,
+// et on ne passe pas d'étape tant qu'elles courent. Rien n'est déduit ni diagnostiqué : tu recopies ce qu'on t'a dit.
+function PTRestrictions({data,update,notify}){
+  const r=data.restrictions||{};
+  const [form,setForm]=usePTState({noImpact:!!r.noImpact,noHeavyLegs:!!r.noHeavyLegs,until:r.until||'',note:r.note||''});
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const active=window.TrainingLoad?.restrictions?.(data,PT.dateKey());
+  const save=()=>{const next=form.noImpact||form.noHeavyLegs?{noImpact:form.noImpact,noHeavyLegs:form.noHeavyLegs,until:form.until||null,note:form.note.trim(),date:PT.dateKey()}:null;
+    update(s=>({...s,restrictions:next}));notify(next?'Consigne enregistrée : tes séances la respectent dès maintenant.':'Consigne retirée.');};
+  return <section className="stack restrictions" aria-labelledby="restr-title"><h2 id="restr-title">Consignes de mon kiné ou médecin</h2>
+    <p className="fine">Ce que ton professionnel de santé t’a demandé d’éviter. L’app le retire de toutes tes séances et ne te fait pas changer d’étape tant que la consigne court.</p>
+    {active&&<p className="notice warning">{active.why}</p>}
+    <label className="check-label"><input type="checkbox" checked={form.noImpact} onChange={e=>set('noImpact',e.target.checked)}/>Pas de sauts, de sprints ni de course</label>
+    <label className="check-label"><input type="checkbox" checked={form.noHeavyLegs} onChange={e=>set('noHeavyLegs',e.target.checked)}/>Pas de charge lourde sur les jambes (squat, soulevé de terre, fentes chargées)</label>
+    <PTField label="Jusqu’au (facultatif)" type="date" value={form.until} onChange={e=>set('until',e.target.value)}/>
+    <PTField label="Sa consigne, avec tes mots (facultatif)" maxLength="400" value={form.note} placeholder="Ex. : pas de sauts pendant 2 semaines, vélo autorisé" onChange={e=>set('note',e.target.value)}/>
+    <PTButton primary onClick={save}>{form.noImpact||form.noHeavyLegs?'Enregistrer la consigne':r.noImpact||r.noHeavyLegs?'Retirer la consigne':'Enregistrer'}</PTButton>
+    <p className="fine">Rehaab ne remplace pas ton professionnel de santé : en cas de doute, sa consigne passe avant l’app.</p>
+  </section>;
+}
+
+// Lot 55 : conditions d'une mesure comparable, et le jour qui convient (ou pas) pour les sauts et les sprints.
+const PT_IMPACT_TESTS=['hop','hopquality','sprint10','shuttle','rsa','landingq','vertical','broad','sprint5','run17','pogoq'];
+const PT_SOFT_TESTS=['bridge','calf','sideplank','kneewall'];
+function ptTestDay(data){
+  const TL=window.TrainingLoad,now=PT.dateKey();
+  const rec=TL&&TL.recovery?TL.recovery(data,now):null,c=TL?TL.club(data,now):{any:false};
+  const pains=PT.activeSymptoms(data).filter(s=>['knee','hip','ankle','back'].includes(s.region)&&Number(s.severity)>=3);
+  if(rec&&rec.medical&&rec.medical.noImpact)return {ok:false,why:rec.medical.why};
+  if(pains.length)return {ok:false,why:`Douleur ${pains.map(s=>`${PT.regions[s.region].toLowerCase()} ${s.severity}/10`).join(', ')} : pas de sauts ni de sprints tant qu’elle est là.`};
+  if(rec&&rec.level==='reduced')return {ok:false,why:`${rec.reasons[0]} Une mesure faite fatigué sous-estime ton niveau.`};
+  if(rec&&rec.streak>=3)return {ok:false,why:`${rec.streak} jours de club d’affilée : tes jambes ne sont pas fraîches, la mesure serait faussée.`};
+  if(c.any)return {ok:false,later:true,why:c.match?'Match aujourd’hui : mesure un autre jour.':'Club ce soir : mesure plutôt un jour sans club, après une nuit de récupération.'};
+  return {ok:true};
+}
+function PTTestConditions({data,impact,go}){
+  const day=impact?ptTestDay(data):{ok:true},BPx=window.BasketPathway;
+  return <section className="stack-sm test-conditions" aria-label="Conditions de la mesure">
+    {!day.ok&&<div className="notice warning stack-sm"><strong>{day.later?'Pas le bon jour pour ce test.':'Test déconseillé aujourd’hui.'}</strong><span>{day.why}</span>
+      {go&&BPx&&<><span className="fine">Sans impact à la place :</span><div className="chips">{PT_SOFT_TESTS.filter(id=>BPx.tests[id]).map(id=><button key={id} className="chip" onClick={()=>go('pathway-test',id)}>{BPx.tests[id].label}</button>)}</div></>}</div>}
+    <details className="disclosure"><summary>Pour une mesure comparable</summary><ul className="reason-list">
+      <li>Échauffé 10 min avant (l’échauffement « Avant entraînement » convient).</li>
+      <li>Mêmes conditions que la dernière fois : même surface, mêmes chaussures, même moment de la journée.</li>
+      <li>2 à 3 essais, le meilleur compte ; récupère 1 à 2 min entre deux.</li>
+      <li>Arrête dès qu’une douleur se réveille : la mesure attendra.</li></ul></details>
+  </section>;
+}
+
 function PTPathwayTest({data,update,go,notify,id}) {
   const t = BP.tests[id], p = data.pathway;
   const [form,setForm] = usePTState(ptBlankTest);
@@ -211,6 +268,7 @@ function PTPathwayTest({data,update,go,notify,id}) {
   };
   return <><PTPageHead onBack={() => go('pathway')} eyebrow="Critère de passage" title={`${t.label}.`}>{t.why}</PTPageHead>
     <div className="stack-lg">
+      <PTTestConditions data={data} impact={PT_IMPACT_TESTS.includes(id)} go={go}/>
       <ol className="instruction-list">{t.how.map(line => <li key={line}>{line}</li>)}</ol>
       {t.target && <p className="notice">Repère : {t.target}.</p>}
       <PTTestForm test={t} form={form} set={set}/>

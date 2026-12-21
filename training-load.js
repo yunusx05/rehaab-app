@@ -103,27 +103,45 @@
   // Jours de club (ou de match) d'affilée juste avant cette date : vendredi après mardi-mercredi-jeudi = 3.
   function clubStreak(state,date){let n=0;while(n<7&&club(state,at(date,-(n+1))).any)n++;return n;}
 
+  // Lot 55 : consignes de ton professionnel de santé (saisies dans « Mes douleurs »). Actives jusqu'à la date donnée, sinon sans fin.
+  // Elles passent avant tout le reste et ne se négocient pas : ce qu'elles interdisent est retiré, même si la séance devient courte.
+  function restrictions(state,date){
+    const r=state&&state.restrictions,now=date||key(new Date());
+    if(!r||typeof r!=='object'||!(r.noImpact||r.noHeavyLegs)) return null;
+    if(r.until&&isDay(r.until)&&diff(r.until,now)<0) return null;
+    const what=[r.noImpact&&'pas de sauts ni de sprints',r.noHeavyLegs&&'pas de charge lourde sur les jambes'].filter(Boolean).join(', ');
+    const until=r.until&&isDay(r.until)?` (jusqu’au ${Number(r.until.slice(8))}/${r.until.slice(5,7)})`:'';
+    return {noImpact:!!r.noImpact,noHeavyLegs:!!r.noHeavyLegs,until:r.until||null,note:typeof r.note==='string'?r.note:'',why:`Consigne de ton professionnel de santé : ${what}${until}.`};
+  }
   // Ajustement du jour selon le club réel. Il ne fait qu'alléger, jamais ajouter : pas de rattrapage, pas de charge en plus.
   // ask : la date du club d'hier quand on ne sait pas encore comment il s'est passé.
   function recovery(state,date){
     const now=date||key(new Date()),y=at(now,-1),yc=club(state,y),feel=yc.any?clubFeel(state,y):null,streak=clubStreak(state,now);
     const reasons=[];let level='normal',avoidImpact=false,setsFactor=1,restFactor=1;
+    const med=restrictions(state,now);
+    if(med){avoidImpact=avoidImpact||med.noImpact;reasons.push(med.why);}
     const what=yc.match?'Match':'Club';
     if(yc.any&&feel==='hard'){level='reduced';avoidImpact=true;setsFactor=.7;restFactor=1.2;reasons.push(`${what} intense hier : séance allégée (30 % de séries en moins, sans sauts).`);}
     if(streak>=3&&feel!=='light'){avoidImpact=true;if(level==='normal')reasons.push(`${streak} jours de club d’affilée : pas de sauts ni de sprints aujourd’hui.`);}
     if(yc.any&&feel==='light'&&!reasons.length)reasons.push(`${what} léger hier : séance prévue, sans changement.`);
-    return {date:now,level,avoidImpact,setsFactor,restFactor,reasons,streak,yesterday:yc,feel,ask:yc.any&&!feel?y:null};
+    return {date:now,level,avoidImpact,setsFactor,restFactor,reasons,streak,yesterday:yc,feel,ask:yc.any&&!feel?y:null,medical:med,avoidHeavyLegs:!!(med&&med.noHeavyLegs)};
   }
 
   // Applique l'ajustement à une séance prête (parcours, programme). Le soin et les exercices épinglés ne bougent pas.
   // Si retirer les sauts vidait la séance (moins de 2 exercices), on garde les exercices et on baisse seulement le volume.
   // estimate(exercises, format) : durée en secondes (personal-engine), pour réécrire la durée annoncée.
   function lighten(plan,rec,estimate){
-    if(!plan||plan.error||!Array.isArray(plan.exercises)||!rec||plan.dayAdjust||(!rec.avoidImpact&&rec.setsFactor>=1)) return plan;
+    if(!plan||plan.error||!Array.isArray(plan.exercises)||!rec||plan.dayAdjust||(!rec.avoidImpact&&!rec.avoidHeavyLegs&&rec.setsFactor>=1)) return plan;
     const impact=e=>!!e.impact||e.kind==='plyo'||e.pattern==='jump';
+    const heavy=e=>['squat','hinge','jump','lunge'].includes(e.pattern)&&(!!e.weighted||e.pattern==='jump');
+    const med=rec.medical;
+    // Une consigne médicale retire toujours ce qu'elle interdit, épinglé ou non (le soin reste) ; le club n'allège que si la séance garde 2 exercices.
+    const banned=e=>e.pathwayRole!=='soin'&&med&&(med.noImpact&&impact(e)||med.noHeavyLegs&&(heavy(e)||legHeavy(e)&&!!e.weighted));
     const fixed=e=>e.pathwayRole==='soin'||e.pinned;
     let removed=rec.avoidImpact?plan.exercises.filter(e=>!fixed(e)&&impact(e)):[];
     if(plan.exercises.filter(e=>!fixed(e)&&!removed.includes(e)).length<2) removed=[];
+    removed=[...new Set([...removed,...plan.exercises.filter(banned)])];
+    if(med&&!plan.exercises.some(e=>!removed.includes(e))) return {error:'Avec la consigne de ton professionnel de santé, cette séance n’a plus d’exercice adapté : fais le soin de ta zone ou une mobilité douce (Extra).'};
     if(!removed.length&&rec.setsFactor>=1) return plan;
     const exercises=plan.exercises.filter(e=>!removed.includes(e)).map(e=>fixed(e)?e:{...e,sets:Math.max(1,Math.round((Number(e.sets)||1)*rec.setsFactor)),rest:Math.round((Number(e.rest)||60)*(rec.restFactor||1))});
     let estimatedMinutes=plan.estimatedMinutes;
@@ -135,7 +153,8 @@
   // Une phrase pour l'accueil : pourquoi cette séance, aujourd'hui. item : la séance prévue (type, legs) ou rien (repos).
   function explain(state,date,item){
     const now=date||key(new Date()),rec=recovery(state,now),t=club(state,now),n=club(state,at(now,1));
-    if(rec.reasons.length&&rec.level==='reduced') return rec.reasons[0];
+    if(rec.medical&&item&&item.type!=='warmup') return rec.medical.why;
+    if(rec.reasons.length&&rec.level==='reduced') return rec.reasons.find(r=>!rec.medical||r!==rec.medical.why)||rec.reasons[0];
     if(item&&item.type==='cardio'&&(item.soft||rec.avoidImpact)&&rec.streak>=3) return `${rec.streak} jours de club d’affilée : cardio sans impact, pour relancer sans choc.`;
     if(rec.reasons.length&&item&&item.type!=='warmup') return rec.reasons[0];
     if(t.match) return 'Match aujourd’hui : seulement l’échauffement avant le match.';
@@ -149,5 +168,5 @@
     return '';
   }
 
-  return {legHeavy,club,legsWorked,day,filterMuscu,week,weekday,FEELS,FEEL_LABEL,clubLog,clubFeel,setClubFeel,clubStreak,recovery,lighten,explain};
+  return {legHeavy,club,legsWorked,day,filterMuscu,week,weekday,FEELS,FEEL_LABEL,clubLog,clubFeel,setClubFeel,clubStreak,restrictions,recovery,lighten,explain};
 });
