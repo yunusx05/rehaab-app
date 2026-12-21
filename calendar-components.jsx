@@ -5,9 +5,24 @@ const ptCalIcon={pathway:'weight',reset:'body',muscu:'weight',vivacite:'spark',c
 const ptCalStatus={done:'Faite',missed:'Manquée',planned:'Prévue',skipped:'Facultatif'};
 const ptShortDay=date=>`${date.slice(8,10)}/${date.slice(5,7)}`;
 
-// Construit la séance correspondant à un élément du calendrier.
-// day : le jour du calendrier. S'il porte déjà une séance skills, la séance du parcours n'ajoute pas son bloc skills (pas de doublon).
+// Lot 51 : ajustement du jour selon le club réel (intense hier, 3 jours d'affilée). Il ne fait qu'alléger.
+// Appliqué à la séance d'aujourd'hui seulement, quel que soit l'écran qui la lance (accueil, Plan, planning).
+function ptDayAdjust(data,plan,date){
+  const TL=window.TrainingLoad,today=PT.dateKey();
+  if(!TL||!TL.recovery||!plan||plan.error||(date&&date!==today))return plan;
+  if(['warmup','recovery','rehab','quick'].includes(plan.source))return plan;
+  return TL.lighten(plan,TL.recovery(data,today),PT.estimateSeconds);
+}
+// Construit la séance correspondant à un élément du calendrier, ajustée au club pour aujourd'hui.
 function ptCalendarPlan(data,item,day){
+  const TL=window.TrainingLoad,today=PT.dateKey(),forToday=!item.date||item.date===today;
+  // Cardio d'aujourd'hui après un club intense ou 3 jours d'affilée : la version sans impact, avec la raison.
+  if(forToday&&item.type==='cardio'&&item.kind!=='wod'&&!item.soft&&TL&&TL.recovery&&window.BasketCardio){const rec=TL.recovery(data,today);if(rec.avoidImpact)return window.BasketCardio.plan(PT,window.PlayerProfile,data,item.kind,{phase:item.phase,soft:true,softWhy:rec.reasons[0]});}
+  const plan=ptCalendarPlanBase(data,item,day);
+  return forToday&&item.type!=='cardio'?ptDayAdjust(data,plan):plan;
+}
+// day : le jour du calendrier. S'il porte déjà une séance skills, la séance du parcours n'ajoute pas son bloc skills (pas de doublon).
+function ptCalendarPlanBase(data,item,day){
   const BP=window.BasketPathway,JP=window.PlayerProfile,SK=window.BasketSkills;
   const ownSkills=!!day&&day.items.some(x=>x.type==='skills');
   const vivaToday=!!day&&day.items.some(x=>x.type==='vivacite'&&x.status==='planned');
@@ -26,7 +41,7 @@ function ptCalendarPlan(data,item,day){
   // Lot 46 : échauffement « Avant entraînement » les jours de club.
   if(item.type==='warmup'&&window.RehabWarmup)return window.RehabWarmup.warmupPlan(PT,JP,data,item.warmupId||'practice');
   if(item.type==='cardio'&&item.kind==='wod'&&window.BasketCardio)return window.BasketCardio.wodPlan(PT,JP,data,{phase:item.phase,minutes:item.minutes});
-  if(item.type==='cardio'&&window.BasketCardio)return window.BasketCardio.plan(PT,JP,data,item.kind,{phase:item.phase,soft:item.soft});
+  if(item.type==='cardio'&&window.BasketCardio)return window.BasketCardio.plan(PT,JP,data,item.kind,{phase:item.phase,soft:item.soft,softWhy:item.softWhy});
   if(item.type==='skills'&&SK)return SK.session(PT,data,{minutes:item.minutes});
   return null;
 }

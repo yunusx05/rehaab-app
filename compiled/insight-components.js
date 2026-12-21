@@ -26,6 +26,39 @@ function PTDoneToday({
     onClick: () => go('history', last.id)
   }, "Voir le d\xE9tail"));
 }
+
+// Lot 51 : le lendemain d'un club (ou d'un match), une question en un geste. Intense = séance du jour allégée, avec la raison.
+// Sans réponse, rien ne change. La réponse se corrige dans le bilan « Quelque chose ne va pas ».
+function PTClubFeel({
+  data,
+  update,
+  notify
+}) {
+  const TL = window.TrainingLoad;
+  if (!TL || !TL.recovery) return null;
+  const rec = TL.recovery(data, PT.dateKey());
+  if (!rec.ask) return null;
+  const what = rec.yesterday.match ? 'Le match d’hier' : 'Le club d’hier';
+  const answer = feel => {
+    update(s => ({
+      ...s,
+      clubLog: TL.setClubFeel(s, rec.ask, feel)
+    }));
+    notify(feel === 'hard' ? 'Noté : ta séance du jour est allégée.' : feel === 'light' ? 'Noté : séance prévue, sans changement.' : 'Noté : séance prévue.');
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "club-feel",
+    role: "group",
+    "aria-label": `${what} ?`
+  }, /*#__PURE__*/React.createElement("span", null, what, " ?"), /*#__PURE__*/React.createElement("div", {
+    className: "club-feel-options"
+  }, [['light', 'Léger'], ['normal', 'Normal'], ['hard', 'Intense']].map(([v, l]) => /*#__PURE__*/React.createElement("button", {
+    key: v,
+    type: "button",
+    className: "chip",
+    onClick: () => answer(v)
+  }, l))));
+}
 function PTTodayPlan({
   data,
   update,
@@ -46,6 +79,7 @@ function PTTodayPlan({
       notify(draft?.error || 'Séance indisponible aujourd’hui.');
       return;
     }
+    if (typeof ptDayAdjust === 'function') draft = ptDayAdjust(data, draft);
     update(s => ({
       ...s,
       draft
@@ -131,6 +165,8 @@ function PTTodayPlan({
   // Imprévu : la séance prévue au planning aujourd'hui est annulée ou reportée en un geste, et peut être rétablie dans la journée.
   const SPL = window.SeasonPlan,
     now = PT.dateKey();
+  const TLx = window.TrainingLoad,
+    rec = TLx && TLx.recovery ? TLx.recovery(data, now) : null;
   const excused = SPL ? SPL.excusedToday(data, now) : null;
   const plannedToday = SPL && !excused && plan.kind !== 'blocked' ? (SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || []).filter(x => x.status === 'planned') : [];
   // Programme du jour (lot 24) : tout ce que le calendrier prévoit aujourd'hui, lisible sans ouvrir le calendrier.
@@ -241,7 +277,11 @@ function PTTodayPlan({
     return /*#__PURE__*/React.createElement("section", {
       className: "today-plan kind-rest",
       "aria-labelledby": "today-plan-title"
-    }, /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(PTClubFeel, {
+      data: data,
+      update: update,
+      notify: notify
+    }), /*#__PURE__*/React.createElement("span", {
       className: "today-plan-tag"
     }, doneToday ? 'Fait' : 'Repos'), /*#__PURE__*/React.createElement("h2", {
       id: "today-plan-title"
@@ -286,23 +326,35 @@ function PTTodayPlan({
       notify('Pluie retirée : ta course dehors revient.');
     }
   }, "Il ne pleut plus"));
-  // Lot 23 : plus de grande photo. La séance du jour tient en quelques lignes sous « Ma semaine », le « pourquoi » reste à un appui.
+  // Lot 23 : plus de grande photo. La séance du jour tient en quelques lignes sous « Ma semaine ».
+  // Lot 51 : une phrase « pourquoi » toujours visible (club, récupération, jambes) ; le détail reste à un appui.
+  const lighter = rec && rec.level === 'reduced' && !['blocked', 'rest', 'match'].includes(plan.kind);
+  const whyLine = TLx && TLx.explain && plan.kind !== 'blocked' ? TLx.explain(data, now, calPrimary || (showPathway ? {
+    type: 'pathway'
+  } : null)) : '';
+  const whyAll = [...new Set([...(rec ? rec.reasons : []), ...plan.why])];
   return /*#__PURE__*/React.createElement("section", {
     className: `today-plan kind-${plan.kind}`,
     "aria-labelledby": "today-plan-title"
-  }, rainNote, swapNote, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PTClubFeel, {
+    data: data,
+    update: update,
+    notify: notify
+  }), rainNote, swapNote, /*#__PURE__*/React.createElement("div", {
     className: "today-plan-line"
   }, /*#__PURE__*/React.createElement("span", {
     className: "today-plan-tag"
-  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary ? ` · ${calPrimary.minutes} min` : ''), plan.why.length > 0 && /*#__PURE__*/React.createElement("details", {
+  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' || lighter ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary ? ` · ${calPrimary.minutes} min` : ''), whyAll.length > 0 && /*#__PURE__*/React.createElement("details", {
     className: "today-plan-more"
   }, /*#__PURE__*/React.createElement("summary", null, "Pourquoi ?"), /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
-  }, plan.why.map(w => /*#__PURE__*/React.createElement("li", {
+  }, whyAll.map(w => /*#__PURE__*/React.createElement("li", {
     key: w
   }, w))))), /*#__PURE__*/React.createElement("h2", {
     id: "today-plan-title"
-  }, calPrimary ? calPrimary.label : showPathway ? next.day.name : plan.title), !calPrimary && plan.action === 'program' && muscu && /*#__PURE__*/React.createElement("p", {
+  }, calPrimary ? calPrimary.label : showPathway ? next.day.name : plan.title), whyLine && /*#__PURE__*/React.createElement("p", {
+    className: "today-plan-why"
+  }, whyLine), !calPrimary && plan.action === 'program' && muscu && /*#__PURE__*/React.createElement("p", {
     className: "fine"
   }, muscu.family?.short, " \xB7 semaine ", muscu.progress.currentWeek, "/", prog.weeks, " \xB7 ", muscu.family?.days.find(d => d.key === muscu.progress.nextDay)?.name), !calPrimary && showPathway && /*#__PURE__*/React.createElement("p", {
     className: "fine"

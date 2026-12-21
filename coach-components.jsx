@@ -195,7 +195,9 @@ function ptPreCheckClub(data){
   const SPx=window.SeasonPlan,today=PT.dateKey();
   if(!SPx)return {basketYesterday:'none',basketIntensity:null,basketSoon:'none'};
   const y=SPx.clubOf(data,SPx.at(today,-1)),t=SPx.clubOf(data,today),n=SPx.clubOf(data,SPx.at(today,1));
-  return {basketYesterday:y.match?'match':y.practice?'practice':'none',basketIntensity:y.match?'hard':y.practice?'medium':null,basketSoon:t.match||t.practice?'today':n.match||n.practice?'tomorrow':'none'};
+  // Lot 51 : l'intensité vient de ta réponse « Le club d'hier ? » ; sans réponse, un match compte dur et un entraînement moyen.
+  const feel=window.TrainingLoad?.clubFeel?.(data,SPx.at(today,-1)),said={light:'light',normal:'medium',hard:'hard'}[feel];
+  return {basketYesterday:y.match?'match':y.practice?'practice':'none',basketIntensity:said||(y.match?'hard':y.practice?'medium':null),basketSoon:t.match||t.practice?'today':n.match||n.practice?'tomorrow':'none'};
 }
 // Réponses du bilan → questions de forme du programme de muscu (mêmes trois axes).
 const ptPreCheckReadiness=c=>({energy:c.form<=2?0:c.form===3?1:2,sleep:{bad:0,mid:1,good:2}[c.sleep],soreness:{strong:0,light:1,none:2}[c.soreness]});
@@ -226,6 +228,8 @@ function PTPreCheck({data,update,go,notify,plan}){
     const state={...data,checkIn:check};
     if(p.decision==='rest'||(p.decision==='rehab'&&!(c.pain==='yes'&&c.painLevel<4))){setResult(entry);return;}
     let base=plan,adaptPlan=p;
+    // Lot 51 : séance déjà allégée pour le club : le bilan ne retire pas une deuxième fois les mêmes séries.
+    if(plan.dayAdjust&&p.setsFactor<1)adaptPlan={...p,setsFactor:Math.min(1,p.setsFactor/(plan.dayAdjust.setsFactor||1))};
     // Grosse fatigue : une vraie récup (respiration, relâchement, étirements tenus), plus une simple séance de mobilité.
     if(p.decision==='mobility'){base=ptCoachRecovery(state,c,Math.min(20,minutes),check);if(base.error){setError(base.error);return;}}
     else if(plan.source==='program-plan'&&window.PersonalPrograms&&data.program){
@@ -267,6 +271,7 @@ function PTPreCheck({data,update,go,notify,plan}){
       <PTCoachQ title="Ta forme"><PTChips options={COACH_FORM} value={c.form} onChange={v=>set('form',v)}/></PTCoachQ>
       <PTCoachQ title="Ta nuit"><PTChips options={[{value:'bad',label:'Mauvaise'},{value:'mid',label:'Moyenne'},{value:'good',label:'Bonne'}]} value={c.sleep} onChange={v=>set('sleep',v)}/></PTCoachQ>
       <PTCoachQ title="Courbatures"><PTChips options={[{value:'none',label:'Aucune'},{value:'light',label:'Légères'},{value:'strong',label:'Fortes'}]} value={c.soreness} onChange={v=>set('soreness',v)}/></PTCoachQ>
+      {c.basketYesterday!=='none'&&<PTCoachQ title={c.basketYesterday==='match'?'Le match d’hier':'Le club d’hier'}><PTChips options={[{value:'light',label:'Léger'},{value:'medium',label:'Normal'},{value:'hard',label:'Intense'}]} value={c.basketIntensity} onChange={v=>{set('basketIntensity',v);const TL=window.TrainingLoad;if(TL?.setClubFeel)update(s=>({...s,clubLog:TL.setClubFeel(s,window.SeasonPlan.at(PT.dateKey(),-1),{light:'light',medium:'normal',hard:'hard'}[v])}));}}/></PTCoachQ>}
       <PTCoachQ title="Une douleur ?"><PTChips options={[{value:'no',label:'Non'},{value:'yes',label:'Oui'}]} value={c.pain} onChange={v=>set('pain',v)}/>
         {c.pain==='yes'&&<div className="stack-sm"><p className="fine">Où ? (plusieurs choix possibles)</p><PTChips multi options={COACH_ZONES.map(z=>({value:z.id,label:z.label}))} value={c.zones} onChange={v=>set('zones',v)}/>
           <PTField label={`Intensité : ${c.painLevel}/10`} type="range" min="1" max="10" value={c.painLevel} onChange={e=>set('painLevel',Number(e.target.value))}/>

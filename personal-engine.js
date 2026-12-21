@@ -678,6 +678,8 @@
     else s.programArchive=[];
     // Bilans du coach : simple journal, tronqué et nettoyé plutôt que rejeté.
     s.coachLog=Array.isArray(s.coachLog)?s.coachLog.filter(x=>x && typeof x==='object' && typeof x.id==='string' && isoDay(x.date) && x.plan && typeof x.plan==='object' && Array.isArray(x.messages)).slice(-60):[];
+    // Lot 51 : ressenti du club (léger, normal, intense), noté le lendemain. Absent des anciennes sauvegardes : liste vide.
+    s.clubLog=Array.isArray(s.clubLog)?s.clubLog.filter(x=>x && typeof x==='object' && isoDay(x.date) && ['light','normal','hard'].includes(x.feel)).map(x=>({date:x.date,feel:x.feel})).slice(-120):[];
     const globals=typeof globalThis!=='undefined'?globalThis:{};
     const programs=globals.PersonalPrograms||tryRequire('./personal-programs.js');
     if(programs) {
@@ -1102,7 +1104,7 @@
   function resetProfile(state,{all=false}={}) {
     const base=initialState(),next={...state};
     PROFILE_KEYS.forEach(k=>{next[k]=base[k]!==undefined?clone(base[k]):null;});
-    if(all) ['sessions','symptoms','events','measurements','qi','shooting','trash','savedWorkouts'].forEach(k=>{next[k]=base[k]!==undefined?clone(base[k]):null;});
+    if(all) ['sessions','symptoms','events','measurements','qi','shooting','trash','savedWorkouts','clubLog'].forEach(k=>{next[k]=base[k]!==undefined?clone(base[k]):null;});
     const p=state.profile||base.profile;
     next.profile={...base.profile,name:p.name||'',age:p.age||'',height:p.height||'',weight:p.weight||'',weeklyTarget:p.weeklyTarget||base.profile.weeklyTarget,safeties:!!p.safeties,onboarded:false};
     next.programWeek=1;

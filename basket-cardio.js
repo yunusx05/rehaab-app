@@ -112,7 +112,7 @@
 
   const find = (all,id) => all.find(e=>e.id===id);
   // Séance prête à lancer. PT : personal-engine, PP : player-profile, phase : phase actuelle du plan de saison ('reset', 'step1'…).
-  function plan(PT, PP, state, kind, {now=today(), phase='', soft: forceSoft=false}={}) {
+  function plan(PT, PP, state, kind, {now=today(), phase='', soft: forceSoft=false, softWhy=''}={}) {
     if(kind==='wod') return wodPlan(PT,PP,state,{now,phase,soft:forceSoft});
     if(!KINDS[kind]) return {error:'Séance cardio introuvable.'};
     // Séance sable impossible (pluie, pas de terrain) : fractionné de course à la place, compté comme la séance sable.
@@ -126,7 +126,7 @@
     const equipment=[...new Set([...owned,...(rain?[]:['outdoor'])])];
     if(kind==='sand'&&!rain&&owned.includes('sand')) return sandPlan(PT,PP,state,{now,forceSoft,phase,equipment});
     // forceSoft : le calendrier n'a trouvé aucun jour pour une séance à impacts cette semaine.
-    const impact=forceSoft?{ok:false,why:'Semaine chargée (club, match, jambes lourdes) : le cardio de cette semaine se fait sans impact.'}:impactStatus(state,phase), lv=levelOf(state,kind,now);
+    const impact=forceSoft?{ok:false,why:softWhy||'Semaine chargée (club, match, jambes lourdes) : le cardio de cette semaine se fait sans impact.'}:impactStatus(state,phase), lv=levelOf(state,kind,now);
     // Étape 1 : pas au-delà du niveau 1, et aucune allure « vite ».
     const level=impact.ok&&impact.gentle?Math.min(lv.level,1):lv.level;
     const base={...state.checkIn,equipment,focus:'cardio',format:'classic',minutes:25,date:now,guided:2,constraints:state.checkIn&&state.checkIn.constraints||[]};
