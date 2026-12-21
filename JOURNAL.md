@@ -479,3 +479,15 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
+
+## 2026-12-21 — Lot 53 « Extra rangé par objectif » (v110)
+
+**Fait**
+- Extra : 7 objectifs en tuiles. Basket : Tir, Dribble, Finition, Défense & appuis. Physique : Force (bas du corps, haut du corps, explosivité, détente, isométrie, circuit), Gainage, Mobilité & récup (Hanche & genou, mobilité douce). Les séances intenses sont marquées « · intense ».
+- Alerte de charge (elle ne bloque rien) : séance de jambes déjà prévue ou faite aujourd'hui, club ce soir ou demain, club intense hier → « Grosse charge aujourd'hui : … Préfère le tir, le haut du corps ou la mobilité, ou reste à 10-15 min. »
+- Matériel du jour : on décoche ce qu'on n'a pas sous la main, la séance se refait sans.
+- « Hanche & genou · matin » remonte en tête quand le genou ou la hanche te concernent (gêne en cours ou ces 60 derniers jours, genoux cochés dans le profil basket).
+- Tests : `tests/extra-objectifs.spec.cjs` (5). Suite complète : 276 OK, 0 KO (une première passe avait 3 échecs de lenteur, réussis seuls puis dans la passe suivante).
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
