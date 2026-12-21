@@ -622,8 +622,91 @@ function PTVideoMeasure({
   }, "Filme de profil, t\xE9l\xE9phone pos\xE9 au sol, corps entier visible. Plus le ralenti est fort (240 i/s), plus la mesure est pr\xE9cise. La vid\xE9o ne quitte pas ton t\xE9l\xE9phone."));
 }
 
-// Lot 48 : « Ma progression ». Tout le suivi au même endroit : semaines tenues, séances passées, carte joueur, tests, tir, poids.
-// Rien de nouveau n'est calculé : chaque bloc réutilise le planning, l'historique et les écrans existants.
+// Lot 48 : « Ma progression ». Lot 54 : chaque bloc dit d'où vient le chiffre (mesuré, noté par toi, estimé), et le coach
+// montre ce qu'il a changé et pourquoi. Aucun score inventé : seulement ce qui a été mesuré, compté ou noté.
+const ptFmtDay = d => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', {
+  day: 'numeric',
+  month: 'short'
+});
+function PTSource({
+  kind
+}) {
+  const l = {
+    measured: 'Mesuré',
+    noted: 'Noté par toi',
+    estimated: 'Estimation',
+    counted: 'Compté par l’app'
+  }[kind];
+  return /*#__PURE__*/React.createElement("span", {
+    className: `data-source is-${kind}`
+  }, l);
+}
+// Charges : premier et dernier passage des mouvements suivis (séries réellement validées, sans douleur).
+function ptLiftTrends(data) {
+  if (!PT.trackedLifts) return [];
+  return PT.trackedLifts(data).slice(0, 4).map(l => {
+    const h = PT.liftHistory(data, l.id);
+    const a = h[0],
+      b = h[h.length - 1];
+    return a && b ? {
+      name: l.name,
+      first: a,
+      last: b,
+      sessions: h.length
+    } : null;
+  }).filter(Boolean);
+}
+// Ressenti : effort noté en fin de séance, forme du bilan avant séance, douleur après. Moyennes simples, jamais de note composée.
+function ptFeelTrend(data, now) {
+  const recent = [...(data.sessions || [])].filter(s => s.source !== 'external' && PT.dayDiff(now, s.date) >= 0 && PT.dayDiff(now, s.date) <= 56).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const efforts = recent.filter(s => Number(s.effort) > 0);
+  const avg = list => list.length ? Math.round(list.reduce((n, s) => n + Number(s.effort), 0) / list.length * 10) / 10 : null;
+  const last = efforts.slice(-4),
+    before = efforts.slice(-8, -4);
+  const forms = (data.coachLog || []).filter(x => x.checkin && !x.quick && Number(x.checkin.form) > 0 && PT.dayDiff(now, x.date) >= 0 && PT.dayDiff(now, x.date) <= 56);
+  const pains = recent.filter(s => s.painAfter != null && Number(s.painAfter) > 0);
+  return {
+    rows: efforts.slice(-8),
+    avgLast: avg(last),
+    avgBefore: avg(before),
+    forms,
+    pains,
+    worse: recent.filter(s => s.nextDay === 'worse')
+  };
+}
+// Ce que le coach a changé : séances allégées (club), bilans avant séance, semaines allégées acceptées, club intense noté.
+function ptAdaptations(data) {
+  const out = [];
+  (data.sessions || []).forEach(s => {
+    if (s.dayAdjust) out.push({
+      date: s.date,
+      what: 'Séance allégée',
+      why: s.dayAdjust.why
+    });
+  });
+  (data.coachLog || []).forEach(x => {
+    const d = x.plan && x.plan.decision;
+    if (d && d !== 'normal' && x.applied !== false) out.push({
+      date: x.date,
+      what: typeof COACH_DECISIONS !== 'undefined' && COACH_DECISIONS[d] || d,
+      why: x.plan.why || ''
+    });
+  });
+  (data.weeklyReviews || []).forEach(r => {
+    if ((r.accepted || []).includes('lighter')) out.push({
+      date: r.date,
+      what: 'Semaine suivante allégée',
+      why: 'Une séance de moins, acceptée au bilan de la semaine.'
+    });
+  });
+  const TL = window.TrainingLoad;
+  (TL && TL.clubLog ? TL.clubLog(data) : []).filter(x => x.feel === 'hard').forEach(x => out.push({
+    date: x.date,
+    what: 'Club intense noté',
+    why: 'Le lendemain : séance allégée, sans sauts.'
+  }));
+  return out.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+}
 function PTProgress({
   data,
   go
@@ -643,31 +726,48 @@ function PTProgress({
       current: m === SPL.mondayOf(now)
     };
   }) : [];
-  const sessions = [...(data.sessions || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.completedAt || '').localeCompare(String(a.completedAt || ''))).slice(0, 12);
+  const past = weeks.filter(w => !w.current).slice(0, 4),
+    pastDone = past.reduce((n, w) => n + w.done, 0),
+    pastTotal = past.reduce((n, w) => n + w.total, 0);
+  const sessions = [...(data.sessions || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.completedAt || '').localeCompare(String(a.completedAt || ''))).slice(0, 8);
   const p = data.pathway && data.pathway.status !== 'archived' ? data.pathway : null,
     BP = window.BasketPathway;
   const st = p && BP ? BP.weekStatus(p) : null;
-  const tests = p ? Object.values(p.tests || {}).reduce((n, l) => n + (l || []).length, 0) : 0;
+  const testRows = p && BP ? Object.entries(p.tests || {}).filter(([id, l]) => BP.tests[id] && (l || []).length).map(([id, l]) => ({
+    id,
+    label: BP.tests[id].label,
+    last: l[l.length - 1],
+    first: l[0],
+    n: l.length,
+    detail: BP.evaluate(id, l[l.length - 1], p).detail
+  })) : [];
   const SH = window.Shooting,
     shots = SH && data.shooting ? SH.summary(data.shooting) : '';
-  const BW = window.BodyWeight,
-    weights = (data.measurements || []).filter(m => m && m.weight !== '' && m.weight != null && Number(m.weight) > 0).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const lastW = weights[weights.length - 1];
-  const fmt = d => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short'
-  });
+  const weights = (data.measurements || []).filter(m => m && m.weight !== '' && m.weight != null && Number(m.weight) > 0).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const lastW = weights[weights.length - 1],
+    firstW = weights[0];
+  const lifts = ptLiftTrends(data),
+    feel = ptFeelTrend(data, now),
+    adapt = ptAdaptations(data);
+  const fmt = ptFmtDay,
+    num = v => String(v).replace('.', ',');
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
     onBack: () => go('profile'),
     eyebrow: "Mon suivi",
     title: "Ma progression."
-  }, "Ce que tu as fait, et o\xF9 tu en es."), /*#__PURE__*/React.createElement("div", {
+  }, "Ce que tu as fait, ce qui progresse, et ce que le coach a adapt\xE9."), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg progress-page"
   }, /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Semaines tenues"), weeks.length ? /*#__PURE__*/React.createElement("ol", {
+  }, "R\xE9gularit\xE9"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "counted"
+  })), past.length > 0 && /*#__PURE__*/React.createElement("p", {
+    className: "progress-lead"
+  }, /*#__PURE__*/React.createElement("strong", null, pastDone, "/", pastTotal), " s\xE9ances pr\xE9vues faites sur ", past.length === 1 ? 'la dernière semaine' : `les ${past.length} dernières semaines`, "."), weeks.length ? /*#__PURE__*/React.createElement("ol", {
     className: "progress-weeks"
   }, weeks.map(w => /*#__PURE__*/React.createElement("li", {
     key: w.monday,
@@ -685,40 +785,40 @@ function PTProgress({
     className: "fine"
   }, "Ton plan commence cette semaine.")), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Mes derni\xE8res s\xE9ances"), sessions.length ? /*#__PURE__*/React.createElement("ul", {
-    className: "progress-sessions"
-  }, sessions.map(s => /*#__PURE__*/React.createElement("li", {
-    key: s.id
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => go('history', s.id)
-  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, typeof ptCleanTitle === 'function' ? ptCleanTitle(s.title) : s.title), /*#__PURE__*/React.createElement("small", null, fmt(s.date), s.minutes ? ` · ${Math.round(Number(s.minutes))} min` : '', s.effort ? ` · effort ${s.effort}/10` : '')), /*#__PURE__*/React.createElement(PTIcon, {
-    name: "arrow",
-    size: 16
-  }))))) : /*#__PURE__*/React.createElement("p", {
+  }, "Mes charges"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "measured"
+  })), lifts.length ? /*#__PURE__*/React.createElement("ul", {
+    className: "progress-rows"
+  }, lifts.map(l => /*#__PURE__*/React.createElement("li", {
+    key: l.name
+  }, /*#__PURE__*/React.createElement("span", null, l.name), /*#__PURE__*/React.createElement("strong", null, num(l.first.weight), " kg \xD7 ", l.first.reps, " \u2192 ", num(l.last.weight), " kg \xD7 ", l.last.reps), /*#__PURE__*/React.createElement("small", null, l.sessions, " s\xE9ances \xB7 depuis le ", fmt(l.first.date))))) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Aucune s\xE9ance enregistr\xE9e pour l\u2019instant.")), /*#__PURE__*/React.createElement("section", {
+  }, "Note la charge de tes s\xE9ries (bouton \xAB Ajuster la s\xE9rie \xBB) : tes progr\xE8s sur les mouvements lourds appara\xEEtront ici.")), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Ma carte joueur"), /*#__PURE__*/React.createElement(PTPlayerCard, {
-    data: data,
-    go: go
-  })), /*#__PURE__*/React.createElement("section", {
-    className: "stack-sm"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "section-title"
-  }, "Mes tests"), st && /*#__PURE__*/React.createElement("p", {
+  }, "Mes tests"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "measured"
+  })), st && /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "\xC9tape ", p.step, " \xB7 ", st.sessions, "/", st.needed, " s\xE9ances pour passer \xE0 l\u2019\xE9tape suivante."), /*#__PURE__*/React.createElement("div", {
+  }, "\xC9tape ", p.step, " \xB7 ", st.sessions, "/", st.needed, " s\xE9ances pour passer \xE0 l\u2019\xE9tape suivante."), testRows.length > 0 && /*#__PURE__*/React.createElement("ul", {
+    className: "progress-rows"
+  }, testRows.map(t => /*#__PURE__*/React.createElement("li", {
+    key: t.id
+  }, /*#__PURE__*/React.createElement("span", null, t.label), /*#__PURE__*/React.createElement("strong", null, t.detail), /*#__PURE__*/React.createElement("small", null, t.n > 1 ? `${t.n} mesures · première le ${fmt(t.first.date)}` : `mesuré le ${fmt(t.last.date)}`)))), /*#__PURE__*/React.createElement("div", {
     className: "home-options"
   }, /*#__PURE__*/React.createElement("button", {
     className: "home-action",
     onClick: () => go('bilan', 'tests')
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "chart"
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mesurer ma d\xE9tente et mes tests"), /*#__PURE__*/React.createElement("small", null, tests ? `${tests} mesure${tests > 1 ? 's' : ''} enregistrée${tests > 1 ? 's' : ''}` : 'Saut, sprint, RSI : un mur, un mètre ou une vidéo.')), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mesurer ma d\xE9tente et mes tests"), /*#__PURE__*/React.createElement("small", null, testRows.length ? 'Refaire une mesure, dans les mêmes conditions.' : 'Saut, sprint, RSI : un mur, un mètre ou une vidéo.')), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
   })), p && /*#__PURE__*/React.createElement("button", {
@@ -731,11 +831,13 @@ function PTProgress({
     size: 18
   })))), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Tir et poids"), /*#__PURE__*/React.createElement("div", {
-    className: "home-options"
-  }, /*#__PURE__*/React.createElement("button", {
+  }, "Mon tir"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "measured"
+  })), /*#__PURE__*/React.createElement("button", {
     className: "home-action",
     onClick: () => go('shooting')
   }, /*#__PURE__*/React.createElement(PTIcon, {
@@ -743,14 +845,90 @@ function PTProgress({
   }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mon tir"), /*#__PURE__*/React.createElement("small", null, shots || 'Aucune séance de tir comptée pour l’instant.')), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  })), BW && /*#__PURE__*/React.createElement("button", {
+  }))), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Mon ressenti"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "noted"
+  })), feel.rows.length ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+    className: "progress-lead"
+  }, "Effort moyen : ", /*#__PURE__*/React.createElement("strong", null, num(feel.avgLast), "/10"), " sur tes ", Math.min(4, feel.rows.length), " derni\xE8res s\xE9ances", feel.avgBefore != null ? ` (avant : ${num(feel.avgBefore)}/10)` : '', "."), /*#__PURE__*/React.createElement("ol", {
+    className: "progress-effort",
+    "aria-label": "Effort ressenti, s\xE9ance par s\xE9ance"
+  }, feel.rows.map(s => /*#__PURE__*/React.createElement("li", {
+    key: s.id,
+    title: `${fmt(s.date)} · effort ${s.effort}/10`
+  }, /*#__PURE__*/React.createElement("i", {
+    style: {
+      height: `${Math.max(8, Number(s.effort) * 10)}%`
+    }
+  }), /*#__PURE__*/React.createElement("small", null, Number(s.date.slice(8))))))) : /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Note ton effort \xE0 la fin de chaque s\xE9ance : la tendance appara\xEEtra ici."), feel.forms.length > 0 && /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Bilans \xAB quelque chose ne va pas \xBB : ", feel.forms.length, " ces 8 derni\xE8res semaines (forme moyenne ", num(Math.round(feel.forms.reduce((n, x) => n + Number(x.checkin.form), 0) / feel.forms.length * 10) / 10), "/5)."), (feel.pains.length > 0 || feel.worse.length > 0) && /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Douleur not\xE9e apr\xE8s ", feel.pains.length, " s\xE9ance", feel.pains.length > 1 ? 's' : '', feel.worse.length ? ` · lendemain « pire » ${feel.worse.length} fois` : '', ". Si une douleur revient souvent, parles-en \xE0 un professionnel de sant\xE9.")), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Ce que le coach a adapt\xE9")), adapt.length ? /*#__PURE__*/React.createElement("ul", {
+    className: "progress-rows is-adapt"
+  }, adapt.map((a, i) => /*#__PURE__*/React.createElement("li", {
+    key: i
+  }, /*#__PURE__*/React.createElement("span", null, fmt(a.date), " \xB7 ", a.what), /*#__PURE__*/React.createElement("small", null, a.why)))) : /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Rien pour l\u2019instant : tes s\xE9ances ont \xE9t\xE9 faites comme pr\xE9vu.")), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Mes derni\xE8res s\xE9ances")), sessions.length ? /*#__PURE__*/React.createElement("ul", {
+    className: "progress-sessions"
+  }, sessions.map(s => /*#__PURE__*/React.createElement("li", {
+    key: s.id
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => go('history', s.id)
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, typeof ptCleanTitle === 'function' ? ptCleanTitle(s.title) : s.title), /*#__PURE__*/React.createElement("small", null, fmt(s.date), s.minutes ? ` · ${Math.round(Number(s.minutes))} min` : '', s.effort ? ` · effort ${s.effort}/10` : '', s.partial ? ' · interrompue' : '', s.dayAdjust ? ' · allégée' : '')), /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 16
+  }))))) : /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Aucune s\xE9ance enregistr\xE9e pour l\u2019instant.")), /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Ma carte joueur"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "estimated"
+  })), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Niveaux tir\xE9s de tes tests (mesur\xE9s) et de tes r\xE9ponses au questionnaire (ton avis) : une estimation, pas une note."), /*#__PURE__*/React.createElement(PTPlayerCard, {
+    data: data,
+    go: go
+  })), window.BodyWeight && /*#__PURE__*/React.createElement("section", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "progress-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "section-title"
+  }, "Mon poids"), /*#__PURE__*/React.createElement(PTSource, {
+    kind: "measured"
+  })), /*#__PURE__*/React.createElement("button", {
     className: "home-action",
     onClick: () => go('weight')
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "body"
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mon poids"), /*#__PURE__*/React.createElement("small", null, lastW ? `${String(lastW.weight).replace('.', ',')} kg le ${fmt(lastW.date)}` : 'Aucune pesée pour l’instant.')), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Mon poids"), /*#__PURE__*/React.createElement("small", null, lastW ? `${num(lastW.weight)} kg le ${fmt(lastW.date)}${firstW && firstW !== lastW ? ` · première pesée : ${num(firstW.weight)} kg le ${fmt(firstW.date)}` : ''}.` : 'Aucune pesée pour l’instant. Le lundi matin, à jeun, pour comparer.')), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  }))))));
+  })))));
 }
 if (typeof window !== 'undefined') window.PTProgress = PTProgress;
