@@ -463,3 +463,19 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne** : attendre son « push ».
+
+## 2026-12-21 — Lot 52 « Accueil = tableau de bord du jour » (v109)
+
+**Fait**
+- Ordre de l'accueil : la séance du jour, le bouton, une phrase « pourquoi » personnalisée, puis la semaine compacte (avant : la semaine d'abord).
+- Semaine compacte : les jours de club portent « club » (ou « match ») ; l'échauffement avant le club n'ajoute plus de point.
+- « Pourquoi ? » : la raison du jour, puis « Pris en compte » (jours de club et ressenti d'hier, étape, douleurs, forme demandée avant la séance).
+- « Un imprévu aujourd'hui ? » devient « Fatigué, douleur ou imprévu ? » (le coach adapte : récup, version courte, soin, report).
+- Bilan de la semaine passée : « x séances sur 4 » + « Rien à rattraper » / « Les séances manquées ne se rattrapent pas ».
+- Dimanche (ou semaine finie) : la prochaine séance annoncée est celle de la semaine suivante (avant : « Plus rien de prévu »), avec une phrase sur le repos.
+- Carte « Reprendre la séance » : titre sans doublon (« Force jambes & rebond »).
+- Imprévu « version courte » ou « sans matériel » : garde l'allègement du club.
+- Tests : `tests/accueil-coach.spec.cjs` (4), profil de test partagé `tests/fixtures/yunus.cjs` ; `equilibre.spec.cjs` suit le nouveau libellé. Suite complète : 271 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.

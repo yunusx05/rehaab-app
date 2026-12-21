@@ -72,10 +72,11 @@ function PTSportToday({data,update,go,notify}){
       return <button className={`constraint-strip${gene?' is-quiet':''}`} onClick={()=>go('symptoms')}><PTIcon name="pain" size={gene?16:18}/><span>{ctx.active.blocked?'Fais le point avant de démarrer':gene?'Gêne légère · '+symptoms.map(s=>PT.regions[s.region]).join(' · '):symptoms.map(s=>PT.regions[s.region]).join(' · ')+' : séance adaptée'}</span><PTIcon name="arrow" size={16}/></button>;})()}
     {typeof PTDoneToday==='function'&&<PTDoneToday data={data} go={go}/>}
     <section className="week-hub sport-reveal" aria-label="Ma semaine et la séance du jour">
-      {typeof PTWeekStrip==='function'&&<PTWeekStrip data={data} go={go}/>}{typeof PTThemesOff==='function'&&<PTThemesOff data={data} go={go}/>}
-      {data.draft&&<button className="resume-workout" onClick={()=>go(data.draft.status==='active'?'session':'preview')}><PTThumbnail exercise={data.draft.exercises[0]}/><span><small>{data.draft.status==='active'?'Reprendre la séance':'Ta séance est prête'}</small><strong>{data.draft.title}</strong><span className="mini-progress"><i style={{transform:`scaleX(${total?done/total:0})`}}/></span></span><span className="round-play"><PTIcon name="play" size={20}/></span></button>}
+      {data.draft&&<button className="resume-workout" onClick={()=>go(data.draft.status==='active'?'session':'preview')}><PTThumbnail exercise={data.draft.exercises[0]}/><span><small>{data.draft.status==='active'?'Reprendre la séance':'Ta séance est prête'}</small><strong>{typeof ptCleanTitle==='function'?ptCleanTitle(data.draft.title):data.draft.title}</strong><span className="mini-progress"><i style={{transform:`scaleX(${total?done/total:0})`}}/></span></span><span className="round-play"><PTIcon name="play" size={20}/></span></button>}
       {data.draft&&typeof PTDraftCancel==='function'&&<PTDraftCancel update={update} notify={notify} compact/>}
       {!data.draft&&typeof PTTodayPlan==='function'&&<PTTodayPlan data={data} update={update} go={go} notify={notify}/>}
+      {/* Lot 52 : la séance du jour d'abord, la semaine compacte ensuite (jours de club marqués). */}
+      {typeof PTWeekStrip==='function'&&<PTWeekStrip data={data} go={go}/>}{typeof PTThemesOff==='function'&&<PTThemesOff data={data} go={go}/>}
     </section>
     {/* Lot 47 : la progression en une ligne (le radar part dans « Ma progression ») ; le bilan de la semaine, court, sous la séance ;
        les raccourcis récup et soins sont dans Extra. */}

@@ -272,8 +272,11 @@ function PTTodayPlan({
   const weekNow = SPL && dayObj ? SPL.weekSchedule(data, now, now) : null;
   if (weekNow && !calPrimary && !dayItems.some(x => x.status === 'planned') && !['symptoms', 'rehab'].includes(plan.action)) {
     const doneToday = dayItems.some(x => x.status === 'done');
-    const next = weekNow.days.find(d => d.date > now && d.items.some(x => x.status === 'planned' && x.type !== 'care' && x.type !== 'warmup'));
-    const nextItem = next && next.items.find(x => x.status === 'planned' && x.type !== 'care' && x.type !== 'warmup');
+    const real = x => x.status === 'planned' && x.type !== 'care' && x.type !== 'warmup';
+    // Lot 52 : le dimanche (ou après la dernière séance de la semaine), la prochaine séance est celle de la semaine suivante.
+    const next = weekNow.days.find(d => d.date > now && d.items.some(real)) || SPL.weekSchedule(data, SPL.at(SPL.mondayOf(now), 7), now).days.find(d => d.items.some(real));
+    const nextItem = next && next.items.find(real);
+    const restWhy = (TLx && TLx.explain ? TLx.explain(data, now, null) : '') || (doneToday ? '' : 'Jour de repos : c’est pendant la récupération que le corps progresse.');
     return /*#__PURE__*/React.createElement("section", {
       className: "today-plan kind-rest",
       "aria-labelledby": "today-plan-title"
@@ -285,7 +288,9 @@ function PTTodayPlan({
       className: "today-plan-tag"
     }, doneToday ? 'Fait' : 'Repos'), /*#__PURE__*/React.createElement("h2", {
       id: "today-plan-title"
-    }, doneToday ? 'Séance du jour faite.' : dayObj.club.match ? 'Jour de match.' : dayObj.club.practice ? 'Club ce soir.' : 'Repos aujourd’hui.'), /*#__PURE__*/React.createElement("p", {
+    }, doneToday ? 'Séance du jour faite.' : dayObj.club.match ? 'Jour de match.' : dayObj.club.practice ? 'Club ce soir.' : 'Repos aujourd’hui.'), restWhy && /*#__PURE__*/React.createElement("p", {
+      className: "today-plan-why"
+    }, restWhy), /*#__PURE__*/React.createElement("p", {
       className: "fine"
     }, nextItem ? `Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.` : 'Plus rien de prévu cette semaine.', " Envie de bouger quand m\xEAme ? Une s\xE9ance courte dans Extra."), /*#__PURE__*/React.createElement("button", {
       className: "text-button",
@@ -332,7 +337,14 @@ function PTTodayPlan({
   const whyLine = TLx && TLx.explain && plan.kind !== 'blocked' ? TLx.explain(data, now, calPrimary || (showPathway ? {
     type: 'pathway'
   } : null)) : '';
-  const whyAll = [...new Set([...(rec ? rec.reasons : []), ...plan.why])];
+  const whyAll = [...new Set([whyLine, ...(rec ? rec.reasons : []), ...plan.why.filter(w => !/^Pas de douleur, pas de match proche/.test(w))].filter(Boolean))];
+  // Lot 52 : ce que le coach a pris en compte pour décider, en clair (club, étape, douleurs, forme du jour).
+  const BPx = window.BasketPathway,
+    DAYS_FR = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'],
+    clubDays = (data.basketProfile?.practiceDays || []).slice().sort((a, b) => a - b).map(i => DAYS_FR[i]);
+  const feelY = rec && rec.feel && TLx.FEEL_LABEL ? TLx.FEEL_LABEL[rec.feel] : '';
+  const painsNow = PT.activeSymptoms(data);
+  const inputs = [clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   return /*#__PURE__*/React.createElement("section", {
     className: `today-plan kind-${plan.kind}`,
     "aria-labelledby": "today-plan-title"
@@ -344,17 +356,21 @@ function PTTodayPlan({
     className: "today-plan-line"
   }, /*#__PURE__*/React.createElement("span", {
     className: "today-plan-tag"
-  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' || lighter ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary ? ` · ${calPrimary.minutes} min` : ''), whyAll.length > 0 && /*#__PURE__*/React.createElement("details", {
+  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' || lighter ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary ? ` · ${calPrimary.minutes} min` : ''), /*#__PURE__*/React.createElement("details", {
     className: "today-plan-more"
   }, /*#__PURE__*/React.createElement("summary", null, "Pourquoi ?"), /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
   }, whyAll.map(w => /*#__PURE__*/React.createElement("li", {
     key: w
+  }, w))), /*#__PURE__*/React.createElement("p", {
+    className: "today-plan-inputs-title"
+  }, "Pris en compte"), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list today-plan-inputs"
+  }, inputs.map(w => /*#__PURE__*/React.createElement("li", {
+    key: w
   }, w))))), /*#__PURE__*/React.createElement("h2", {
     id: "today-plan-title"
-  }, calPrimary ? calPrimary.label : showPathway ? next.day.name : plan.title), whyLine && /*#__PURE__*/React.createElement("p", {
-    className: "today-plan-why"
-  }, whyLine), !calPrimary && plan.action === 'program' && muscu && /*#__PURE__*/React.createElement("p", {
+  }, calPrimary ? calPrimary.label : showPathway ? next.day.name : plan.title), !calPrimary && plan.action === 'program' && muscu && /*#__PURE__*/React.createElement("p", {
     className: "fine"
   }, muscu.family?.short, " \xB7 semaine ", muscu.progress.currentWeek, "/", prog.weeks, " \xB7 ", muscu.family?.days.find(d => d.key === muscu.progress.nextDay)?.name), !calPrimary && showPathway && /*#__PURE__*/React.createElement("p", {
     className: "fine"
@@ -364,7 +380,9 @@ function PTTodayPlan({
   }, calPrimary ? calAction[0] : label, /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  })), dayItems.filter(x => x !== calPrimary).length > 0 && /*#__PURE__*/React.createElement("ul", {
+  })), whyLine && /*#__PURE__*/React.createElement("p", {
+    className: "today-plan-why"
+  }, whyLine), dayItems.filter(x => x !== calPrimary).length > 0 && /*#__PURE__*/React.createElement("ul", {
     className: "today-program",
     "aria-label": "Programme du jour"
   }, dayItems.filter(x => x !== calPrimary).map(x => /*#__PURE__*/React.createElement("li", {
@@ -388,7 +406,7 @@ function PTTodayPlan({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "today",
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Un impr\xE9vu aujourd\u2019hui ?"), /*#__PURE__*/React.createElement("small", null, "Pluie, fatigue, peu de temps, douleur\u2026")), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Fatigu\xE9, douleur ou impr\xE9vu ?"), /*#__PURE__*/React.createElement("small", null, "Le coach adapte ta journ\xE9e : r\xE9cup, version courte, soin, report.")), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 16
   })) : plannedToday.length > 0 && !mishap && /*#__PURE__*/React.createElement("button", {

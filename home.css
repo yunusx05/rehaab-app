@@ -168,3 +168,16 @@
 .today-plan-line .today-plan-more summary{min-height:32px;display:inline-flex;align-items:center;font-size:.8rem;text-decoration:underline;text-underline-offset:3px}
 .day-adjust{display:grid;gap:.2rem}
 .day-adjust .fine{margin:0}
+
+/* Lot 52 : accueil = tableau de bord du jour. Séance et bouton en haut de la carte, la semaine compacte dessous. */
+.week-hub .today-plan{border-top:0}
+.week-hub .today-plan+.week-strip,.week-hub .resume-workout~.week-strip,.week-hub .draft-cancel-link+.week-strip{border-top:1px solid var(--line)}
+.week-hub .resume-workout{border-top:0}
+.week-strip-day{position:relative}
+.week-strip-club{font-size:.58rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);line-height:1}
+.week-strip-day.is-today .week-strip-club{color:#17200d;opacity:.8}
+.week-strip-day.is-club i:empty{display:none}
+.today-plan-inputs-title{margin:.55rem 0 0;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.today-plan-inputs{margin-top:.2rem}
+.home-fit .week-review>.btn{min-height:42px}
+.home-fit .week-review h2{font-size:1.15rem}

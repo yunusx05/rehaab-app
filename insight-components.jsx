@@ -104,12 +104,16 @@ function PTTodayPlan({data,update,go,notify}) {
   const weekNow=SPL&&dayObj?SPL.weekSchedule(data,now,now):null;
   if(weekNow&&!calPrimary&&!dayItems.some(x=>x.status==='planned')&&!['symptoms','rehab'].includes(plan.action)){
     const doneToday=dayItems.some(x=>x.status==='done');
-    const next=weekNow.days.find(d=>d.date>now&&d.items.some(x=>x.status==='planned'&&x.type!=='care'&&x.type!=='warmup'));
-    const nextItem=next&&next.items.find(x=>x.status==='planned'&&x.type!=='care'&&x.type!=='warmup');
+    const real=x=>x.status==='planned'&&x.type!=='care'&&x.type!=='warmup';
+    // Lot 52 : le dimanche (ou après la dernière séance de la semaine), la prochaine séance est celle de la semaine suivante.
+    const next=weekNow.days.find(d=>d.date>now&&d.items.some(real))||SPL.weekSchedule(data,SPL.at(SPL.mondayOf(now),7),now).days.find(d=>d.items.some(real));
+    const nextItem=next&&next.items.find(real);
+    const restWhy=(TLx&&TLx.explain?TLx.explain(data,now,null):'')||(doneToday?'':'Jour de repos : c’est pendant la récupération que le corps progresse.');
     return <section className="today-plan kind-rest" aria-labelledby="today-plan-title">
       <PTClubFeel data={data} update={update} notify={notify}/>
       <span className="today-plan-tag">{doneToday?'Fait':'Repos'}</span>
       <h2 id="today-plan-title">{doneToday?'Séance du jour faite.':dayObj.club.match?'Jour de match.':dayObj.club.practice?'Club ce soir.':'Repos aujourd’hui.'}</h2>
+      {restWhy&&<p className="today-plan-why">{restWhy}</p>}
       <p className="fine">{nextItem?`Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.`:'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
       <button className="text-button" onClick={()=>go('extra')}>Ouvrir Extra →</button>
     </section>;
@@ -124,21 +128,29 @@ function PTTodayPlan({data,update,go,notify}) {
   // Lot 51 : une phrase « pourquoi » toujours visible (club, récupération, jambes) ; le détail reste à un appui.
   const lighter=rec&&rec.level==='reduced'&&!['blocked','rest','match'].includes(plan.kind);
   const whyLine=TLx&&TLx.explain&&plan.kind!=='blocked'?TLx.explain(data,now,calPrimary||(showPathway?{type:'pathway'}:null)):'';
-  const whyAll=[...new Set([...(rec?rec.reasons:[]),...plan.why])];
+  const whyAll=[...new Set([whyLine,...(rec?rec.reasons:[]),...plan.why.filter(w=>!/^Pas de douleur, pas de match proche/.test(w))].filter(Boolean))];
+  // Lot 52 : ce que le coach a pris en compte pour décider, en clair (club, étape, douleurs, forme du jour).
+  const BPx=window.BasketPathway,DAYS_FR=['lun','mar','mer','jeu','ven','sam','dim'],clubDays=(data.basketProfile?.practiceDays||[]).slice().sort((a,b)=>a-b).map(i=>DAYS_FR[i]);
+  const feelY=rec&&rec.feel&&TLx.FEEL_LABEL?TLx.FEEL_LABEL[rec.feel]:'';
+  const painsNow=PT.activeSymptoms(data);
+  const inputs=[clubDays.length?`Club : ${clubDays.join(', ')}${feelY?` · hier : ${feelY}`:''}.`:'Pas de club déclaré.',
+    p&&BPx?`Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.`:null,
+    painsNow.length?`Douleurs : ${painsNow.map(x=>`${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.`:'Douleurs : aucune signalée.',
+    'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   return <section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
     {rainNote}{swapNote}
     <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary?` · ${calPrimary.minutes} min`:''}</span>
-      {whyAll.length>0&&<details className="today-plan-more"><summary>Pourquoi ?</summary><ul className="reason-list">{whyAll.map(w=><li key={w}>{w}</li>)}</ul></details>}</div>
+      <details className="today-plan-more"><summary>Pourquoi ?</summary><ul className="reason-list">{whyAll.map(w=><li key={w}>{w}</li>)}</ul><p className="today-plan-inputs-title">Pris en compte</p><ul className="reason-list today-plan-inputs">{inputs.map(w=><li key={w}>{w}</li>)}</ul></details></div>
     <h2 id="today-plan-title">{calPrimary?calPrimary.label:showPathway?next.day.name:plan.title}</h2>
-    {whyLine&&<p className="today-plan-why">{whyLine}</p>}
     {!calPrimary&&plan.action==='program'&&muscu&&<p className="fine">{muscu.family?.short} · semaine {muscu.progress.currentWeek}/{prog.weeks} · {muscu.family?.days.find(d=>d.key===muscu.progress.nextDay)?.name}</p>}
     {!calPrimary&&showPathway&&<p className="fine">Étape {next.step.id} · {next.step.name} · semaine {next.status.week}{ready?` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices`:''}</p>}
     <PTButton primary onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>
+    {whyLine&&<p className="today-plan-why">{whyLine}</p>}
     {dayItems.filter(x=>x!==calPrimary).length>0&&<ul className="today-program" aria-label="Programme du jour">{dayItems.filter(x=>x!==calPrimary).map(x=><li key={x.key} className={x.status==='done'?'is-done':''}><span className="today-program-label">{x.status==='done'&&<PTIcon name="check" size={13}/>}{x.label}{x.type==='vivacite'&&x.status!=='done'&&calPrimary?.type==='pathway'&&!(window.BasketPathway?.courtAway?.(data))?' · incluse dans ta séance':''}</span><span className="today-program-min">{x.minutes} min</span></li>)}</ul>}
     <div className="today-plan-links">
       {cardioToday&&calPrimary?.type!=='cardio'&&<button className="text-button" onClick={launchCardio}>{cardioToday.kind==='wod'?'Lancer le circuit training →':'Lancer le cardio →'}</button>}
-      {plannedToday.length>0&&typeof PTMishap==='function'?<button className="today-mishap-btn" onClick={()=>go('mishap')}><PTIcon name="today" size={18}/><span><strong>Un imprévu aujourd’hui ?</strong><small>Pluie, fatigue, peu de temps, douleur…</small></span><PTIcon name="arrow" size={16}/></button>
+      {plannedToday.length>0&&typeof PTMishap==='function'?<button className="today-mishap-btn" onClick={()=>go('mishap')}><PTIcon name="today" size={18}/><span><strong>Fatigué, douleur ou imprévu ?</strong><small>Le coach adapte ta journée : récup, version courte, soin, report.</small></span><PTIcon name="arrow" size={16}/></button>
       :plannedToday.length>0&&!mishap&&<button className="text-button today-mishap" aria-expanded="false" onClick={()=>setMishap(true)}>Un imprévu aujourd’hui ?</button>}
     </div>
     {plannedToday.length>0&&typeof PTMishap!=='function'&&mishap&&<div className="today-mishap-panel stack-sm" role="group" aria-label="Imprévu aujourd’hui"><p className="fine">{plannedToday.map(x=>x.label).join(' · ')}</p>
