@@ -518,6 +518,7 @@ function PTMishap(props) {
       notify(plan?.error || 'Séance indisponible aujourd’hui.');
       return;
     }
+    if (typeof ptDayAdjust === 'function') plan = ptDayAdjust(data, plan);
     update(s => ({
       ...s,
       draft: {

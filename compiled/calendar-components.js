@@ -1096,7 +1096,9 @@ function PTWeekReview({
     className: "card stack-sm week-review"
   }, /*#__PURE__*/React.createElement("span", {
     className: "eyebrow"
-  }, "Semaine derni\xE8re"), /*#__PURE__*/React.createElement("h2", null, r.done, " s\xE9ance", r.done > 1 ? 's' : '', " faite", r.done > 1 ? 's' : '', " sur ", r.planned, "."), /*#__PURE__*/React.createElement("details", {
+  }, "Semaine derni\xE8re"), /*#__PURE__*/React.createElement("h2", null, r.done, " s\xE9ance", r.done > 1 ? 's' : '', " sur ", r.planned, "."), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, r.done >= r.planned ? 'Semaine tenue. On garde le même rythme.' : r.done === 0 ? 'Rien à rattraper : on repart sur ta semaine normale.' : 'Les séances manquées ne se rattrapent pas : ta semaine reste la même.'), /*#__PURE__*/React.createElement("details", {
     className: "disclosure week-review-more"
   }, /*#__PURE__*/React.createElement("summary", null, "Voir le bilan"), /*#__PURE__*/React.createElement("div", {
     className: "stack-sm"
@@ -1171,11 +1173,13 @@ function PTWeekStrip({
     className: "week-strip-days"
   }, week.days.map(d => /*#__PURE__*/React.createElement("span", {
     key: d.date,
-    className: `week-strip-day${d.date === now ? ' is-today' : ''}${d.club.match ? ' is-match' : ''}`
-  }, /*#__PURE__*/React.createElement("small", null, d.label.slice(0, 1)), /*#__PURE__*/React.createElement("em", null, Number(d.date.slice(8))), /*#__PURE__*/React.createElement("i", null, d.items.filter(x => x.type !== 'care').map(x => /*#__PURE__*/React.createElement("b", {
+    className: `week-strip-day${d.date === now ? ' is-today' : ''}${d.club.match ? ' is-match' : ''}${d.club.practice ? ' is-club' : ''}`
+  }, /*#__PURE__*/React.createElement("small", null, d.label.slice(0, 1)), /*#__PURE__*/React.createElement("em", null, Number(d.date.slice(8))), /*#__PURE__*/React.createElement("i", null, d.items.filter(x => x.type !== 'care' && x.type !== 'warmup').map(x => /*#__PURE__*/React.createElement("b", {
     key: x.key,
     className: `dot is-${x.status} type-${x.type}`
   })), d.club.match && /*#__PURE__*/React.createElement("b", {
     className: "dot is-match"
-  }))))));
+  })), (d.club.practice || d.club.match) && /*#__PURE__*/React.createElement("span", {
+    className: "week-strip-club"
+  }, d.club.match ? 'match' : 'club')))));
 }

@@ -241,18 +241,12 @@ function PTSportToday({
   }), /*#__PURE__*/React.createElement("section", {
     className: "week-hub sport-reveal",
     "aria-label": "Ma semaine et la s\xE9ance du jour"
-  }, typeof PTWeekStrip === 'function' && /*#__PURE__*/React.createElement(PTWeekStrip, {
-    data: data,
-    go: go
-  }), typeof PTThemesOff === 'function' && /*#__PURE__*/React.createElement(PTThemesOff, {
-    data: data,
-    go: go
-  }), data.draft && /*#__PURE__*/React.createElement("button", {
+  }, data.draft && /*#__PURE__*/React.createElement("button", {
     className: "resume-workout",
     onClick: () => go(data.draft.status === 'active' ? 'session' : 'preview')
   }, /*#__PURE__*/React.createElement(PTThumbnail, {
     exercise: data.draft.exercises[0]
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, data.draft.status === 'active' ? 'Reprendre la séance' : 'Ta séance est prête'), /*#__PURE__*/React.createElement("strong", null, data.draft.title), /*#__PURE__*/React.createElement("span", {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, data.draft.status === 'active' ? 'Reprendre la séance' : 'Ta séance est prête'), /*#__PURE__*/React.createElement("strong", null, typeof ptCleanTitle === 'function' ? ptCleanTitle(data.draft.title) : data.draft.title), /*#__PURE__*/React.createElement("span", {
     className: "mini-progress"
   }, /*#__PURE__*/React.createElement("i", {
     style: {
@@ -272,6 +266,12 @@ function PTSportToday({
     update: update,
     go: go,
     notify: notify
+  }), typeof PTWeekStrip === 'function' && /*#__PURE__*/React.createElement(PTWeekStrip, {
+    data: data,
+    go: go
+  }), typeof PTThemesOff === 'function' && /*#__PURE__*/React.createElement(PTThemesOff, {
+    data: data,
+    go: go
   })), typeof PTProgressLine === 'function' && /*#__PURE__*/React.createElement(PTProgressLine, {
     data: data,
     go: go

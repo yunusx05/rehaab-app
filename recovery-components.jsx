@@ -163,6 +163,7 @@ function PTMishap(props){
   const launchPlan=(plan,note)=>{
     if(data.draft?.status==='active'){go('session');notify('Ta séance en cours est conservée.');return;}
     if(!plan||plan.error){notify(plan?.error||'Séance indisponible aujourd’hui.');return;}
+    if(typeof ptDayAdjust==='function')plan=ptDayAdjust(data,plan);
     update(s=>({...s,draft:{...plan,reasons:[note,...(plan.reasons||[])]}}));go('preview');
   };
   const pick=v=>{setReason(v);setFeel(v==='sore'||v==='heavy'||v==='tired'?v:null);setZones(v==='heavy'?['quads','hamstrings','calves']:[]);ptScrollTo(0,0);};
