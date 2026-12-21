@@ -491,3 +491,18 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
+
+## 2026-12-21 — Lot 54 « Ma progression utile » (v111)
+
+**Fait**
+- Chaque bloc dit d'où vient le chiffre : « Mesuré » (charges, tests, tir, poids), « Noté par toi » (ressenti), « Compté par l'app » (régularité), « Estimation » (carte joueur, avec une phrase qui l'explique).
+- Régularité : « x/y séances prévues faites sur les 4 dernières semaines » + les barres par semaine.
+- Mes charges : premier → dernier passage des mouvements lourds suivis (séries validées sans douleur), ex. « 40 kg × 8 → 50 kg × 8 ».
+- Mes tests : dernière mesure de chaque test d'étape, avec le nombre de mesures et la date de la première.
+- Mon ressenti : effort moyen des 4 dernières séances (et des 4 d'avant), barres d'effort séance par séance, bilans « quelque chose ne va pas », douleurs après séance (avec le conseil de consulter si ça revient).
+- Ce que le coach a adapté : séances allégées (club intense), décisions du bilan avant séance, club intense noté, semaines allégées acceptées.
+- Dernières séances : « interrompue » et « allégée » affichés.
+- Tests : `tests/progression-coach.spec.cjs` (2). Suite complète : 278 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.

@@ -673,3 +673,20 @@
 .extra-gear summary{font-size:.84rem}
 .extra-gear .chips{margin-top:.5rem}
 @media(prefers-reduced-motion:reduce){.extra-group{transition:none}.extra-group:active{transform:none}}
+
+/* Lot 54 · Ma progression : d'où vient chaque chiffre, tendances simples, adaptations du coach. */
+.progress-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.data-source{flex-shrink:0;padding:.18rem .5rem;border-radius:20px;font-size:.66rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border:1px solid var(--line);color:var(--sub)}
+.data-source.is-measured{color:var(--accent);border-color:#c3e65a59}
+.data-source.is-estimated{color:#f2c36b;border-color:#f2c36b59}
+.progress-lead{margin:0;font-size:.92rem;line-height:1.4;color:var(--text)}
+.progress-rows{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.progress-rows li{display:grid;gap:.15rem;padding:.65rem .8rem;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.progress-rows li span{font-size:.84rem;color:var(--sub)}
+.progress-rows li strong{font-size:.98rem;font-variant-numeric:tabular-nums}
+.progress-rows li small{font-size:.74rem;color:var(--sub)}
+.progress-rows.is-adapt li span{color:var(--text);font-weight:600}
+.progress-effort{list-style:none;margin:0;padding:.6rem .7rem .4rem;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.4rem;align-items:end;height:110px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.progress-effort li{display:grid;grid-template-rows:1fr auto;justify-items:center;height:100%;gap:.2rem}
+.progress-effort i{align-self:end;width:100%;max-width:22px;border-radius:6px 6px 2px 2px;background:var(--accent);opacity:.85}
+.progress-effort small{font-size:.66rem;color:var(--sub);font-variant-numeric:tabular-nums}

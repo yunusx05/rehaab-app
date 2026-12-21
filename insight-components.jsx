@@ -204,49 +204,97 @@ function PTVideoMeasure({mode,onResult}) {
   </div>;
 }
 
-// Lot 48 : « Ma progression ». Tout le suivi au même endroit : semaines tenues, séances passées, carte joueur, tests, tir, poids.
-// Rien de nouveau n'est calculé : chaque bloc réutilise le planning, l'historique et les écrans existants.
+// Lot 48 : « Ma progression ». Lot 54 : chaque bloc dit d'où vient le chiffre (mesuré, noté par toi, estimé), et le coach
+// montre ce qu'il a changé et pourquoi. Aucun score inventé : seulement ce qui a été mesuré, compté ou noté.
+const ptFmtDay=d=>new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+function PTSource({kind}){const l={measured:'Mesuré',noted:'Noté par toi',estimated:'Estimation',counted:'Compté par l’app'}[kind];return <span className={`data-source is-${kind}`}>{l}</span>;}
+// Charges : premier et dernier passage des mouvements suivis (séries réellement validées, sans douleur).
+function ptLiftTrends(data){
+  if(!PT.trackedLifts)return [];
+  return PT.trackedLifts(data).slice(0,4).map(l=>{const h=PT.liftHistory(data,l.id);const a=h[0],b=h[h.length-1];return a&&b?{name:l.name,first:a,last:b,sessions:h.length}:null;}).filter(Boolean);
+}
+// Ressenti : effort noté en fin de séance, forme du bilan avant séance, douleur après. Moyennes simples, jamais de note composée.
+function ptFeelTrend(data,now){
+  const recent=[...(data.sessions||[])].filter(s=>s.source!=='external'&&PT.dayDiff(now,s.date)>=0&&PT.dayDiff(now,s.date)<=56).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const efforts=recent.filter(s=>Number(s.effort)>0);
+  const avg=list=>list.length?Math.round(list.reduce((n,s)=>n+Number(s.effort),0)/list.length*10)/10:null;
+  const last=efforts.slice(-4),before=efforts.slice(-8,-4);
+  const forms=(data.coachLog||[]).filter(x=>x.checkin&&!x.quick&&Number(x.checkin.form)>0&&PT.dayDiff(now,x.date)>=0&&PT.dayDiff(now,x.date)<=56);
+  const pains=recent.filter(s=>s.painAfter!=null&&Number(s.painAfter)>0);
+  return {rows:efforts.slice(-8),avgLast:avg(last),avgBefore:avg(before),forms,pains,worse:recent.filter(s=>s.nextDay==='worse')};
+}
+// Ce que le coach a changé : séances allégées (club), bilans avant séance, semaines allégées acceptées, club intense noté.
+function ptAdaptations(data){
+  const out=[];
+  (data.sessions||[]).forEach(s=>{if(s.dayAdjust)out.push({date:s.date,what:'Séance allégée',why:s.dayAdjust.why});});
+  (data.coachLog||[]).forEach(x=>{const d=x.plan&&x.plan.decision;if(d&&d!=='normal'&&x.applied!==false)out.push({date:x.date,what:(typeof COACH_DECISIONS!=='undefined'&&COACH_DECISIONS[d])||d,why:x.plan.why||''});});
+  (data.weeklyReviews||[]).forEach(r=>{if((r.accepted||[]).includes('lighter'))out.push({date:r.date,what:'Semaine suivante allégée',why:'Une séance de moins, acceptée au bilan de la semaine.'});});
+  const TL=window.TrainingLoad;
+  (TL&&TL.clubLog?TL.clubLog(data):[]).filter(x=>x.feel==='hard').forEach(x=>out.push({date:x.date,what:'Club intense noté',why:'Le lendemain : séance allégée, sans sauts.'}));
+  return out.sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,10);
+}
 function PTProgress({data,go}){
   const SPL=window.SeasonPlan,now=PT.dateKey();
   const counted=x=>x.type!=='care'&&x.type!=='warmup';
   const start=SPL?SPL.build(data,now).start:now;
   const weeks=SPL?Array.from({length:8},(_,i)=>SPL.at(SPL.mondayOf(now),-7*i)).filter(m=>PT.dayDiff(SPL.at(m,6),start)>=0).map(m=>{const items=SPL.weekSchedule(data,m,now).days.flatMap(d=>d.items).filter(counted);return {monday:m,done:items.filter(x=>x.status==='done').length,total:items.length,current:m===SPL.mondayOf(now)};}):[];
-  const sessions=[...(data.sessions||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.completedAt||'').localeCompare(String(a.completedAt||''))).slice(0,12);
+  const past=weeks.filter(w=>!w.current).slice(0,4),pastDone=past.reduce((n,w)=>n+w.done,0),pastTotal=past.reduce((n,w)=>n+w.total,0);
+  const sessions=[...(data.sessions||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.completedAt||'').localeCompare(String(a.completedAt||''))).slice(0,8);
   const p=data.pathway&&data.pathway.status!=='archived'?data.pathway:null,BP=window.BasketPathway;
   const st=p&&BP?BP.weekStatus(p):null;
-  const tests=p?Object.values(p.tests||{}).reduce((n,l)=>n+(l||[]).length,0):0;
+  const testRows=p&&BP?Object.entries(p.tests||{}).filter(([id,l])=>BP.tests[id]&&(l||[]).length).map(([id,l])=>({id,label:BP.tests[id].label,last:l[l.length-1],first:l[0],n:l.length,detail:BP.evaluate(id,l[l.length-1],p).detail})):[];
   const SH=window.Shooting,shots=SH&&data.shooting?SH.summary(data.shooting):'';
-  const BW=window.BodyWeight,weights=(data.measurements||[]).filter(m=>m&&m.weight!==''&&m.weight!=null&&Number(m.weight)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const lastW=weights[weights.length-1];
-  const fmt=d=>new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-  return <><PTPageHead onBack={()=>go('profile')} eyebrow="Mon suivi" title="Ma progression.">Ce que tu as fait, et où tu en es.</PTPageHead>
+  const weights=(data.measurements||[]).filter(m=>m&&m.weight!==''&&m.weight!=null&&Number(m.weight)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const lastW=weights[weights.length-1],firstW=weights[0];
+  const lifts=ptLiftTrends(data),feel=ptFeelTrend(data,now),adapt=ptAdaptations(data);
+  const fmt=ptFmtDay,num=v=>String(v).replace('.',',');
+  return <><PTPageHead onBack={()=>go('profile')} eyebrow="Mon suivi" title="Ma progression.">Ce que tu as fait, ce qui progresse, et ce que le coach a adapté.</PTPageHead>
     <div className="stack-lg progress-page">
-      <section className="stack-sm"><h2 className="section-title">Semaines tenues</h2>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Régularité</h2><PTSource kind="counted"/></div>
+        {past.length>0&&<p className="progress-lead"><strong>{pastDone}/{pastTotal}</strong> séances prévues faites sur {past.length===1?'la dernière semaine':`les ${past.length} dernières semaines`}.</p>}
         {weeks.length?<ol className="progress-weeks">{weeks.map(w=><li key={w.monday} className={w.current?'is-current':''}>
           <span className="progress-week-label">{w.current?'Cette semaine':`Sem. du ${fmt(w.monday)}`}</span>
           <span className="progress-week-bar" aria-hidden="true"><i style={{transform:`scaleX(${w.total?Math.min(1,w.done/w.total):0})`}}/></span>
           <strong>{w.done}/{w.total}</strong></li>)}</ol>
           :<p className="fine">Ton plan commence cette semaine.</p>}
       </section>
-      <section className="stack-sm"><h2 className="section-title">Mes dernières séances</h2>
-        {sessions.length?<ul className="progress-sessions">{sessions.map(s=><li key={s.id}><button onClick={()=>go('history',s.id)}>
-          <span><strong>{typeof ptCleanTitle==='function'?ptCleanTitle(s.title):s.title}</strong><small>{fmt(s.date)}{s.minutes?` · ${Math.round(Number(s.minutes))} min`:''}{s.effort?` · effort ${s.effort}/10`:''}</small></span><PTIcon name="arrow" size={16}/></button></li>)}</ul>
-          :<p className="fine">Aucune séance enregistrée pour l’instant.</p>}
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mes charges</h2><PTSource kind="measured"/></div>
+        {lifts.length?<ul className="progress-rows">{lifts.map(l=><li key={l.name}><span>{l.name}</span><strong>{num(l.first.weight)} kg × {l.first.reps} → {num(l.last.weight)} kg × {l.last.reps}</strong><small>{l.sessions} séances · depuis le {fmt(l.first.date)}</small></li>)}</ul>
+          :<p className="fine">Note la charge de tes séries (bouton « Ajuster la série ») : tes progrès sur les mouvements lourds apparaîtront ici.</p>}
       </section>
-      <section className="stack-sm"><h2 className="section-title">Ma carte joueur</h2><PTPlayerCard data={data} go={go}/></section>
-      <section className="stack-sm"><h2 className="section-title">Mes tests</h2>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mes tests</h2><PTSource kind="measured"/></div>
         {st&&<p className="fine">Étape {p.step} · {st.sessions}/{st.needed} séances pour passer à l’étape suivante.</p>}
+        {testRows.length>0&&<ul className="progress-rows">{testRows.map(t=><li key={t.id}><span>{t.label}</span><strong>{t.detail}</strong><small>{t.n>1?`${t.n} mesures · première le ${fmt(t.first.date)}`:`mesuré le ${fmt(t.last.date)}`}</small></li>)}</ul>}
         <div className="home-options">
-          <button className="home-action" onClick={()=>go('bilan','tests')}><PTIcon name="chart"/><span><strong>Mesurer ma détente et mes tests</strong><small>{tests?`${tests} mesure${tests>1?'s':''} enregistrée${tests>1?'s':''}`:'Saut, sprint, RSI : un mur, un mètre ou une vidéo.'}</small></span><PTIcon name="arrow" size={18}/></button>
+          <button className="home-action" onClick={()=>go('bilan','tests')}><PTIcon name="chart"/><span><strong>Mesurer ma détente et mes tests</strong><small>{testRows.length?'Refaire une mesure, dans les mêmes conditions.':'Saut, sprint, RSI : un mur, un mètre ou une vidéo.'}</small></span><PTIcon name="arrow" size={18}/></button>
           {p&&<button className="home-action" onClick={()=>go('pathway')}><PTIcon name="weight"/><span><strong>Mes critères d’étape</strong><small>Ce qu’il reste pour passer à l’étape suivante.</small></span><PTIcon name="arrow" size={18}/></button>}
         </div>
       </section>
-      <section className="stack-sm"><h2 className="section-title">Tir et poids</h2>
-        <div className="home-options">
-          <button className="home-action" onClick={()=>go('shooting')}><PTIcon name="basket"/><span><strong>Mon tir</strong><small>{shots||'Aucune séance de tir comptée pour l’instant.'}</small></span><PTIcon name="arrow" size={18}/></button>
-          {BW&&<button className="home-action" onClick={()=>go('weight')}><PTIcon name="body"/><span><strong>Mon poids</strong><small>{lastW?`${String(lastW.weight).replace('.',',')} kg le ${fmt(lastW.date)}`:'Aucune pesée pour l’instant.'}</small></span><PTIcon name="arrow" size={18}/></button>}
-        </div>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mon tir</h2><PTSource kind="measured"/></div>
+        <button className="home-action" onClick={()=>go('shooting')}><PTIcon name="basket"/><span><strong>Mon tir</strong><small>{shots||'Aucune séance de tir comptée pour l’instant.'}</small></span><PTIcon name="arrow" size={18}/></button>
       </section>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mon ressenti</h2><PTSource kind="noted"/></div>
+        {feel.rows.length?<>
+          <p className="progress-lead">Effort moyen : <strong>{num(feel.avgLast)}/10</strong> sur tes {Math.min(4,feel.rows.length)} dernières séances{feel.avgBefore!=null?` (avant : ${num(feel.avgBefore)}/10)`:''}.</p>
+          <ol className="progress-effort" aria-label="Effort ressenti, séance par séance">{feel.rows.map(s=><li key={s.id} title={`${fmt(s.date)} · effort ${s.effort}/10`}><i style={{height:`${Math.max(8,Number(s.effort)*10)}%`}}/><small>{Number(s.date.slice(8))}</small></li>)}</ol>
+        </>:<p className="fine">Note ton effort à la fin de chaque séance : la tendance apparaîtra ici.</p>}
+        {feel.forms.length>0&&<p className="fine">Bilans « quelque chose ne va pas » : {feel.forms.length} ces 8 dernières semaines (forme moyenne {num(Math.round(feel.forms.reduce((n,x)=>n+Number(x.checkin.form),0)/feel.forms.length*10)/10)}/5).</p>}
+        {(feel.pains.length>0||feel.worse.length>0)&&<p className="fine">Douleur notée après {feel.pains.length} séance{feel.pains.length>1?'s':''}{feel.worse.length?` · lendemain « pire » ${feel.worse.length} fois`:''}. Si une douleur revient souvent, parles-en à un professionnel de santé.</p>}
+      </section>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Ce que le coach a adapté</h2></div>
+        {adapt.length?<ul className="progress-rows is-adapt">{adapt.map((a,i)=><li key={i}><span>{fmt(a.date)} · {a.what}</span><small>{a.why}</small></li>)}</ul>
+          :<p className="fine">Rien pour l’instant : tes séances ont été faites comme prévu.</p>}
+      </section>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mes dernières séances</h2></div>
+        {sessions.length?<ul className="progress-sessions">{sessions.map(s=><li key={s.id}><button onClick={()=>go('history',s.id)}>
+          <span><strong>{typeof ptCleanTitle==='function'?ptCleanTitle(s.title):s.title}</strong><small>{fmt(s.date)}{s.minutes?` · ${Math.round(Number(s.minutes))} min`:''}{s.effort?` · effort ${s.effort}/10`:''}{s.partial?' · interrompue':''}{s.dayAdjust?' · allégée':''}</small></span><PTIcon name="arrow" size={16}/></button></li>)}</ul>
+          :<p className="fine">Aucune séance enregistrée pour l’instant.</p>}
+      </section>
+      <section className="stack-sm"><div className="progress-head"><h2 className="section-title">Ma carte joueur</h2><PTSource kind="estimated"/></div>
+        <p className="fine">Niveaux tirés de tes tests (mesurés) et de tes réponses au questionnaire (ton avis) : une estimation, pas une note.</p>
+        <PTPlayerCard data={data} go={go}/></section>
+      {window.BodyWeight&&<section className="stack-sm"><div className="progress-head"><h2 className="section-title">Mon poids</h2><PTSource kind="measured"/></div>
+        <button className="home-action" onClick={()=>go('weight')}><PTIcon name="body"/><span><strong>Mon poids</strong><small>{lastW?`${num(lastW.weight)} kg le ${fmt(lastW.date)}${firstW&&firstW!==lastW?` · première pesée : ${num(firstW.weight)} kg le ${fmt(firstW.date)}`:''}.`:'Aucune pesée pour l’instant. Le lundi matin, à jeun, pour comparer.'}</small></span><PTIcon name="arrow" size={18}/></button></section>}
     </div></>;
 }
 if(typeof window!=='undefined')window.PTProgress=PTProgress;
