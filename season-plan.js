@@ -396,6 +396,12 @@
       else if(item.kind==='wod') unplaced.push({...item,status:'planned',why:'Pas de jour sûr cette semaine (jambes lourdes, club, terrain ou match les autres jours). Choisis-le toi-même ou règle un « Jour du circuit ».'});
       else if(item.type!=='care'&&!startWeek) warnings.push(`${item.label} : aucun jour libre compatible cette semaine${item.type==='vivacite'?' (fais-la juste après l’échauffement d’une séance du haut du corps)':''}.`);
     }
+    // Lot 51 : cardio à impacts au lendemain de 3 jours de club d'affilée (mardi-mercredi-jeudi, puis vendredi) : même jour,
+    // version sans impact (vélo ou marche vive). Le club a déjà fait sauter et sprinter trois jours de suite.
+    placed.filter(x=>x.type==='cardio'&&x.legs==='impact'&&x.kind!=='wod').forEach(x=>{
+      let n=0;while(n<7){const c=clubOf(state,at(x.date,-(n+1)));if(!c.match&&!c.practice)break;n++;}
+      if(n>=3)Object.assign(x,{legs:'light',soft:true,label:'Cardio sans impact · vélo ou marche vive',softWhy:`${n} jours de club d’affilée : cardio sans impact.`});
+    });
     // Skills le même jour qu'une séance physique : version courte (20 min au moins) pour ne pas dépasser ta durée maximale.
     // Lot 41 : tout ce qui est prévu le même jour compte (vivacité, navettes comprises) : la journée ne dépasse jamais ta durée maximale.
     placed.filter(x=>x.type==='skills').forEach(x=>{

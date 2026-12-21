@@ -1,4 +1,4 @@
-const CACHE = 'rehaab-v107-skills-extra';
+const CACHE = 'rehaab-v108-club-charge';
 const PRECACHE = [
   './',
   './index.html',

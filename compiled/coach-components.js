@@ -663,9 +663,16 @@ function ptPreCheckClub(data) {
   const y = SPx.clubOf(data, SPx.at(today, -1)),
     t = SPx.clubOf(data, today),
     n = SPx.clubOf(data, SPx.at(today, 1));
+  // Lot 51 : l'intensité vient de ta réponse « Le club d'hier ? » ; sans réponse, un match compte dur et un entraînement moyen.
+  const feel = window.TrainingLoad?.clubFeel?.(data, SPx.at(today, -1)),
+    said = {
+      light: 'light',
+      normal: 'medium',
+      hard: 'hard'
+    }[feel];
   return {
     basketYesterday: y.match ? 'match' : y.practice ? 'practice' : 'none',
-    basketIntensity: y.match ? 'hard' : y.practice ? 'medium' : null,
+    basketIntensity: said || (y.match ? 'hard' : y.practice ? 'medium' : null),
     basketSoon: t.match || t.practice ? 'today' : n.match || n.practice ? 'tomorrow' : 'none'
   };
 }
@@ -784,6 +791,11 @@ function PTPreCheck({
     }
     let base = plan,
       adaptPlan = p;
+    // Lot 51 : séance déjà allégée pour le club : le bilan ne retire pas une deuxième fois les mêmes séries.
+    if (plan.dayAdjust && p.setsFactor < 1) adaptPlan = {
+      ...p,
+      setsFactor: Math.min(1, p.setsFactor / (plan.dayAdjust.setsFactor || 1))
+    };
     // Grosse fatigue : une vraie récup (respiration, relâchement, étirements tenus), plus une simple séance de mobilité.
     if (p.decision === 'mobility') {
       base = ptCoachRecovery(state, c, Math.min(20, minutes), check);
@@ -1008,6 +1020,32 @@ function PTPreCheck({
     }],
     value: c.soreness,
     onChange: v => set('soreness', v)
+  })), c.basketYesterday !== 'none' && /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: c.basketYesterday === 'match' ? 'Le match d’hier' : 'Le club d’hier'
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: [{
+      value: 'light',
+      label: 'Léger'
+    }, {
+      value: 'medium',
+      label: 'Normal'
+    }, {
+      value: 'hard',
+      label: 'Intense'
+    }],
+    value: c.basketIntensity,
+    onChange: v => {
+      set('basketIntensity', v);
+      const TL = window.TrainingLoad;
+      if (TL?.setClubFeel) update(s => ({
+        ...s,
+        clubLog: TL.setClubFeel(s, window.SeasonPlan.at(PT.dateKey(), -1), {
+          light: 'light',
+          medium: 'normal',
+          hard: 'hard'
+        }[v])
+      }));
+    }
   })), /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Une douleur ?"
   }, /*#__PURE__*/React.createElement(PTChips, {

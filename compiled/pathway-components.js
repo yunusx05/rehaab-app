@@ -204,9 +204,10 @@ function PTPathway({
       setConfirm(key);
       return;
     }
-    const plan = BP.sessionPlan(PT, JP, data, p, key, {
+    const base = BP.sessionPlan(PT, JP, data, p, key, {
       minutes: minutes || undefined
     });
+    const plan = typeof ptDayAdjust === 'function' ? ptDayAdjust(data, base) : base;
     if (plan.error) {
       setError(plan.error);
       return;

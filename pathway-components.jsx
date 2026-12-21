@@ -59,7 +59,8 @@ function PTPathway({data,update,go,notify}) {
   const next = BP.stepById(p.step + 1);
   const launch = key => {
     if (data.draft?.status === 'active' && confirm !== key) { setConfirm(key); return; }
-    const plan = BP.sessionPlan(PT, JP, data, p, key, {minutes: minutes || undefined});
+    const base = BP.sessionPlan(PT, JP, data, p, key, {minutes: minutes || undefined});
+    const plan = typeof ptDayAdjust === 'function' ? ptDayAdjust(data, base) : base;
     if (plan.error) { setError(plan.error); return; }
     setConfirm(null); setError('');
     update(s => ({...s, draft: plan}));

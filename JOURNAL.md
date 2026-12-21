@@ -447,3 +447,19 @@ Demande : app plus claire, centrée sur ses objectifs (plan : `~/.claude/plans/p
 
 **À savoir**
 - Pas testé sur iPhone.
+
+## 2026-12-21 — Lot 51 « Le club compte vraiment » (v108)
+
+Demande : un vrai coach personnel, qui allège quand le club a été dur et explique ses choix (plan : `~/.claude/plans/aa9d8c13-…-drafts/plan-for-review.md`, lots 51 → 55).
+
+**Fait**
+- Accueil, le lendemain d'un club ou d'un match : « Le club d'hier ? Léger / Normal / Intense », en un geste. Sans réponse, rien ne change.
+- Intense → la séance du jour est allégée (30 % de séries en moins, repos un peu plus long, sans sauts ni sprints), quel que soit l'écran qui la lance (accueil, Plan, planning). Le soin et les exercices épinglés ne bougent pas. L'aperçu dit pourquoi et ce qui a été retiré.
+- 3 jours de club d'affilée (mar-mer-jeu) : le cardio du lendemain passe sans impact (vélo ou marche vive), au planning comme à l'accueil, avec la raison.
+- Une phrase « pourquoi » toujours visible sous la séance du jour (club ce soir, club demain, club intense hier, 3 jours d'affilée…). Le détail reste dans « Pourquoi ? ».
+- Bilan « Quelque chose ne va pas » : nouvelle question « Le club d'hier » (avant : toujours compté « moyen ») ; pas de double réduction si la séance est déjà allégée.
+- Sauvegarde : nouveau journal `clubLog` (date + ressenti), nettoyé à l'import, vide pour les anciennes sauvegardes.
+- Tests : `tests/club-charge.spec.cjs` (6). Suite complète : 267 OK, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne** : attendre son « push ».
