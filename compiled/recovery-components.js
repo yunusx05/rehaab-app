@@ -410,6 +410,11 @@ const ptMishapReasons = [{
   hint: 'Ta séance glisse, place à l’échauffement',
   icon: 'basket'
 }, {
+  value: 'cluboff',
+  label: 'Entraînement de club annulé',
+  hint: 'Un seul jour ou toute une période : ton programme s’adapte',
+  icon: 'today'
+}, {
   value: 'nogym',
   label: 'Pas de salle ni de matériel',
   hint: 'Ta séance, au poids du corps',
@@ -469,6 +474,109 @@ function ptMishapDay(state) {
     now = PT.dateKey();
   return SPx ? SPx.weekSchedule(state, now, now).days.find(d => d.date === now) : null;
 }
+
+// Lot 57 : entraînement(s) de club annulé(s). Un jour, ou une période ; l'effet est montré avant de valider.
+function PTClubOff({
+  data,
+  update,
+  go,
+  notify
+}) {
+  const SPL = window.SeasonPlan,
+    now = PT.dateKey(),
+    next = SPL.nextPractices(data, now),
+    pause = SPL.clubPause(data, now);
+  const [mode, setMode] = usePTState('day'),
+    [day, setDay] = usePTState(next[0] || ''),
+    [from, setFrom] = usePTState(now),
+    [to, setTo] = usePTState(SPL.at(now, 13));
+  const resume = () => {
+    update(s => SPL.resumeClub(s, now));
+    notify('Le club reprend : ton planning est remis comme avant.');
+    go('today');
+  };
+  const start = mode === 'day' ? day : from,
+    end = mode === 'day' ? day : to;
+  const r = next.length ? SPL.cancelClub(data, start, end, now) : null;
+  const weeks = [1, 2, 3, 4].find(n => from && to === SPL.at(from, 7 * n - 1)) || null;
+  const apply = () => {
+    update(s => {
+      const x = SPL.cancelClub(s, start, end, now);
+      return x.ok ? x.state : s;
+    });
+    notify(r.why);
+    go('today');
+  };
+  return /*#__PURE__*/React.createElement("section", {
+    className: "stack club-off"
+  }, pause && /*#__PURE__*/React.createElement("div", {
+    className: "notice stack-sm"
+  }, /*#__PURE__*/React.createElement("p", null, pause.text), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: resume
+  }, "Le club reprend : tout r\xE9tablir")), !next.length ? /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, pause ? 'Aucun autre entraînement prévu dans les 2 prochains mois.' : 'Aucun jour de club n’est réglé. Tu peux les ajouter dans Moi, « Ma semaine ».') : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: "Combien de temps ?"
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: [{
+      value: 'day',
+      label: 'Un seul jour'
+    }, {
+      value: 'period',
+      label: 'Une période'
+    }],
+    value: mode,
+    onChange: setMode
+  })), mode === 'day' ? /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: "Quel entra\xEEnement ?"
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: next.map(d => ({
+      value: d,
+      label: d === now ? 'Aujourd’hui' : SPL.longDay(d)
+    })),
+    value: day,
+    onChange: setDay
+  })) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTChips, {
+    options: [1, 2, 3, 4].map(n => ({
+      value: n,
+      label: `${n} semaine${n > 1 ? 's' : ''}`
+    })),
+    value: weeks,
+    onChange: n => setTo(SPL.at(from || now, 7 * n - 1))
+  }), /*#__PURE__*/React.createElement(PTField, {
+    label: "Du",
+    type: "date",
+    min: now,
+    value: from,
+    onChange: e => {
+      const v = e.target.value;
+      if (v && weeks) setTo(SPL.at(v, 7 * weeks - 1));
+      setFrom(v);
+    }
+  }), /*#__PURE__*/React.createElement(PTField, {
+    label: "Au (inclus)",
+    type: "date",
+    min: from || now,
+    value: to,
+    onChange: e => setTo(e.target.value)
+  })), r && (r.ok ? /*#__PURE__*/React.createElement("div", {
+    className: "notice stack-sm",
+    role: "status"
+  }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, r.why)), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
+    className: "error",
+    role: "alert"
+  }, r.why)), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    disabled: !r || !r.ok,
+    onClick: apply
+  }, "Adapter mon programme", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  }))));
+}
 function PTMishap(props) {
   const {
       data,
@@ -481,7 +589,7 @@ function PTMishap(props) {
     now = PT.dateKey();
   const planned = SPL ? (SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || []).filter(x => x.status === 'planned') : [];
   const main = planned.find(x => ['pathway', 'muscu', 'skills', 'reset', 'vivacite', 'cardio'].includes(x.type)) || planned[0] || null;
-  const [reason, setReason] = usePTState(null),
+  const [reason, setReason] = usePTState(props.id === 'cluboff' ? 'cluboff' : null),
     [minutes, setMinutes] = usePTState(20),
     [zones, setZones] = usePTState([]),
     [kind, setKind] = usePTState('match');
@@ -705,7 +813,7 @@ function PTMishap(props) {
   }, "Ajouter et voir mon \xE9chauffement", /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  }))), reason === 'nogym' && /*#__PURE__*/React.createElement("section", {
+  }))), reason === 'cluboff' && /*#__PURE__*/React.createElement(PTClubOff, props), reason === 'nogym' && /*#__PURE__*/React.createElement("section", {
     className: "stack"
   }, /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Temps disponible"

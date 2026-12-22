@@ -139,7 +139,15 @@
       ?{a:sw.a,b:sw.b,keys:sw.keys.filter(keyOk).slice(0,20),prevA:MODES[sw.prevA]?sw.prevA:null,prevB:MODES[sw.prevB]?sw.prevB:null,
         before:{moves:Object.fromEntries(Object.entries(sw.before&&sw.before.moves&&typeof sw.before.moves==='object'?sw.before.moves:{}).filter(([k,d])=>keyOk(k)&&isDay(d)).slice(0,20)),
           forced:(sw.before&&Array.isArray(sw.before.forced)?sw.before.forced:[]).filter(keyOk).slice(0,20)}}:null;
-    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{})};
+    // Lot 57 : entraînements de club annulés, par périodes (un seul jour = from égal à to). Gardées après coup : l'historique reste juste.
+    const clubOff=mergeRanges(v.clubOff);
+    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{})};
+  }
+  function mergeRanges(list) {
+    const out=[];
+    (Array.isArray(list)?list:[]).filter(r=>r&&isDay(r.from)&&isDay(r.to)&&r.from<=r.to).map(r=>({from:r.from,to:r.to})).sort((a,b)=>a.from.localeCompare(b.from))
+      .forEach(r=>{const last=out[out.length-1];if(last&&r.from<=at(last.to,1)){if(r.to>last.to)last.to=r.to;}else out.push(r);});
+    return out.slice(-40);
   }
   const courtAway=state=>!(state&&state.calendar&&state.calendar.courtNear===true);
   function rainOn(state,date=today()) {const cal=validateCalendar(state.calendar);return !!(cal&&cal.rain.includes(date));}
@@ -231,9 +239,14 @@
     // Lot 37 : chaque entraînement de club compte comme un cardio (1 h 30 de basket, c'est du souffle et des sprints). Il en reste au moins un à faire soi-même.
     const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length;
     const cardioWanted=CAR?CAR.perWeek(state):0,cardioOwn=cardioWanted>0?Math.max(1,cardioWanted-practices):0;
-    if(CAR) CAR.weekKinds(cardioOwn,monday,state).forEach(kind=>{
+    const kinds=CAR?CAR.weekKinds(cardioOwn,monday,state).slice():[];
+    // Lot 57 : deux entraînements de club annulés ou plus dans la semaine : le souffle du club manque. Un cardio de plus, jamais plus de deux
+    // par ce biais, ajouté aux autres sans les remplacer. Un seul annulé : rien à compenser.
+    const extraKind=kinds.length===1&&clubLost(state,monday)>=2?['court','rope','run'].find(k=>!kinds.includes(k)&&(k!=='court'||(state.owned||[]).includes('court'))):null;
+    if(extraKind) kinds.push(extraKind);
+    if(CAR) kinds.forEach(kind=>{
       const k=CAR.KINDS[kind];
-      out.push({key:k.key,type:'cardio',kind,phase:cur,label:`Cardio · ${k.label.toLowerCase()}`,legs:CAR.impactStatus(state,cur).ok?'impact':'light',minutes:kind==='sand'?30:20});
+      out.push({key:k.key,type:'cardio',kind,phase:cur,label:`Cardio · ${k.label.toLowerCase()}`,legs:CAR.impactStatus(state,cur).ok?'impact':'light',minutes:kind==='sand'?30:20,...(kind===extraKind?{forClub:true}:{})});
     });
     // Lot 42 : circuit training full body (style CrossFit), une fois par semaine en plus du cardio, à la maison.
     if(CAR&&CAR.circuitPerWeek&&CAR.circuitPerWeek(state)) out.push({key:'K5',type:'cardio',kind:'wod',phase:cur,label:'Circuit training · full body',legs:'light',minutes:25});
@@ -264,8 +277,15 @@
     const p=state.basketProfile||{},wd=weekday(date);
     const ev=(state.events||[]).filter(e=>e.date===date&&['match','club'].includes(e.type));
     const match=ev.some(e=>e.type==='match')||p.matchDay===wd;
-    const practice=!match&&(ev.some(e=>e.type==='club')||(p.practiceDays||[]).includes(wd));
+    const practice=!match&&(ev.some(e=>e.type==='club')||!clubOffOn(state,date)&&(p.practiceDays||[]).includes(wd));
     return {match,practice};
+  }
+  // Lot 57 : entraînements de club annulés. Même règle que TrainingLoad.club.
+  function clubOffOn(state,date) {return !!(state.calendar&&Array.isArray(state.calendar.clubOff)&&state.calendar.clubOff.some(r=>r&&r.from<=date&&date<=r.to));}
+  // Nombre d'entraînements habituels qui tombent à cause d'une annulation, sur une semaine.
+  function clubLost(state,monday) {
+    const p=state.basketProfile||{};
+    return Array.from({length:7},(_,i)=>at(monday,i)).filter(d=>clubOffOn(state,d)&&(p.practiceDays||[]).includes(weekday(d))&&!clubOf(state,d).practice&&!clubOf(state,d).match).length;
   }
   function target(state) {
     const a=state.dossier&&state.dossier.answers||{};
@@ -554,6 +574,62 @@
     const calendar={...cal,dates:{...cal.dates,[now]:'off'},excused:{date:now,action,keys:list.map(x=>x.key),prev,why:notes.join(' ')}};
     return {ok:true,calendar,why:notes.join(' ')};
   }
+  // Lot 57 : change les annulations de club, puis recale la semaine en cours. Le passé ne bouge pas (faites et manquées gardent leur jour)
+  // et aucune séance restante ne peut atterrir sur un jour déjà passé.
+  function withClubOff(state, clubOff, now) {
+    const monday=mondayOf(now),cal=validateCalendar(state.calendar)||blankCalendar();
+    const seen=weekSchedule(state,monday,now).days.flatMap(d=>d.items).filter(x=>x.type!=='warmup'&&(x.status==='done'||diff(x.date,now)<0));
+    const {clubOff:old,...rest}=cal,ranges=mergeRanges(clubOff);
+    const moves={...(cal.moves[monday]||{})};seen.forEach(x=>{moves[x.key]=x.date;});
+    const forced=[...new Set([...(cal.forced[monday]||[]),...seen.map(x=>x.key)])];
+    const calendar={...rest,moves:{...cal.moves,[monday]:moves},forced:{...cal.forced,[monday]:forced},...(ranges.length?{clubOff:ranges}:{})};
+    const stray=c=>weekSchedule({...state,calendar:c},monday,now).days.flatMap(d=>d.items).filter(x=>x.type!=='warmup'&&diff(x.date,now)<0&&!seen.some(y=>y.key===x.key));
+    if(!stray(calendar).length) return calendar;
+    // Le placement auto a choisi un jour passé : on le refait avec ces jours fermés, et on garde ce résultat.
+    const dates={...calendar.dates};for(let d=monday;d<now;d=at(d,1))dates[d]='off';
+    const placed=weekSchedule({...state,calendar:{...calendar,dates}},monday,now).days.flatMap(d=>d.items).filter(x=>x.type!=='warmup'&&diff(x.date,now)>=0);
+    const pinned={...moves};placed.forEach(x=>{pinned[x.key]=x.date;});
+    const fixed={...calendar,moves:{...calendar.moves,[monday]:pinned}},left=stray(fixed).map(x=>x.key);
+    return left.length?{...fixed,skips:{...fixed.skips,[monday]:[...new Set([...(fixed.skips[monday]||[]),...left])]}}:fixed;
+  }
+  const longDay=d=>{const n=Number(d.slice(8));return `${DAYS[weekday(d)].toLowerCase()} ${n===1?'1er':n} ${['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][Number(d.slice(5,7))-1]}`;};
+  function nextPractice(state, from) {for(let i=0;i<120;i++){const d=at(from,i);if(clubOf(state,d).practice)return d;}return null;}
+  // Annule les entraînements de club de from à to (inclus). Les matchs ne sont pas touchés.
+  function cancelClub(state, from, to=from, now=today()) {
+    if(!isDay(from)||!isDay(to)) return {ok:false,why:'Choisis une date de début et une date de fin.'};
+    if(diff(from,now)<0) return {ok:false,why:'La date de début est déjà passée.'};
+    if(diff(to,from)<0) return {ok:false,why:'La date de fin est avant la date de début.'};
+    if(diff(to,from)>120) return {ok:false,why:'Quatre mois maximum. Pour un arrêt plus long, change tes jours de club dans « Ma semaine ».'};
+    const dates=[];for(let d=from;d<=to;d=at(d,1))if(clubOf(state,d).practice)dates.push(d);
+    if(!dates.length) return {ok:false,why:'Aucun entraînement de club prévu à ces dates.'};
+    // Un entraînement ajouté à la main dans la période tombe aussi.
+    const events=(state.events||[]).filter(e=>!(e.type==='club'&&!e.completed&&e.date>=from&&e.date<=to));
+    const base={...state,events},cal=validateCalendar(state.calendar)||blankCalendar();
+    const next={...base,calendar:withClubOff(base,[...(cal.clubOff||[]),{from,to}],now)};
+    const back=nextPractice(next,at(to,1)),n=dates.length;
+    const extra=[...new Set(dates.map(mondayOf))].some(m=>items(next,build(next,now),m).some(x=>x.forClub));
+    return {ok:true,state:next,dates,back,extra,
+      why:`${n===1?`Entraînement du ${longDay(dates[0])} annulé`:`${n} entraînements annulés, du ${longDay(dates[0])} au ${longDay(dates[n-1])}`}.${back?` Retour au club ${longDay(back)}.`:''}`};
+  }
+  // « Le club reprend » : les annulations à partir d'aujourd'hui sont retirées, celles déjà passées restent dans l'historique.
+  function resumeClub(state, now=today()) {
+    const cal=validateCalendar(state.calendar)||blankCalendar();
+    const kept=(cal.clubOff||[]).filter(r=>r.from<now).map(r=>({from:r.from,to:r.to<now?r.to:at(now,-1)}));
+    return {...state,calendar:withClubOff(state,kept,now)};
+  }
+  // Annulation en cours ou à venir, pour l'afficher : prochains entraînements annulés et date de retour.
+  function clubPause(state, now=today()) {
+    const cal=validateCalendar(state.calendar),r=((cal&&cal.clubOff)||[]).find(x=>x.to>=now);
+    if(!r) return null;
+    const p=state.basketProfile||{},dates=[];
+    for(let d=r.from>now?r.from:now;d<=r.to;d=at(d,1))if((p.practiceDays||[]).includes(weekday(d))&&!clubOf(state,d).practice&&!clubOf(state,d).match)dates.push(d);
+    if(!dates.length) return null;
+    const back=nextPractice(state,at(r.to,1)),n=dates.length;
+    return {...r,dates,back,text:`${n===1?`Pas de club ${longDay(dates[0])}`:`Pas de club du ${longDay(dates[0])} au ${longDay(dates[n-1])}`}.${back?` Retour ${longDay(back)}.`:''}`};
+  }
+  // Prochains entraînements de club, pour choisir celui qui saute.
+  function nextPractices(state, now=today(), count=6) {return Array.from({length:60},(_,i)=>at(now,i)).filter(d=>clubOf(state,d).practice).slice(0,count);}
+
   // Lot 42 : échanger deux journées de la même semaine (pluie, envie, contrainte) : tout ce qui est prévu ce jour-là part à l'autre,
   // et le type des deux journées (Muscu, Skills…) est échangé aussi. Le reste de la semaine ne bouge pas : rien n'est sauté ni rattrapé.
   // Les règles de charge sont vérifiées : si l'échange en casse une, c'est signalé (warnings) mais respecté, comme un déplacement choisi.
@@ -686,5 +762,5 @@
     return state;
   }
 
-  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,courtAway,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target};
+  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target};
 });

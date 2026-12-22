@@ -1,4 +1,4 @@
-const CACHE = 'rehaab-v113-seance-remplacer';
+const CACHE = 'rehaab-v114-club-annule';
 const PRECACHE = [
   './',
   './index.html',

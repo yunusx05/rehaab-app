@@ -728,7 +728,10 @@ function PTThemes({
     className: "section-title"
   }, "Entra\xEEnements au club"), dayChips(i => club.includes(i), toggleClub, 'Jours d’entraînement au club'), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Ces jours-l\xE0 : \xE9chauffement avant le club, pas de jambes lourdes ni de cardio en plus.")), /*#__PURE__*/React.createElement("section", {
+  }, "Ces jours-l\xE0 : \xE9chauffement avant le club, pas de jambes lourdes ni de cardio en plus."), club.length > 0 && /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => go('mishap', 'cluboff')
+  }, SP.clubPause(data, now) ? `${SP.clubPause(data, now).text} Modifier →` : 'Entraînement annulé, un jour ou une période ? →')), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"

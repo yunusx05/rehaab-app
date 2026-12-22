@@ -127,6 +127,7 @@ const ptMishapReasons=[
   {value:'heavy',label:'Jambes lourdes',hint:'Relâcher et surélever les jambes',icon:'body'},
   {value:'pain',label:'Une douleur',hint:'Le protocole de soin de la zone',icon:'pain'},
   {value:'basket',label:'Match ou entraînement ajouté',hint:'Ta séance glisse, place à l’échauffement',icon:'basket'},
+  {value:'cluboff',label:'Entraînement de club annulé',hint:'Un seul jour ou toute une période : ton programme s’adapte',icon:'today'},
   {value:'nogym',label:'Pas de salle ni de matériel',hint:'Ta séance, au poids du corps',icon:'body'},
   {value:'busy',label:'Autre empêchement',hint:'Reporter ou annuler',icon:'today'}
 ];
@@ -151,11 +152,35 @@ function ptMishapPlan(data,item,{minutes,state=data}){
 }
 function ptMishapDay(state){const SPx=window.SeasonPlan,now=PT.dateKey();return SPx?SPx.weekSchedule(state,now,now).days.find(d=>d.date===now):null;}
 
+// Lot 57 : entraînement(s) de club annulé(s). Un jour, ou une période ; l'effet est montré avant de valider.
+function PTClubOff({data,update,go,notify}){
+  const SPL=window.SeasonPlan,now=PT.dateKey(),next=SPL.nextPractices(data,now),pause=SPL.clubPause(data,now);
+  const [mode,setMode]=usePTState('day'),[day,setDay]=usePTState(next[0]||''),[from,setFrom]=usePTState(now),[to,setTo]=usePTState(SPL.at(now,13));
+  const resume=()=>{update(s=>SPL.resumeClub(s,now));notify('Le club reprend : ton planning est remis comme avant.');go('today');};
+  const start=mode==='day'?day:from,end=mode==='day'?day:to;
+  const r=next.length?SPL.cancelClub(data,start,end,now):null;
+  const weeks=[1,2,3,4].find(n=>from&&to===SPL.at(from,7*n-1))||null;
+  const apply=()=>{update(s=>{const x=SPL.cancelClub(s,start,end,now);return x.ok?x.state:s;});notify(r.why);go('today');};
+  return <section className="stack club-off">
+    {pause&&<div className="notice stack-sm"><p>{pause.text}</p><button className="text-button" onClick={resume}>Le club reprend : tout rétablir</button></div>}
+    {!next.length?<p className="fine">{pause?'Aucun autre entraînement prévu dans les 2 prochains mois.':'Aucun jour de club n’est réglé. Tu peux les ajouter dans Moi, « Ma semaine ».'}</p>:<>
+      <PTCoachQ title="Combien de temps ?"><PTChips options={[{value:'day',label:'Un seul jour'},{value:'period',label:'Une période'}]} value={mode} onChange={setMode}/></PTCoachQ>
+      {mode==='day'?<PTCoachQ title="Quel entraînement ?"><PTChips options={next.map(d=>({value:d,label:d===now?'Aujourd’hui':SPL.longDay(d)}))} value={day} onChange={setDay}/></PTCoachQ>
+        :<><PTChips options={[1,2,3,4].map(n=>({value:n,label:`${n} semaine${n>1?'s':''}`}))} value={weeks} onChange={n=>setTo(SPL.at(from||now,7*n-1))}/>
+          <PTField label="Du" type="date" min={now} value={from} onChange={e=>{const v=e.target.value;if(v&&weeks)setTo(SPL.at(v,7*weeks-1));setFrom(v);}}/>
+          <PTField label="Au (inclus)" type="date" min={from||now} value={to} onChange={e=>setTo(e.target.value)}/></>}
+      {r&&(r.ok?<div className="notice stack-sm" role="status"><p><strong>{r.why}</strong></p>
+          <p className="fine">{r.extra?'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.':'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.'}</p></div>
+        :<p className="error" role="alert">{r.why}</p>)}
+      <PTButton primary disabled={!r||!r.ok} onClick={apply}>Adapter mon programme<PTIcon name="arrow" size={18}/></PTButton></>}
+  </section>;
+}
+
 function PTMishap(props){
   const {data,update,go,notify}=props,SPL=window.SeasonPlan,RW=window.RehabWarmup,now=PT.dateKey();
   const planned=SPL?(SPL.weekSchedule(data,now,now).days.find(d=>d.date===now)?.items||[]).filter(x=>x.status==='planned'):[];
   const main=planned.find(x=>['pathway','muscu','skills','reset','vivacite','cardio'].includes(x.type))||planned[0]||null;
-  const [reason,setReason]=usePTState(null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
+  const [reason,setReason]=usePTState(props.id==='cluboff'?'cluboff':null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
   const [feel,setFeel]=usePTState(null);
   // Report de la séance prévue (si elle existe), appliqué à l'état passé en paramètre.
   const excuseIn=(s,action)=>{if(!SPL||!planned.length)return s;const r=SPL.excuse(s,action,now);return r.ok?{...s,calendar:r.calendar}:s;};
@@ -211,6 +236,7 @@ function PTMishap(props){
           notify(kind==='match'?'Match ajouté aujourd’hui.':'Entraînement ajouté aujourd’hui.');go(w.error?'today':'preview');
         }}>Ajouter et voir mon échauffement<PTIcon name="arrow" size={18}/></PTButton>
       </section>}
+      {reason==='cluboff'&&<PTClubOff {...props}/>}
       {reason==='nogym'&&<section className="stack">
         <PTCoachQ title="Temps disponible"><PTChips options={[15,20,30,45].map(n=>({value:n,label:`${n} min`}))} value={minutes} onChange={setMinutes}/></PTCoachQ>
         <p className="fine">Même intention, mouvements au poids du corps (un ballon et un terrain restent possibles s’ils sont dans ton matériel).</p>

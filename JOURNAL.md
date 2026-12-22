@@ -531,3 +531,18 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Lots 51 → 56 fusionnés dans `main`, **pas envoyés en ligne** : attendre son « push ».
+
+## 2026-12-22 — Lot 57 « Entraînement de club annulé » (v114)
+
+**Demande** : dans les imprévus, pouvoir annuler le club, un seul jour ou sur une période (2 semaines sans club en ce moment), et que le programme s'adapte.
+
+**Fait**
+- Un imprévu → « Entraînement de club annulé » : un seul jour (les prochains sont listés) ou une période (1 à 4 semaines, ou dates au choix). Le nombre d'entraînements annulés et la date de retour s'affichent avant de valider. Aussi accessible depuis « Ma semaine » et depuis l'accueil un jour de repos.
+- Programme : les jours de club se libèrent. Semaine avec au moins 2 entraînements annulés et un seul cardio prévu : un cardio de plus (navettes, sinon corde ou course). Un seul entraînement annulé : rien en plus. Retour à la normale tout seul à la fin.
+- Accueil : rappel avec la date de retour et « Le club reprend ». Les annulations déjà passées restent dans l'historique.
+- Annulation en milieu de semaine : les séances passées gardent leur jour, et rien ne se place sur un jour déjà passé.
+- Données : `calendar.clubOff` [{from,to}], lu par `SeasonPlan.clubOf` et `TrainingLoad.club`. Les jours de club réglés et les matchs ne sont pas touchés ; un entraînement ajouté à la main ensuite l'emporte.
+- Tests : `tests/club-annule.spec.cjs` (7). Suite complète : 295 OK, 15 ignorés, 1 KO (`insights:48`, KO à l'identique sur la v113 : dépend du jour).
+
+**À savoir**
+- Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
