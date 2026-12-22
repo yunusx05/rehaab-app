@@ -21,7 +21,9 @@
     const p=state.basketProfile||{}, wd=weekday(date);
     const events=(state.events||[]).filter(e=>e.date===date&&['match','club'].includes(e.type));
     const match=events.some(e=>e.type==='match')||p.matchDay===wd;
-    const practice=!match&&(events.some(e=>e.type==='club')||(p.practiceDays||[]).includes(wd));
+    // Lot 57 : entraînement annulé (un jour ou une période, calendar.clubOff). Un entraînement ajouté à la main ce jour-là reste.
+    const off=((state.calendar&&Array.isArray(state.calendar.clubOff))?state.calendar.clubOff:[]).some(r=>r&&r.from<=date&&date<=r.to);
+    const practice=!match&&(events.some(e=>e.type==='club')||!off&&(p.practiceDays||[]).includes(wd));
     return {match,practice,any:match||practice};
   }
 

@@ -59,6 +59,30 @@ function PTClubFeel({
     onClick: () => answer(v)
   }, l))));
 }
+
+// Lot 57 : club annulé (en cours ou à venir) : rappel sur l'accueil, et retour en arrière en un geste.
+function PTClubPauseNote({
+  data,
+  update,
+  notify
+}) {
+  const SPL = window.SeasonPlan,
+    now = PT.dateKey(),
+    pause = SPL && SPL.clubPause ? SPL.clubPause(data, now) : null;
+  if (!pause) return null;
+  return /*#__PURE__*/React.createElement("p", {
+    className: "rain-note club-pause-note"
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "today",
+    size: 18
+  }), /*#__PURE__*/React.createElement("span", null, pause.text), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => {
+      update(s => SPL.resumeClub(s, now));
+      notify('Le club reprend : ton planning est remis comme avant.');
+    }
+  }, "Le club reprend"));
+}
 function PTTodayPlan({
   data,
   update,
@@ -284,6 +308,10 @@ function PTTodayPlan({
       data: data,
       update: update,
       notify: notify
+    }), /*#__PURE__*/React.createElement(PTClubPauseNote, {
+      data: data,
+      update: update,
+      notify: notify
     }), /*#__PURE__*/React.createElement("span", {
       className: "today-plan-tag"
     }, doneToday ? 'Fait' : 'Repos'), /*#__PURE__*/React.createElement("h2", {
@@ -295,7 +323,10 @@ function PTTodayPlan({
     }, nextItem ? `Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.` : 'Plus rien de prévu cette semaine.', " Envie de bouger quand m\xEAme ? Une s\xE9ance courte dans Extra."), /*#__PURE__*/React.createElement("button", {
       className: "text-button",
       onClick: () => go('extra')
-    }, "Ouvrir Extra \u2192"));
+    }, "Ouvrir Extra \u2192"), (data.basketProfile?.practiceDays || []).length > 0 && !SPL.clubPause(data, now) && /*#__PURE__*/React.createElement("button", {
+      className: "text-button",
+      onClick: () => go('mishap', 'cluboff')
+    }, "Entra\xEEnement de club annul\xE9 ? \u2192"));
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
   const rain = SPL && SPL.rainOn ? SPL.rainOn(data, now) : false;
@@ -344,7 +375,8 @@ function PTTodayPlan({
     clubDays = (data.basketProfile?.practiceDays || []).slice().sort((a, b) => a - b).map(i => DAYS_FR[i]);
   const feelY = rec && rec.feel && TLx.FEEL_LABEL ? TLx.FEEL_LABEL[rec.feel] : '';
   const painsNow = PT.activeSymptoms(data);
-  const inputs = [clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
+  const clubPause = SPL && SPL.clubPause ? SPL.clubPause(data, now) : null;
+  const inputs = [clubPause ? clubPause.text : null, clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   return /*#__PURE__*/React.createElement("section", {
     className: `today-plan kind-${plan.kind}`,
     "aria-labelledby": "today-plan-title"
@@ -352,7 +384,11 @@ function PTTodayPlan({
     data: data,
     update: update,
     notify: notify
-  }), rainNote, swapNote, /*#__PURE__*/React.createElement("div", {
+  }), rainNote, swapNote, /*#__PURE__*/React.createElement(PTClubPauseNote, {
+    data: data,
+    update: update,
+    notify: notify
+  }), /*#__PURE__*/React.createElement("div", {
     className: "today-plan-line"
   }, /*#__PURE__*/React.createElement("span", {
     className: "today-plan-tag"

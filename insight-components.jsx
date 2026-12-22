@@ -22,6 +22,13 @@ function PTClubFeel({data,update,notify}){
   return <div className="club-feel" role="group" aria-label={`${what} ?`}><span>{what} ?</span><div className="club-feel-options">{[['light','Léger'],['normal','Normal'],['hard','Intense']].map(([v,l])=><button key={v} type="button" className="chip" onClick={()=>answer(v)}>{l}</button>)}</div></div>;
 }
 
+// Lot 57 : club annulé (en cours ou à venir) : rappel sur l'accueil, et retour en arrière en un geste.
+function PTClubPauseNote({data,update,notify}){
+  const SPL=window.SeasonPlan,now=PT.dateKey(),pause=SPL&&SPL.clubPause?SPL.clubPause(data,now):null;
+  if(!pause)return null;
+  return <p className="rain-note club-pause-note"><PTIcon name="today" size={18}/><span>{pause.text}</span><button className="text-button" onClick={()=>{update(s=>SPL.resumeClub(s,now));notify('Le club reprend : ton planning est remis comme avant.');}}>Le club reprend</button></p>;
+}
+
 function PTTodayPlan({data,update,go,notify}) {
   const plan=PT.todayPlan(data),BP=window.BasketPathway,JP=window.PlayerProfile,p=data.pathway;
   const launch=draft=>{
@@ -111,11 +118,13 @@ function PTTodayPlan({data,update,go,notify}) {
     const restWhy=(TLx&&TLx.explain?TLx.explain(data,now,null):'')||(doneToday?'':'Jour de repos : c’est pendant la récupération que le corps progresse.');
     return <section className="today-plan kind-rest" aria-labelledby="today-plan-title">
       <PTClubFeel data={data} update={update} notify={notify}/>
+      <PTClubPauseNote data={data} update={update} notify={notify}/>
       <span className="today-plan-tag">{doneToday?'Fait':'Repos'}</span>
       <h2 id="today-plan-title">{doneToday?'Séance du jour faite.':dayObj.club.match?'Jour de match.':dayObj.club.practice?'Club ce soir.':'Repos aujourd’hui.'}</h2>
       {restWhy&&<p className="today-plan-why">{restWhy}</p>}
       <p className="fine">{nextItem?`Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.`:'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
       <button className="text-button" onClick={()=>go('extra')}>Ouvrir Extra →</button>
+      {(data.basketProfile?.practiceDays||[]).length>0&&!SPL.clubPause(data,now)&&<button className="text-button" onClick={()=>go('mishap','cluboff')}>Entraînement de club annulé ? →</button>}
     </section>;
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
@@ -133,13 +142,14 @@ function PTTodayPlan({data,update,go,notify}) {
   const BPx=window.BasketPathway,DAYS_FR=['lun','mar','mer','jeu','ven','sam','dim'],clubDays=(data.basketProfile?.practiceDays||[]).slice().sort((a,b)=>a-b).map(i=>DAYS_FR[i]);
   const feelY=rec&&rec.feel&&TLx.FEEL_LABEL?TLx.FEEL_LABEL[rec.feel]:'';
   const painsNow=PT.activeSymptoms(data);
-  const inputs=[clubDays.length?`Club : ${clubDays.join(', ')}${feelY?` · hier : ${feelY}`:''}.`:'Pas de club déclaré.',
+  const clubPause=SPL&&SPL.clubPause?SPL.clubPause(data,now):null;
+  const inputs=[clubPause?clubPause.text:null,clubDays.length?`Club : ${clubDays.join(', ')}${feelY?` · hier : ${feelY}`:''}.`:'Pas de club déclaré.',
     p&&BPx?`Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.`:null,
     painsNow.length?`Douleurs : ${painsNow.map(x=>`${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.`:'Douleurs : aucune signalée.',
     'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   return <section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
-    {rainNote}{swapNote}
+    {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/>
     <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary?` · ${calPrimary.minutes} min`:''}</span>
       <details className="today-plan-more"><summary>Pourquoi ?</summary><ul className="reason-list">{whyAll.map(w=><li key={w}>{w}</li>)}</ul><p className="today-plan-inputs-title">Pris en compte</p><ul className="reason-list today-plan-inputs">{inputs.map(w=><li key={w}>{w}</li>)}</ul></details></div>
     <h2 id="today-plan-title">{calPrimary?calPrimary.label:showPathway?next.day.name:plan.title}</h2>
