@@ -26,7 +26,7 @@
     {id:'break',title:'Ta pause',short:'Durée, raison, ce qui a baissé',required:false,photo:'break'},
     {id:'health',title:'Ta santé',short:'Blessures passées, douleurs du moment',required:true,photo:'health'},
     {id:'body',title:'Ton corps aujourd’hui',short:'Détente, appuis, souffle, force',required:false,photo:'body'},
-    {id:'life',title:'Ta semaine',short:'Jours libres, durée, lieu, matériel, sommeil',required:false,photo:'life'},
+    {id:'life',title:'Ta semaine',short:'Jours libres, durée, lieu, matériel',required:false,photo:'life'},
     {id:'goals',title:'Tes objectifs',short:'Cap, échéance, priorités',required:true,photo:'goals'}
   ];
 
@@ -100,7 +100,6 @@
       {id:'maxMinutes',chapter:'life',type:'single',label:'Durée maximale d’une séance',options:o([['20','20 min'],['30','30 min'],['45','45 min'],['60','1 h'],['75','1 h 15'],['90','1 h 30']])},
       {id:'places',chapter:'life',type:'multi',max:4,label:'Où tu t’entraînes',options:o([['home','À la maison'],['gym','En salle'],['court','Sur un terrain'],['outdoor','Dehors, parc, piste']])},
       {id:'equipment',chapter:'life',type:'equipment',label:'Ton matériel',hint:'Le poids du corps est toujours disponible.'},
-      {id:'sleep',chapter:'life',type:'single',label:'Ton sommeil, en moyenne',options:o([['<6','Moins de 6 h'],['6-7','6 à 7 h'],['7-8','7 à 8 h'],['8+','Plus de 8 h']])},
       {id:'job',chapter:'life',type:'single',label:'Dans la journée, tu es…',options:o([['sit','Assis la plupart du temps'],['stand','Debout, en mouvement'],['physical','Dans un travail physique'],['student','Étudiant']])},
       {id:'stress',chapter:'life',type:'single',label:'Ton niveau de stress ces temps-ci',options:o([['low','Bas'],['mid','Moyen'],['high','Élevé']])},
       // 7. Objectifs
@@ -147,21 +146,24 @@
   }
 
   function blank() { return {answers:{},chapters:{},followups:[],synthesis:null,checkins:[],date:null}; }
+  const SLEEP=/sommeil|\bdors\b|\bdormi|heures par nuit/i;
+  const noSleep=t=>t.split(/(?<=[.!?])\s+/).filter(x=>!SLEEP.test(x)).join(' ');
   function validate(v) {
     if(!v||typeof v!=='object'||Array.isArray(v)) return null;
     const answers={}, given=v.answers&&typeof v.answers==='object'&&!Array.isArray(v.answers)?v.answers:{};
     questions().forEach(q=>{ const x=cleanAnswer(q,given[q.id]); if(x!==undefined) answers[q.id]=x; });
     const chaptersDone={};
     Object.entries(v.chapters&&typeof v.chapters==='object'?v.chapters:{}).forEach(([k,d])=>{ if(chapters.some(c=>c.id===k)&&isoDay(d)) chaptersDone[k]=d; });
-    const followups=(Array.isArray(v.followups)?v.followups:[]).filter(f=>f&&typeof f.question==='string'&&f.question.trim()).slice(-12).map(f=>({
+    // Lot 63 : le sommeil n'est plus suivi : ses anciennes réponses et phrases sont effacées à l'ouverture.
+    const followups=(Array.isArray(v.followups)?v.followups:[]).filter(f=>f&&typeof f.question==='string'&&f.question.trim()&&!SLEEP.test(f.question)).slice(-12).map(f=>({
       id:typeof f.id==='string'?f.id.slice(0,40):String(Math.random()).slice(2,10),
       question:f.question.trim().slice(0,240),answer:typeof f.answer==='string'?f.answer.trim().slice(0,400):'',date:isoDay(f.date)?f.date:today()
     }));
     const s=v.synthesis&&typeof v.synthesis==='object'?v.synthesis:null;
     const synthesis=s&&typeof s.message==='string'?{
-      message:s.message.slice(0,1500),
-      priorities:(Array.isArray(s.priorities)?s.priorities:[]).filter(p=>p&&typeof p.label==='string').slice(0,3).map(p=>({label:p.label.slice(0,80),why:String(p.why||'').slice(0,240)})),
-      risks:(Array.isArray(s.risks)?s.risks:[]).filter(x=>typeof x==='string').slice(0,3).map(x=>x.slice(0,200)),
+      message:noSleep(s.message).slice(0,1500),
+      priorities:(Array.isArray(s.priorities)?s.priorities:[]).filter(p=>p&&typeof p.label==='string'&&!SLEEP.test(`${p.label} ${p.why||''}`)).slice(0,3).map(p=>({label:p.label.slice(0,80),why:String(p.why||'').slice(0,240)})),
+      risks:(Array.isArray(s.risks)?s.risks:[]).filter(x=>typeof x==='string'&&!SLEEP.test(x)).slice(0,3).map(x=>x.slice(0,200)),
       source:s.source==='ai'?'ai':'local',date:isoDay(s.date)?s.date:today()
     }:null;
     return {answers,chapters:chaptersDone,followups,synthesis,checkins:(Array.isArray(v.checkins)?v.checkins:[]).filter(isoDay).slice(-24),date:isoDay(v.date)?v.date:null};
@@ -212,7 +214,7 @@
     const fn=[a.floorRise&&`relevé du sol ${label('floorRise',a.floorRise).toLowerCase()}`,a.run10&&`10 min de course : ${label('run10',a.run10).toLowerCase()}`,a.pushups&&`pompes : ${label('pushups',a.pushups).toLowerCase()}`,a.plank&&`planche : ${label('plank',a.plank).toLowerCase()}`].filter(Boolean);
     const A=AP(); const apLines=A?A.questions.filter(x=>a[`ap-${x.id}`]!==undefined).map(x=>{const v=a[`ap-${x.id}`];return `${x.label.toLowerCase()} : ${(Array.isArray(v)?v:[v]).map(k=>(x.options.find(p=>p[0]===k)||[k,k])[1].toLowerCase()).join(', ')}`;}):[];
     if(fn.length||apLines.length) out.push(`Corps aujourd’hui : ${[...apLines,...fn].join(' ; ')}.`);
-    const life=[a.sessions&&`${a.sessions} séances possibles par semaine`,(a.freeDays||[]).length&&`jours libres ${a.freeDays.map(n=>days[n].toLowerCase()).join(', ')}`,a.slot&&label('slot',a.slot).toLowerCase(),a.maxMinutes&&`${a.maxMinutes} min maximum`,(a.places||[]).length&&labels('places',a.places).join(', ').toLowerCase(),a.sleep&&`sommeil ${label('sleep',a.sleep).toLowerCase()}`,a.job&&label('job',a.job).toLowerCase(),a.stress&&`stress ${label('stress',a.stress).toLowerCase()}`].filter(Boolean);
+    const life=[a.sessions&&`${a.sessions} séances possibles par semaine`,(a.freeDays||[]).length&&`jours libres ${a.freeDays.map(n=>days[n].toLowerCase()).join(', ')}`,a.slot&&label('slot',a.slot).toLowerCase(),a.maxMinutes&&`${a.maxMinutes} min maximum`,(a.places||[]).length&&labels('places',a.places).join(', ').toLowerCase(),a.job&&label('job',a.job).toLowerCase(),a.stress&&`stress ${label('stress',a.stress).toLowerCase()}`].filter(Boolean);
     if(life.length) out.push(`Semaine : ${life.join(', ')}.`);
     if(a.mainGoal) out.push(`Objectif : ${label('mainGoal',a.mainGoal).toLowerCase()}${(a.measurable||[]).length?` ; veut : ${labels('measurable',a.measurable).join(', ').toLowerCase()}`:''}${a.targetWeight?` (poids visé ${a.targetWeight} kg)`:''}${a.deadline?` ; échéance : ${label('deadline',a.deadline).toLowerCase()}`:''}.`);
     if((a.priorities||[]).length) out.push(`Priorités dans l’ordre : ${labels('priorities',a.priorities).join(', ').toLowerCase()}.`);

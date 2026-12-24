@@ -539,7 +539,7 @@ function PTTodayPlan({
     className: "today-plan-line"
   }, /*#__PURE__*/React.createElement("span", {
     className: "today-plan-tag"
-  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' || lighter ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary ? ` · ${calPrimary.minutes} min` : ''), /*#__PURE__*/React.createElement("details", {
+  }, plan.kind === 'rest' ? 'Repos' : plan.kind === 'light' || lighter ? 'Version légère' : plan.kind === 'blocked' ? 'À vérifier' : 'Aujourd’hui', calPrimary && !lighter ? ` · ${calPrimary.minutes} min` : ''), /*#__PURE__*/React.createElement("details", {
     className: "today-plan-more"
   }, /*#__PURE__*/React.createElement("summary", null, "Pourquoi ?"), /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"

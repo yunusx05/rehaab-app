@@ -14,7 +14,7 @@ function withHistory(){
   const s=yunus();
   s.sessions=[session('2026-12-02',{weight:40,effort:6}),session('2026-12-09',{weight:45,effort:7}),
     session('2026-12-16',{weight:50,effort:8,extra:{dayAdjust:{why:'Club intense hier : séance allégée (30 % de séries en moins, sans sauts).',notes:[],removed:[],setsFactor:.7},partial:true}})];
-  s.coachLog=[{id:'c1',date:'2026-12-10',checkin:{form:2,sleep:'mid',soreness:'strong',pain:'no',zones:[]},plan:{decision:'light',why:'Fatigue : volume réduit.',avoidRegions:[]},messages:[],applied:true}];
+  s.coachLog=[{id:'c1',date:'2026-12-10',checkin:{form:2,soreness:'strong',pain:'no',zones:[]},plan:{decision:'light',why:'Fatigue : volume réduit.',avoidRegions:[]},messages:[],applied:true}];
   s.clubLog=[{date:'2026-12-15',feel:'hard'}];
   s.pathway=BP.recordTest(s.pathway,'calf',{left:18,right:20},'2026-12-05');
   s.pathway=BP.recordTest(s.pathway,'calf',{left:21,right:22},'2026-12-19');

@@ -29,7 +29,6 @@
     {id:'diet',multi:true,optional:true,label:'Ton alimentation',options:[['halal','Halal'],['noPork','Sans porc'],['vegetarian','Végétarien'],['lactose','Sans lactose']]},
     {id:'digestion',label:'Ta digestion',options:[['ok','Pas de souci'],['sensitive','Ventre sensible (ballonnements, côlon irritable)']]},
     {id:'fish',label:'Poisson gras (saumon, sardine, maquereau) par semaine',options:[['0','Jamais ou presque'],['1','Une fois'],['2','Deux fois ou plus']]},
-    {id:'sleep',label:'Ton sommeil',options:[['short','Moins de 6 h'],['mid','6 à 7 h'],['good','7 h ou plus']]},
     {id:'caffeine',label:'Café, thé, boissons énergisantes',options:[['none','Rien'],['some','1 à 2 par jour'],['lots','3 ou plus']]},
     {id:'fasting',label:'Tu jeûnes parfois ?',options:[['no','Non'],['ramadan','Oui, pendant le Ramadan'],['often','Oui, régulièrement']]},
     {id:'current',multi:true,optional:true,label:'Ce que tu prends déjà',options:[['whey','Protéine en poudre'],['creatine','Créatine'],['omega3','Oméga-3'],['vitd','Vitamine D'],['magnesium','Magnésium'],['preworkout','Pré-workout']]},
@@ -110,9 +109,9 @@
     const caff=Math.round(a.weight*3/10)*10;
     if(h.includes('heart')||h.includes('meds')) out.push({id:'caffeine',name:'Caféine avant la séance',verdict:'doctor',dose:'—',when:'—',why:'Problème cardiaque, de tension ou traitement en cours : demande d’abord à ton médecin.'});
     else if(a.caffeine==='lots') out.push({id:'caffeine',name:'Caféine avant la séance',verdict:'no',dose:'—',when:'—',why:'Tu en prends déjà beaucoup : en ajouter n’apporte rien et pèse sur ton sommeil.'});
-    else out.push({id:'caffeine',name:'Caféine avant la séance',verdict:a.sleep==='short'||a.trainTime==='evening'?'maybe':'yes',dose:`Environ 3 mg par kg, soit ${caff} mg. Repères EFSA : un expresso ≈ 80 mg, un café filtre (200 ml) ≈ 90 mg.`,
+    else out.push({id:'caffeine',name:'Caféine avant la séance',verdict:a.trainTime==='evening'?'maybe':'yes',dose:`Environ 3 mg par kg, soit ${caff} mg. Repères EFSA : un expresso ≈ 80 mg, un café filtre (200 ml) ≈ 90 mg.`,
       when:'30 à 60 minutes avant la séance ou le match.',why:'Plus de vigilance et d’intensité sur les efforts répétés.',
-      note:a.trainTime==='evening'||a.sleep==='short'?'Elle agit pendant des heures : séance le soir ou sommeil court, saute-la ou garde-la pour les matchs en journée. Le sommeil récupère mieux que la caféine.':'Pas de caféine après le milieu d’après-midi : elle abîme le sommeil.'});
+      note:a.trainTime==='evening'?'Elle agit pendant des heures : pour une séance le soir, saute-la ou garde-la pour les matchs en journée.':'Pas de caféine après le milieu d’après-midi : elle abîme le sommeil.'});
     out.push(a.fish==='2'?{id:'omega3',name:'Oméga-3 (EPA + DHA)',verdict:'no',dose:'—',when:'—',why:'Tu manges déjà du poisson gras deux fois par semaine : le complément n’ajoute rien.'}
       :{id:'omega3',name:'Oméga-3 (EPA + DHA)',verdict:'maybe',dose:'Selon l’étiquette ; l’idéal reste deux portions de poisson gras par semaine.',when:'Avec un repas qui contient du gras (mieux absorbé, moins de remontées).',
         why:'Tu manges peu de poisson gras : les oméga-3 comptent pour le cœur et l’inflammation. L’aliment d’abord, le complément sinon.',note:halal?'Les gélules sont souvent en gélatine bovine ou porcine : prends-les certifiées halal ou en gélatine de poisson.':'',already:cur.includes('omega3')});

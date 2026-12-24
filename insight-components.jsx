@@ -196,7 +196,7 @@ function PTTodayPlan({data,update,go,notify}) {
   return <>{reserveCard}<section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
     {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/>
-    <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary?` · ${calPrimary.minutes} min`:''}</span>
+    <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary&&!lighter?` · ${calPrimary.minutes} min`:''}</span>
       <details className="today-plan-more"><summary>Pourquoi ?</summary><ul className="reason-list">{whyAll.map(w=><li key={w}>{w}</li>)}</ul><p className="today-plan-inputs-title">Pris en compte</p><ul className="reason-list today-plan-inputs">{inputs.map(w=><li key={w}>{w}</li>)}</ul></details></div>
     <h2 id="today-plan-title">{calPrimary?calPrimary.label:showPathway?next.day.name:plan.title}</h2>
     {!calPrimary&&plan.action==='program'&&muscu&&<p className="fine">{muscu.family?.short} · semaine {muscu.progress.currentWeek}/{prog.weeks} · {muscu.family?.days.find(d=>d.key===muscu.progress.nextDay)?.name}</p>}

@@ -19,7 +19,6 @@ async function seed(page,data,route){
 async function state(page){await page.waitForTimeout(300);return page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PT.STORAGE_KEY);}
 async function checkin(page,{pain=true,level=4}={}){
   await page.getByRole('button',{name:'Fatigué',exact:true}).click();
-  await page.getByRole('button',{name:'Moyenne',exact:true}).click();
   await page.getByRole('button',{name:'Légères',exact:true}).click();
   const painQ=page.locator('.coach-q',{hasText:'Une douleur ?'});
   if(pain){
@@ -244,7 +243,6 @@ test('bilan avant séance : genou 3/10, la séance prévue est adaptée (hors li
   await prepare(page);
   await page.getByRole('button',{name:'Quelque chose ne va pas'}).click();
   await page.getByRole('button',{name:'Fatigué',exact:true}).click();
-  await page.getByRole('button',{name:'Moyenne',exact:true}).click();
   await page.getByRole('button',{name:'Légères',exact:true}).click();
   const painQ=page.locator('.coach-q',{hasText:'Une douleur ?'});
   await painQ.getByRole('button',{name:'Oui',exact:true}).click();
@@ -266,7 +264,6 @@ test('bilan avant séance : douleur 8/10 = repos proposé, la séance est annul�
   await prepare(page);
   await page.getByRole('button',{name:'Quelque chose ne va pas'}).click();
   await page.getByRole('button',{name:'Correct',exact:true}).click();
-  await page.getByRole('button',{name:'Bonne',exact:true}).click();
   await page.getByRole('button',{name:'Aucune',exact:true}).click();
   const painQ=page.locator('.coach-q',{hasText:'Une douleur ?'});
   await painQ.getByRole('button',{name:'Oui',exact:true}).click();
@@ -286,7 +283,6 @@ test('lot 38 : gêne signalée au bilan du coach : la séance garde un seul pass
   await prepare(page);
   await page.getByRole('button',{name:'Quelque chose ne va pas'}).click();
   await page.getByRole('button',{name:'Fatigué',exact:true}).click();
-  await page.getByRole('button',{name:'Moyenne',exact:true}).click();
   await page.getByRole('button',{name:'Légères',exact:true}).click();
   const painQ=page.locator('.coach-q',{hasText:'Une douleur ?'});
   await painQ.getByRole('button',{name:'Oui',exact:true}).click();

@@ -16,6 +16,7 @@ async function open(page,data,w,h){
 for(const [w,h] of [[390,844],[375,667],[320,568]]) test(`séance ${w}×${h} : vidéo, répétitions et « Fait » sans défiler`,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await open(page,live(['goblet-db','db-row']),w,h);
+  await page.locator('.load-options button[data-kg="10"]').click();
   const fait=page.getByRole('button',{name:'Fait',exact:true});
   await expect(page.locator('.live-target')).toContainText('répétitions');
   for(const el of [page.locator('.live-visual .demo'),page.locator('.live-target strong'),fait,page.getByRole('button',{name:'Une douleur ?'})]) await expect(el).toBeInViewport({ratio:1});

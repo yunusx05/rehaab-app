@@ -67,6 +67,11 @@ function PTIcon({
     }), /*#__PURE__*/React.createElement("path", {
       d: "M16 8V3H3v13h5"
     })),
+    list: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("path", {
+      d: "M9 6h11M9 12h11M9 18h11"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M4.5 6h.01M4.5 12h.01M4.5 18h.01"
+    })),
     today: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("path", {
       d: "M4 11h16v9H4zM8 4v4m8-4v4M4 7h16v4H4z"
     }), /*#__PURE__*/React.createElement("path", {
@@ -431,6 +436,8 @@ function PTEquipment({
     onClick: () => setShowAll(!showAll)
   }, showAll ? 'Afficher seulement mon matériel' : 'Autre matériel disponible aujourd’hui'));
 }
+// Lot 63 : pendant la séance, les gestes debout ou assis (l'homme tient au centre) sont agrandis ; au sol ou en déplacement, l'image reste entière.
+const ptZoomDemo = e => e.kind === 'strength' && !e.floor && ['squat', 'hinge', 'push', 'pull', 'calf', 'arms'].includes(e.pattern) && !/push-?up|plank|climber|copenhagen|bridge|thrust|bear|dip/.test(e.id);
 // minimal (séance, aperçu) : vidéo en boucle sans contrôles natifs ni légende, un seul bouton pause en bas à droite.
 function PTDemo({
   exercise,
@@ -499,7 +506,7 @@ function PTDemo({
   return /*#__PURE__*/React.createElement("div", {
     className: "movement-demo"
   }, unavailable, /*#__PURE__*/React.createElement("div", {
-    className: `demo${!play ? ' paused' : ''}${frame === 1 ? ' show-end' : ''}${primary && media?.poster ? ' has-backdrop' : ''}`,
+    className: `demo${!play ? ' paused' : ''}${frame === 1 ? ' show-end' : ''}${primary && media?.poster ? ' has-backdrop' : ''}${minimal && ptZoomDemo(exercise) ? ' is-zoomed' : ''}`,
     style: primary && media?.poster ? {
       '--backdrop': `url(${media.poster})`
     } : undefined

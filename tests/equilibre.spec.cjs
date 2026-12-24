@@ -104,7 +104,7 @@ test('remise à zéro : profil et tests effacés, matériel et historique gardé
 test('nutrition : repères, horaires autour de la séance, compléments adaptés',()=>{
   let s=player();
   expect(BN.plan(s).ok).toBe(false);
-  s=BN.save(s,{...BN.prefill(s),goal:'recomp',formula:'male',activity:'light',trainTime:'evening',meals:'3',diet:['halal'],digestion:'sensitive',fish:'0',sleep:'mid',caffeine:'some',fasting:'ramadan',health:['kidney']});
+  s=BN.save(s,{...BN.prefill(s),goal:'recomp',formula:'male',activity:'light',trainTime:'evening',meals:'3',diet:['halal'],digestion:'sensitive',fish:'0',caffeine:'some',fasting:'ramadan',health:['kidney']});
   const p=BN.plan(s);
   expect(p.ok).toBe(true);
   expect(p.macros.protein).toBe(165);

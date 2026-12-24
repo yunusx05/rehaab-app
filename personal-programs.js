@@ -180,8 +180,6 @@
   const READINESS_QUESTIONS = [
     {id:'energy', label:'Ton énergie, là, maintenant ?', options:[
       {value:0, label:'À plat'}, {value:1, label:'Moyenne'}, {value:2, label:'En forme'}]},
-    {id:'sleep', label:'La nuit dernière ?', options:[
-      {value:0, label:'Mauvaise'}, {value:1, label:'Correcte'}, {value:2, label:'Bonne'}]},
     {id:'soreness', label:'Courbatures ou raideurs ?', options:[
       {value:0, label:'Beaucoup'}, {value:1, label:'Un peu'}, {value:2, label:'Aucune'}]}
   ];
@@ -198,7 +196,7 @@
   ];
   const readinessById = id => READINESS_LEVELS.find(l => l.id === id) || READINESS_LEVELS[2];
 
-  // Somme des trois réponses (0 à 6) ramenée à un niveau. Score inconnu ou partiel : on ne dégrade rien.
+  // Somme des deux réponses (0 à 4) ramenée à un niveau. Score inconnu ou partiel : on ne dégrade rien.
   function readinessLevel(answers) {
     const values = READINESS_QUESTIONS.map(q => {
       const v = Number(answers && answers[q.id]);
@@ -206,7 +204,7 @@
     });
     if (values.some(v => v === null)) return {...readinessById('normal'), score:null, complete:false};
     const score = values.reduce((n, v) => n + v, 0);
-    const id = score <= 1 ? 'spent' : score <= 3 ? 'low' : score <= 5 ? 'normal' : 'high';
+    const id = score <= 0 ? 'spent' : score <= 2 ? 'low' : score <= 3 ? 'normal' : 'high';
     return {...readinessById(id), score, complete:true, answers:{...answers}};
   }
 

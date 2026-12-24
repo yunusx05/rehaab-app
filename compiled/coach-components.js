@@ -82,7 +82,6 @@ const ptCoachPains = (c, plan) => c.zones.map(z => {
 const ptCoachLabel = (list, v) => list.find(o => o.value === v)?.label || '';
 const ptCoachBlank = () => ({
   form: null,
-  sleep: null,
   soreness: null,
   pain: null,
   zones: [],
@@ -124,16 +123,11 @@ const ptCoachToday = data => ptCoachEntry([...(data.coachLog || [])].reverse().f
 
 // Bilan en une phrase lisible : c'est aussi le premier message envoyé au coach.
 function ptCoachSummary(c) {
-  const sleep = {
-      bad: 'mauvais',
-      mid: 'moyen',
-      good: 'bon'
-    }[c.sleep],
-    sore = {
-      none: 'aucune',
-      light: 'légères',
-      strong: 'fortes'
-    }[c.soreness];
+  const sore = {
+    none: 'aucune',
+    light: 'légères',
+    strong: 'fortes'
+  }[c.soreness];
   const yesterday = c.basketYesterday === 'none' ? 'non' : `${c.basketYesterday === 'match' ? 'match' : 'entraînement'}${c.basketIntensity ? `, ${{
     light: 'léger',
     medium: 'moyen',
@@ -145,7 +139,7 @@ function ptCoachSummary(c) {
     tomorrow: 'demain'
   }[c.basketSoon];
   const pain = c.pain === 'yes' ? `${c.zones.map(z => COACH_ZONES.find(x => x.id === z)?.label.toLowerCase()).join(', ') || 'zone non précisée'} à ${c.painLevel}/10${c.redFlags ? ', avec gonflement, douleur la nuit, instabilité ou fourmillements' : ''}` : 'aucune';
-  return `Bilan du jour : forme ${c.form}/5 (${ptCoachLabel(COACH_FORM, c.form)}) ; sommeil ${sleep} ; courbatures ${sore} ; douleur : ${pain} ; basket hier : ${yesterday} ; basket prévu : ${soon} ; temps dispo ${c.minutes} min.${c.note.trim() ? ` Note : ${c.note.trim()}` : ''}`;
+  return `Bilan du jour : forme ${c.form}/5 (${ptCoachLabel(COACH_FORM, c.form)}) ; courbatures ${sore} ; douleur : ${pain} ; basket hier : ${yesterday} ; basket prévu : ${soon} ; temps dispo ${c.minutes} min.${c.note.trim() ? ` Note : ${c.note.trim()}` : ''}`;
 }
 
 // Semaine commune (club déclaré, séances de l'app) et conseil du jour calculé par l'app.
@@ -334,7 +328,7 @@ function ptCoachLocal(c, data) {
     target,
     why: ''
   };
-  const tired = c.form <= 2 || c.sleep === 'bad' || c.soreness === 'strong' || c.basketYesterday !== 'none' && c.basketIntensity === 'hard';
+  const tired = c.form <= 2 || c.soreness === 'strong' || c.basketYesterday !== 'none' && c.basketIntensity === 'hard';
   if (c.pain === 'yes' && (c.painLevel >= 7 || c.redFlags)) Object.assign(plan, {
     decision: 'rest',
     why: 'Douleur forte ou signe inhabituel.'
@@ -437,7 +431,7 @@ function ptCoachApply({
     date: today,
     equipment: data.owned,
     minutes: plan.minutes || c.minutes,
-    energy: c.form <= 2 || c.sleep === 'bad' ? 'low' : 'normal',
+    energy: c.form <= 2 ? 'low' : 'normal',
     motivation: c.form <= 2 ? 'low' : 'normal'
   };
   const state = {
@@ -679,11 +673,6 @@ function ptPreCheckClub(data) {
 // Réponses du bilan → questions de forme du programme de muscu (mêmes trois axes).
 const ptPreCheckReadiness = c => ({
   energy: c.form <= 2 ? 0 : c.form === 3 ? 1 : 2,
-  sleep: {
-    bad: 0,
-    mid: 1,
-    good: 2
-  }[c.sleep],
   soreness: {
     strong: 0,
     light: 1,
@@ -748,7 +737,6 @@ function PTPreCheck({
       checkin: {
         ...c,
         form: 4,
-        sleep: 'good',
         soreness: 'none',
         pain: 'no'
       },
@@ -769,7 +757,7 @@ function PTPreCheck({
       }
     }));
   };
-  const missing = c.form == null || !c.sleep || !c.soreness || !c.pain || c.pain === 'yes' && !c.zones.length;
+  const missing = c.form == null || !c.soreness || !c.pain || c.pain === 'yes' && !c.zones.length;
   // Applique la décision à la séance prévue. Repos et soin vif : on propose, l'utilisateur choisit.
   const apply = entry => {
     const p = entry.plan,
@@ -778,7 +766,7 @@ function PTPreCheck({
       ...(plan.check || data.checkIn),
       date: today,
       minutes,
-      energy: c.form <= 2 || c.sleep === 'bad' ? 'low' : 'normal',
+      energy: c.form <= 2 ? 'low' : 'normal',
       motivation: c.form <= 2 ? 'low' : 'normal'
     };
     const state = {
@@ -991,21 +979,6 @@ function PTPreCheck({
     value: c.form,
     onChange: v => set('form', v)
   })), /*#__PURE__*/React.createElement(PTCoachQ, {
-    title: "Ta nuit"
-  }, /*#__PURE__*/React.createElement(PTChips, {
-    options: [{
-      value: 'bad',
-      label: 'Mauvaise'
-    }, {
-      value: 'mid',
-      label: 'Moyenne'
-    }, {
-      value: 'good',
-      label: 'Bonne'
-    }],
-    value: c.sleep,
-    onChange: v => set('sleep', v)
-  })), /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Courbatures"
   }, /*#__PURE__*/React.createElement(PTChips, {
     options: [{
@@ -1124,7 +1097,7 @@ function PTCoach({
     ...x,
     [k]: v
   }));
-  const missing = c.form == null || !c.sleep || !c.soreness || !c.pain || !c.basketYesterday || !c.basketSoon || c.pain === 'yes' && !c.zones.length || c.basketYesterday !== 'none' && !c.basketIntensity;
+  const missing = c.form == null || !c.soreness || !c.pain || !c.basketYesterday || !c.basketSoon || c.pain === 'yes' && !c.zones.length || c.basketYesterday !== 'none' && !c.basketIntensity;
   const save = fn => update(s => ({
     ...s,
     coachLog: fn(s.coachLog || []).slice(-60)
@@ -1277,21 +1250,6 @@ function PTCoach({
     options: COACH_FORM,
     value: c.form,
     onChange: v => set('form', v)
-  })), /*#__PURE__*/React.createElement(PTCoachQ, {
-    title: "Ta nuit"
-  }, /*#__PURE__*/React.createElement(PTChips, {
-    options: [{
-      value: 'bad',
-      label: 'Mauvaise'
-    }, {
-      value: 'mid',
-      label: 'Moyenne'
-    }, {
-      value: 'good',
-      label: 'Bonne'
-    }],
-    value: c.sleep,
-    onChange: v => set('sleep', v)
   })), /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Courbatures"
   }, /*#__PURE__*/React.createElement(PTChips, {

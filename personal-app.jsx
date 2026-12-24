@@ -13,7 +13,7 @@ const ptZone=(x,y)=><>{ptZoneBody}<circle cx={x} cy={y} r="2.6" fill="currentCol
 function PTIcon({name,size=22}) {
   const paths={
     pause:<path d="M8 5v14M16 5v14"/>,food:<><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6"/><path d="M17 21V3c-2 1-3.5 4-3.5 8 0 2 1.2 3 3.5 3"/></>,copy:<><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></>,
-    today:<><path d="M4 11h16v9H4zM8 4v4m8-4v4M4 7h16v4H4z"/><path d="m9 15 2 2 4-4"/></>,
+    list:<><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></>,today:<><path d="M4 11h16v9H4zM8 4v4m8-4v4M4 7h16v4H4z"/><path d="m9 15 2 2 4-4"/></>,
     chart:<><path d="M4 4v16h16M8 15l4-5 4 2 5-7"/></>,
     profile:<><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>,
     arrow:<path d="m9 5 7 7-7 7M4 12h12"/>,back:<path d="m14 5-7 7 7 7M7 12h13"/>,
@@ -62,6 +62,8 @@ function PTEquipment({selected,onChange,owned,inventory=false}) {
   const visible=showAll?PT.equipment:PT.equipment.filter(e=>owned.includes(e.id));
   return <div className="stack"><div className="choice-grid">{visible.map(e=><button className="choice" type="button" key={e.id} aria-pressed={selected.includes(e.id)||e.id==='bodyweight'} onClick={()=>e.id!=='bodyweight'&&onChange(toggleId(selected,e.id))}><div className="choice-icon"><PTIcon name={e.icon}/></div>{e.label}{e.id==='bodyweight'&&<small>Toujours disponible</small>}</button>)}</div>{!inventory&&<button className="text-button" onClick={()=>setShowAll(!showAll)}>{showAll?'Afficher seulement mon matériel':'Autre matériel disponible aujourd’hui'}</button>}</div>;
 }
+// Lot 63 : pendant la séance, les gestes debout ou assis (l'homme tient au centre) sont agrandis ; au sol ou en déplacement, l'image reste entière.
+const ptZoomDemo=e=>e.kind==='strength'&&!e.floor&&['squat','hinge','push','pull','calf','arms'].includes(e.pattern)&&!/push-?up|plank|climber|copenhagen|bridge|thrust|bear|dip/.test(e.id);
 // minimal (séance, aperçu) : vidéo en boucle sans contrôles natifs ni légende, un seul bouton pause en bas à droite.
 function PTDemo({exercise,minimal=false}) {
   const reduced=usePTMotionPreference(),media=window.RehaabMedia?.[exercise.id],url=media?.video;
@@ -77,7 +79,7 @@ function PTDemo({exercise,minimal=false}) {
   if(still)return <div className="movement-demo">{unavailable}<div className="demo demo-still"><img src={still} alt={`Illustration : ${exercise.name}`} onError={()=>setStillFailed(true)}/></div>{!minimal&&<div className="demo-controls"><span>Illustration · suis les repères ci-dessous</span></div>}</div>;
   // Lot 56 : sans vidéo ni photos, un message clair et les consignes du mouvement (jamais une autre variante à la place).
   if(!primary&&!frames)return <div className="demo-fallback"><PTIcon name={ptKindIcon(exercise)} size={44}/><span>{url||media?.frames||media?.card?'Vidéo indisponible pour l’instant (connexion ?) : suis les consignes.':'Pas de vidéo pour ce mouvement : suis les consignes.'}</span><ol className="demo-fallback-steps">{(exercise.instructions||[]).slice(0,3).map((line,i)=><li key={i}>{line}</li>)}</ol>{(failed||photosFailed||stillFailed)&&<button className="demo-retry" onClick={retry}>Réessayer la vidéo</button>}</div>;
-  return <div className="movement-demo">{unavailable}<div className={`demo${!play?' paused':''}${frame===1?' show-end':''}${primary&&media?.poster?' has-backdrop':''}`} style={primary&&media?.poster?{'--backdrop':`url(${media.poster})`}:undefined}>
+  return <div className="movement-demo">{unavailable}<div className={`demo${!play?' paused':''}${frame===1?' show-end':''}${primary&&media?.poster?' has-backdrop':''}${minimal&&ptZoomDemo(exercise)?' is-zoomed':''}`} style={primary&&media?.poster?{'--backdrop':`url(${media.poster})`}:undefined}>
     {primary?<video key={attempt} ref={video} muted playsInline loop controls={!minimal} disablePictureInPicture={minimal} disableRemotePlayback={minimal} preload="metadata" poster={media?.poster} src={primary} onError={()=>setFailed(true)} aria-label={`Démonstration vidéo de ${exercise.name}`}/>:<><img src={`media/${frames}/0.webp`} alt={`${exercise.name} : départ`} onError={()=>setPhotosFailed(true)}/><img className="second" src={`media/${frames}/1.webp`} alt={`${exercise.name} : arrivée`} onError={()=>setPhotosFailed(true)}/></>}
     {minimal&&<button type="button" className="demo-pause" aria-label={play?'Mettre la démo en pause':'Lire la démo'} onClick={()=>setPlay(!play)}><PTIcon name={play?'pause':'play'} size={18}/></button>}
     </div>{!minimal&&<div className="demo-controls"><span>{primary?'Vidéo en boucle':media?.generated?'Illustration IA · 2 positions':'Départ ↔ arrivée · 2 positions'}</span><div className="media-meta">{primary&&media.credit&&<a className="media-credit" href="media/ATTRIBUTION.md" target="_blank" rel="noreferrer" title={media.credit} aria-label={`Crédits de la vidéo : ${media.credit}`}>CC</a>}<button className="text-button" onClick={()=>setPlay(!play)}><PTIcon name={play?'pause':'play'} size={16}/>{play?'Pause démo':'Lire la démo'}</button></div></div>}{!primary&&!play&&!minimal&&<div className="position-switch"><button aria-pressed={frame===0} onClick={()=>setFrame(0)}>Départ</button><button aria-pressed={frame===1} onClick={()=>setFrame(1)}>Arrivée</button></div>}</div>;

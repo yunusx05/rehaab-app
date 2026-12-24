@@ -43,10 +43,12 @@ test('séance : unilatéral en répétitions, « Fait » vaut pour un côté, pu
   await page.getByRole('button',{name:'Je suis prêt',exact:true}).click();
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
   await expect(page.locator('.side-badge')).toHaveText('Côté gauche');
-  // Lot 58 : l'utilité terrain et la liste de la séance sont dans la feuille « Consignes ».
+  // Lot 58 : l'utilité terrain est dans la feuille « Consignes ». Lot 63 : la liste a son bouton, « Ma séance ».
   await page.getByRole('button',{name:'Consignes',exact:true}).click();
-  await expect(page.locator('.live-guide .live-why')).not.toBeEmpty();await expect(page.locator('.live-guide .session-list li')).toHaveCount(1);
+  await expect(page.locator('.live-guide .live-why')).not.toBeEmpty();
   await page.getByRole('button',{name:'Fermer les consignes'}).click();
+  await page.getByRole('button',{name:'Voir toute la séance'}).click();await expect(page.locator('.live-guide .session-list li')).toHaveCount(1);
+  await page.getByRole('button',{name:'Fermer la liste'}).click();
   await page.getByRole('button',{name:'Fait · côté gauche',exact:true}).click();
   await expect(page.locator('.live-countdown')).toContainText('Change de côté');
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
@@ -58,15 +60,18 @@ test('séance : unilatéral en répétitions, « Fait » vaut pour un côté, pu
   expect(row.done).toBe(true);expect(Number(row.left)).toBeGreaterThan(0);expect(row.left).toBe(row.right);
 });
 
-test('séance : « Fait » sans charge connue valide quand même, sans ouvrir la saisie',async({page})=>{
+test('séance : sans charge connue, « Fait » attend ton choix ; un appui suffit pour toutes les séries',async({page})=>{
   const data=base();const p=plan(data,['db-press'],{sets:2});data.draft=started(data,p);data.draft.entries['db-press'].forEach(r=>r.weight='');
   await seed(page,data,'session');
   await page.getByRole('button',{name:'Je suis prêt',exact:true}).click();
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
+  await page.getByRole('button',{name:'Choisis ta charge',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('.rest-screen')).toHaveCount(0);
+  await page.getByRole('button',{name:'12,5 kg',exact:true}).click();
   await page.getByRole('button',{name:'Fait',exact:true}).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.rest-screen')).toBeVisible();
-  expect((await state(page)).draft.entries['db-press'][0]).toMatchObject({done:true,weight:'',result:'passed'});
+  const rows=(await state(page)).draft.entries['db-press'];
+  expect(rows[0]).toMatchObject({done:true,weight:'12.5',result:'passed'});expect(rows[1].weight).toBe('12.5');
 });
 
 test('vidéo : en boucle, sans contrôles natifs, un seul bouton pause',async({page})=>{

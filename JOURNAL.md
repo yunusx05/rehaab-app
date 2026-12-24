@@ -563,3 +563,20 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Pas testé sur iPhone, ni avec ses vraies données. Le protocole hanche s'active à la main : Extra → Protocole hanche.
 - Doses absentes de la vidéo (séance 3, routines 2 et 3, cycle 2) : repères de l'app, pas ceux du kiné.
 - Mis en ligne le 24/12 à sa demande.
+
+## 2026-12-24 — Lot 63 « Charges au doigt, vidéo en grand » (v116)
+
+**Demande** (essai de la v115 et export du jour) : vidéo plus grande pendant la séance ; choisir sa charge pendant la séance, avec « pareil » ou « plus » proposé, sans texte ; bouton pour voir toute la séance ; supprimer le sommeil ; corriger les erreurs relevées dans l'export.
+
+**Fait**
+- Vidéo : elle occupe environ la moitié de l'écran ou plus (mesuré à 390×844, 390×664, 375×667, 320×568). Les gestes debout ou assis sont agrandis de 40 % (bords gauche et droit rognés) ; au sol ou en déplacement, l'image reste entière. En-tête posé sur la vidéo, commandes sur la ligne de « Fait ».
+- Charges : bande de paliers sous les répétitions, aussi pendant le repos. « = » : la dernière fois ; « ↑ » : un palier de plus. Proposition déjà sélectionnée ; première fois ou douleur : « Choisis ta charge » attend un appui. Un choix vaut pour toutes les séries restantes. « Sans » = sans charge (`weight:'0'`).
+- Règle de hausse (`PT.loadAdvice`) : 2 séances de suite réussies à la même charge (3 si le palier dépasse 10 % et 2,5 kg), sans douleur, effort 8/10 au plus. Jamais un jour de fatigue, de reprise ou de gêne. Plus de 3 semaines sans l'exercice : environ 10 % de moins. La marge (répétitions en réserve) n'est plus obligatoire. Une charge notée une fois compte pour les séries suivantes, historique compris.
+- « Ma séance » : liste complète (échauffement, exercices, charges, retour au calme), toucher un exercice y va ; aussi sur l'écran « Prêt ? ».
+- Gêne après une séance : 48 h avec un tiers de séries en moins, sans saut ni travail de jambes en plus. L'accueil affiche « Version légère » au lieu de « Récupération active ».
+- « Pic de charge » seulement à partir de 3 séances en 7 jours. « Bloc kiné (n) » compte les mouvements présents. « Semaine 4 allégée » n'apparaît plus en semaine 1.
+- Sommeil : questions retirées (coach, programme, dossier, nutrition), anciennes réponses effacées à l'ouverture, consigne au coach de ne plus en parler.
+- Tests : `tests/charges.spec.cjs`, dont la reprise d'une séance commencée avec l'ancienne version.
+
+**À savoir**
+- Pas testé sur iPhone. Le cadrage automatique sur la personne a été essayé puis abandonné à sa demande.
