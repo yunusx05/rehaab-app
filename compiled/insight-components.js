@@ -418,7 +418,12 @@ function PTTodayPlan({
     size: 18
   })), whyLine && /*#__PURE__*/React.createElement("p", {
     className: "today-plan-why"
-  }, whyLine), dayItems.filter(x => x !== calPrimary).length > 0 && /*#__PURE__*/React.createElement("ul", {
+  }, whyLine), typeof PTPlaceNote === 'function' && calPrimary && /*#__PURE__*/React.createElement(PTPlaceNote, {
+    data: data,
+    update: update,
+    notify: notify,
+    item: calPrimary
+  }), dayItems.filter(x => x !== calPrimary).length > 0 && /*#__PURE__*/React.createElement("ul", {
     className: "today-program",
     "aria-label": "Programme du jour"
   }, dayItems.filter(x => x !== calPrimary).map(x => /*#__PURE__*/React.createElement("li", {

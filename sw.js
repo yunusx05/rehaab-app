@@ -1487,7 +1487,25 @@ const PRECACHE_MEDIA = [
   './media/videos/yt/side-plank-clam.mp4',
   './media/videos/yt/side-plank-clam.webp',
   './media/videos/yt/pelvic-drop.mp4',
-  './media/videos/yt/pelvic-drop.webp'
+  './media/videos/yt/pelvic-drop.webp',
+  './media/videos/yt/home-lateral-run.mp4',
+  './media/videos/yt/home-lateral-run.webp',
+  './media/videos/yt/home-ladder-run.mp4',
+  './media/videos/yt/home-ladder-run.webp',
+  './media/videos/yt/home-sprint.mp4',
+  './media/videos/yt/home-sprint.webp',
+  './media/videos/yt/home-plot-balance.mp4',
+  './media/videos/yt/home-plot-balance.webp',
+  './media/videos/yt/home-front-back.mp4',
+  './media/videos/yt/home-front-back.webp',
+  './media/videos/yt/home-diag-shuffle.mp4',
+  './media/videos/yt/home-diag-shuffle.webp',
+  './media/videos/yt/home-in-out.mp4',
+  './media/videos/yt/home-in-out.webp',
+  './media/videos/yt/home-carioca.mp4',
+  './media/videos/yt/home-carioca.webp',
+  './media/videos/yt/home-c-skip.mp4',
+  './media/videos/yt/home-c-skip.webp'
 ];
 const clipFetches = new Set();
 // Only the app shell and its public libraries are cached. Account, profile and sync traffic must always hit the network.

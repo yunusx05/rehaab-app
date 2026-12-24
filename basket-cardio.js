@@ -54,6 +54,30 @@
   const SAND_SOFT = ['sand-barefoot-walk','sand-lunge-walk','sand-bear-crawl'];
   const KIND_IDS = Object.keys(KINDS);
 
+  // Lot 60 : les mêmes cardios à la maison, dans 2 m × 2 m. Un niveau de plus = un geste ou un tour de plus.
+  // Le geste rapide d'abord (frais), puis les déplacements, le freinage à la fin.
+  const HOME = {
+    court:{title:'Cardio maison · appuis et sprints sur place',
+      why:'Même travail que les navettes : partir vite, glisser bas, freiner net. Seule la course lancée manque.',
+      levels:[['home-sprint','home-lateral-run','home-diag-shuffle','drop-squat'],['home-sprint','home-lateral-run','home-diag-shuffle','home-front-back','drop-squat'],
+        ['home-sprint','home-diag-shuffle','home-in-out','home-lateral-run','home-plot-balance','lateral-drop-stick'],['home-sprint','home-diag-shuffle','home-carioca','home-lateral-run','lateral-drop-stick']]},
+    run:{title:'Cardio maison · course sur place',
+      why:'Même souffle que le fractionné : des efforts courts répétés, avec des appuis légers.',
+      levels:[['run-in-place','home-ladder-run','home-sprint','bike-interval'],['run-in-place','home-ladder-run','home-sprint','home-front-back','bike-interval'],
+        ['run-in-place','home-c-skip','home-ladder-run','home-sprint','home-front-back','bike-interval'],['home-sprint','run-in-place','home-ladder-run','home-front-back','bike-interval']]},
+    sand:{title:'Cardio maison · rebonds et sauts',
+      why:'Rebonds, poussées de côté et sauts, comme dans le sable. Le sol est plus dur : moins de sauts, réceptions silencieuses.',
+      levels:[['lb-pogo','home-lateral-run','home-plot-balance','squat'],['lb-pogo','lb-skater','home-lateral-run','home-plot-balance','squat'],
+        ['lb-pogo','lb-skater','pause-squat-jump','home-lateral-run','home-plot-balance'],['lb-pogo','lb-skater','pause-squat-jump','home-lateral-run','home-plot-balance']]}
+  };
+  // Sans impact (douleur, consigne médicale, semaine chargée, voisins) : aucun saut, le souffle reste.
+  const HOME_SOFT = ['stepjack','shadow-box','squat','mountain-climber','march'];
+  const HOME_DOSES = [{sets:3,seconds:20,rest:35},{sets:3,seconds:25,rest:30},{sets:3,seconds:30,rest:30},{sets:4,seconds:30,rest:20}];
+  // Réglage lu dans le calendrier : jour à la maison ? séances sans bruit ?
+  function atHome(state,date) {const SP=lib('SeasonPlan','./season-plan.js');return !!(SP&&SP.outsideOn&&!SP.outsideOn(state,date));}
+  const homeQuiet = state => !!(state&&state.calendar&&state.calendar.homeQuiet===true)||!!(state&&state.checkIn&&(state.checkIn.constraints||[]).includes('quiet'));
+  const NOT_HOME = ['court','outdoor','sand','hoop'];
+
   // Fréquence choisie par le joueur : 0 à 3 séances par semaine (3 par défaut depuis le lot 32 : le souffle est son premier point faible).
   // L'ancien réglage par défaut (« 2 », jamais choisi à la main) passe à 3 ; un 0 ou un 1 choisi avant reste tel quel.
   function blank() {return {perWeek:3};}
@@ -115,6 +139,7 @@
   function plan(PT, PP, state, kind, {now=today(), phase='', soft: forceSoft=false, softWhy=''}={}) {
     if(kind==='wod') return wodPlan(PT,PP,state,{now,phase,soft:forceSoft});
     if(!KINDS[kind]) return {error:'Séance cardio introuvable.'};
+    if(atHome(state,now)) return homePlan(PT,PP,state,kind,{now,phase,forceSoft,softWhy});
     // Séance sable impossible (pluie, pas de terrain) : fractionné de course à la place, compté comme la séance sable.
     const k=kind==='sand'?{...KINDS.run,key:KINDS.sand.key}:KINDS[kind];
     const safety=PT.safety(state);
@@ -165,6 +190,55 @@
     const exercises=[ex];
     return {id:PT.uid(),title:soft?`Cardio · ${chosen.id==='bike-interval'?'vélo par intervalles':'marche vive'}`:k.id==='court'?k.title:indoor?'Cardio · fractionné sur le terrain couvert':k.title,source:'cardio',cardioKind:kind,cardioLevel:level,cardioSoft:soft,
       focus:'cardio',format:'classic',exercises,check,reasons,warmupSeconds:240,estimatedMinutes:Math.ceil((240+PT.estimateSeconds(exercises,'classic'))/60)+3,
+      status:'preview',entries:{},createdAt:new Date().toISOString()};
+  }
+
+  // Lot 60 : cardio du planning fait à la maison. Même sorte (cardioKind) : il compte pour la semaine et pour la progression de niveau.
+  function homePlan(PT, PP, state, kind, {now, phase, forceSoft, softWhy}) {
+    const safety=PT.safety(state);
+    if(safety.blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};
+    const owned=(state.owned||['bodyweight']).filter(n=>!NOT_HOME.includes(n)),quiet=homeQuiet(state);
+    let impact=forceSoft?{ok:false,why:softWhy||'Semaine chargée (club, match, jambes lourdes) : le cardio de cette semaine se fait sans impact.'}:impactStatus(state,phase);
+    if(impact.ok&&quiet) impact={ok:false,quiet:true,why:'Version silencieuse : aucun saut, pour les voisins. Le souffle travaille quand même.'};
+    const lv=levelOf(state,kind,now),level=impact.ok&&impact.gentle?Math.min(lv.level,1):lv.level;
+    const constraints=[...new Set([...(state.checkIn&&state.checkIn.constraints||[]),...(quiet?['quiet']:[])])];
+    const check={...state.checkIn,equipment:owned,home:true,focus:'cardio',format:'circuit',minutes:20,date:now,guided:2,constraints,impactCleared:impact.ok};
+    const ctx={...PT.context(state,check),low:false,avoidImpact:!impact.ok};
+    const all=PT.allExercises(state),ok=e=>e&&!(e.impact&&!impact.ok)&&PT.allowed(e,state,check,ctx)&&(!PP||PP.tolerates(e,safety.active));
+    const H=HOME[kind],rope=kind==='rope'&&impact.ok?find(all,'rope'):null,bike=find(all,'bike-interval');
+    const reasons=['Séance cardio régulière, hors parcours : elle ne fait pas avancer ton programme.'];
+    let exercises,soft=!impact.ok,title,format='circuit',warmupSeconds=240;
+    // Corde (déjà faite à la maison) et vélo sans impact : un seul mouvement par intervalles, comme d'habitude.
+    const single=ok(rope)?rope:(soft||kind==='rope')&&ok(bike)?bike:null;
+    if(single){
+      soft=single!==rope;format='classic';
+      const d=KINDS[kind].doses[level],sets=soft?Math.min(d.sets,8):d.sets,seconds=soft?Math.max(30,Math.min(d.seconds,40)):d.seconds,rest=soft?Math.max(45,d.rest):d.rest;
+      const name=soft?single.name:KINDS.rope.label;
+      exercises=[{...PT.makePrescription(single,'classic',20,ctx),sets,seconds,rest,measure:'seconds',name:`${name} · ${seconds} s / ${rest} s`,transfer:KINDS[kind].why,
+        instructions:soft?['Résistance modérée, cadence rapide pendant le temps de travail.','Récupère en pédalant très doucement.']:KINDS.rope.how}];
+      title=soft?'Cardio · vélo par intervalles':KINDS.rope.title;
+      if(kind==='rope'&&soft&&impact.ok) reasons.push('Pas de corde à sauter dans ton matériel : ajoute-la dans ton profil pour la débloquer. En attendant, cardio sans impact.');
+      reasons.push(`Niveau ${level+1} sur ${LEVELS} : ${sets} × ${seconds} s de travail, ${rest} s de récupération.`);
+    } else {
+      soft=soft||kind==='rope';
+      const ids=soft?HOME_SOFT:H.levels[level],d=HOME_DOSES[level];
+      exercises=ids.map(id=>find(all,id)).filter(ok).slice(0,soft?4:6).map(e=>{
+        const rx=PT.makePrescription(e,'circuit',20,ctx),sprint=e.id==='home-sprint';
+        return {...rx,sets:d.sets,rest:sprint?40:d.rest,...(e.id==='squat'?{targetMin:12,targetMax:15}:{}),...(e.measure==='seconds'?{seconds:sprint?10:e.unilateral?15:d.seconds}:{}),
+          ...(sprint&&impact.gentle?{name:`${e.name} · 70 %`}:{})};
+      });
+      if(exercises.length<2) return {error:'Aucun mouvement cardio compatible à la maison avec tes douleurs actuelles.'};
+      title=soft?'Cardio maison · sans impact':H.title;
+      if(!soft) reasons.push(H.why);
+      reasons.push(`Niveau ${level+1} sur ${LEVELS} : ${exercises[0].sets} tours du circuit, dans 2 m × 2 m.`);
+    }
+    if(!impact.ok) reasons.push(impact.why);
+    else if(impact.gentle&&!soft) reasons.push('Étape 1 du parcours : allure facile, jamais à fond. Les efforts rapides arrivent à l’étape 2.');
+    if(lv.lapsed) reasons.push('Plus de trois semaines sans cette séance : on reprend un niveau plus bas.');
+    if(lv.held) reasons.push('Dernière fois, une douleur a été signalée : le niveau ne monte pas avant une séance propre.');
+    else if(!soft&&lv.next) reasons.push(`Encore ${lv.next} séance${lv.next>1?'s':''} sans douleur avant le niveau suivant.`);
+    return {id:PT.uid(),title,source:'cardio',cardioKind:kind,cardioLevel:level,cardioSoft:soft,atHome:true,
+      focus:'cardio',format,exercises,check,reasons,warmupSeconds,estimatedMinutes:Math.ceil((warmupSeconds+PT.estimateSeconds(exercises,format))/60)+1,
       status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
 
@@ -269,5 +343,5 @@
       status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
 
-  return {KINDS,KIND_IDS,LEVELS,PER_LEVEL,WOD_SLOTS,blank,validate,perWeek,circuitPerWeek,weekKinds,history,levelOf,impactStatus,plan,wodPlan};
+  return {KINDS,HOME,HOME_SOFT,KIND_IDS,LEVELS,PER_LEVEL,WOD_SLOTS,blank,validate,perWeek,circuitPerWeek,weekKinds,history,levelOf,impactStatus,plan,wodPlan};
 });
