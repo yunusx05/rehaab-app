@@ -334,6 +334,29 @@ function PTCalendar({
     }));
     go('preview');
   };
+  // Lot 59 : une séance manquée de la semaine se fait aujourd'hui ; celle d'aujourd'hui glisse. Règle cassée : on demande avant.
+  const catchUp = (item, force = false) => {
+    const r = SP.placeReserve(data, item.key, now, now);
+    if (!r.ok) {
+      notify(r.why);
+      return;
+    }
+    if (r.warning && !force) {
+      setConfirm({
+        item,
+        catchUp: true,
+        why: r.warning
+      });
+      return;
+    }
+    setConfirm(null);
+    update(s => ({
+      ...s,
+      calendar: r.calendar
+    }));
+    setPicked(now);
+    notify(r.why);
+  };
   const cannot = item => {
     const r = SP.missed(data, monday, item.key, now);
     if (r.ok) update(s => ({
@@ -619,7 +642,22 @@ function PTCalendar({
         setConfirm(null);
         setMoving(moving === item.key ? null : item.key);
       }
-    }, "Choisir le jour")), isOpen && moving === item.key && movePanel(item, d.date))));
+    }, "Choisir le jour")), isOpen && shift === 0 && item.status === 'missed' && !data.draft && /*#__PURE__*/React.createElement("span", {
+      className: "calendar-actions"
+    }, /*#__PURE__*/React.createElement(PTButton, {
+      onClick: () => catchUp(item)
+    }, "La faire aujourd\u2019hui")), isOpen && confirm?.catchUp && confirm.item.key === item.key && /*#__PURE__*/React.createElement("div", {
+      className: "notice warning stack-sm",
+      role: "alert"
+    }, /*#__PURE__*/React.createElement("p", null, confirm.why, " La faire quand m\xEAme aujourd\u2019hui ?"), /*#__PURE__*/React.createElement("div", {
+      className: "button-row"
+    }, /*#__PURE__*/React.createElement(PTButton, {
+      primary: true,
+      onClick: () => catchUp(item, true)
+    }, "Oui, aujourd\u2019hui"), /*#__PURE__*/React.createElement(PTButton, {
+      quiet: true,
+      onClick: () => setConfirm(null)
+    }, "Non"))), isOpen && moving === item.key && movePanel(item, d.date))));
   })), /*#__PURE__*/React.createElement("div", {
     className: "home-options"
   }, /*#__PURE__*/React.createElement("button", {
@@ -1226,7 +1264,7 @@ function PTWeekReview({
     className: "eyebrow"
   }, "Semaine derni\xE8re"), /*#__PURE__*/React.createElement("h2", null, r.done, " s\xE9ance", r.done > 1 ? 's' : '', " sur ", r.planned, "."), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, r.done >= r.planned ? 'Semaine tenue. On garde le même rythme.' : r.done === 0 ? 'Rien à rattraper : on repart sur ta semaine normale.' : 'Les séances manquées ne se rattrapent pas : ta semaine reste la même.'), /*#__PURE__*/React.createElement("details", {
+  }, r.done >= r.planned ? 'Semaine tenue. On garde le même rythme.' : r.done === 0 ? 'Rien à rattraper : on repart sur ta semaine normale.' : 'On ne cumule pas d’une semaine à l’autre : ta semaine reste la même.'), /*#__PURE__*/React.createElement("details", {
     className: "disclosure week-review-more"
   }, /*#__PURE__*/React.createElement("summary", null, "Voir le bilan"), /*#__PURE__*/React.createElement("div", {
     className: "stack-sm"

@@ -167,3 +167,18 @@
 .home-fit .week-review h2{font-size:1.15rem}
 .place-note{align-items:center}
 .place-note>svg{margin-top:0}
+
+/* Lot 59 : jour manqué. Même bloc que la séance du jour, posé juste au-dessus. */
+.reserve-card{display:grid;gap:.45rem;padding:.75rem .95rem .4rem;border-bottom:1px solid var(--line);background:linear-gradient(160deg,#c3e65a1f,#c3e65a05 60%),var(--surface)}
+.reserve-card h2{margin:0;font-size:clamp(1.45rem,6.4vw,1.85rem);line-height:.95;text-wrap:balance}
+.reserve-note{margin:0;color:#d4d9d0;font-size:.84rem;line-height:1.35}
+.reserve-when{margin:0;font-size:.84rem;font-weight:600;color:var(--accent)}
+.reserve-when>span{color:var(--sub);font-weight:500}
+.reserve-actions{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:.5rem}
+.reserve-actions>.btn{min-height:48px;padding-inline:.6rem;font-size:.9rem;white-space:nowrap}
+.reserve-more>summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;color:var(--sub);font-size:.84rem;text-decoration:underline;text-underline-offset:3px}
+.reserve-more>summary::-webkit-details-marker{display:none}
+.reserve-more>div{display:grid;justify-items:start}
+.reserve-more .text-button,.today-mini{min-height:44px;font-size:.86rem}
+.today-mini{justify-self:start;padding:0}
+@media(max-width:350px){.reserve-actions{grid-template-columns:minmax(0,1fr)}}

@@ -29,6 +29,47 @@ function PTClubPauseNote({data,update,notify}){
   return <p className="rain-note club-pause-note"><PTIcon name="today" size={18}/><span>{pause.text}</span><button className="text-button" onClick={()=>{update(s=>SPL.resumeClub(s,now));notify('Le club reprend : ton planning est remis comme avant.');}}>Le club reprend</button></p>;
 }
 
+// Lot 59 : jour manqué. Une seule séance montrée (la plus récente) : la faire aujourd'hui, en 10 min, plus tard, ou la laisser.
+// Dans la semaine on déplace ; d'une semaine à l'autre on ne cumule pas.
+function ptReserveCard(data,now){
+  const SPL=window.SeasonPlan;
+  if(!SPL||!SPL.reserve||data.draft||PT.safety(data).blocked)return [];
+  if((SPL.validateCalendar(data.calendar)||{}).reserveHidden===now)return [];
+  if((data.sessions||[]).some(s=>s.date===now&&!['external','warmup','rehab','recovery'].includes(s.source)))return [];
+  return SPL.reserve(data,now);
+}
+function PTReserve({data,update,go,notify}){
+  const [ask,setAsk]=usePTState(null);
+  const SPL=window.SeasonPlan,now=PT.dateKey(),list=ptReserveCard(data,now),e=list[0];
+  if(!e)return null;
+  const r=SPL.placeReserve(data,e.key,now,now);
+  if(!r.ok)return null;
+  const later=e.origin==='last-week'?null:SPL.laterDay(data,e.key,now),tired=SPL.missedStreak(data,now)>=2;
+  const day=PT.dayDiff(now,e.date)===1?'Hier':SPL.DAYS[SPL.weekday(e.date)];
+  const run=mini=>{
+    const next={...data,calendar:r.calendar},dayObj=SPL.weekSchedule(next,now,now).days.find(d=>d.date===now),item=dayObj?.items.find(x=>x.key===e.key)||{...e.item,date:now};
+    if(!mini&&item.type==='muscu'){update(s=>({...s,calendar:r.calendar}));go('program');return;}
+    const plan=mini?ptMiniPlan(next,item,dayObj):ptCalendarPlan(next,item,dayObj);
+    if(!plan||plan.error){notify(plan?.error||'Séance indisponible aujourd’hui.');return;}
+    update(s=>({...s,calendar:r.calendar,draft:plan}));go('preview');notify(r.why);
+  };
+  const start=kind=>{if(r.warning){setAsk(kind);return;}run(kind==='mini');};
+  const full=<PTButton key="full" primary={!tired} onClick={()=>start('full')}>La faire aujourd’hui{!tired&&<PTIcon name="arrow" size={18}/>}</PTButton>;
+  const short=<PTButton key="mini" primary={tired} onClick={()=>start('mini')}>Version 10 min{tired&&<PTIcon name="arrow" size={18}/>}</PTButton>;
+  return <section className="reserve-card" aria-labelledby="reserve-title">
+    <p className="reserve-when">{e.origin==='kept'?`${day}, séance reportée.`:`${day}, pas de séance.`}{list.length>1&&<span> +{list.length-1} en réserve</span>}</p>
+    <h2 id="reserve-title">{ptCleanTitle(e.label)} t’attend.</h2>
+    {(r.shifted.length>0||tired)&&<p className="reserve-note">{tired?'10 minutes suffisent pour repartir. ':''}{r.shifted.map(x=>x.to?`Celle d’aujourd’hui passe à ${x.day}.`:'Celle d’aujourd’hui attend en réserve.').join(' ')}</p>}
+    {ask?<div className="notice warning stack-sm" role="alert"><p>{r.warning} La faire quand même ?</p><div className="button-row"><PTButton primary onClick={()=>run(ask==='mini')}>Oui, aujourd’hui</PTButton><PTButton quiet onClick={()=>setAsk(null)}>Non</PTButton></div></div>
+      :<div className="reserve-actions">{tired?[short,full]:[full,short]}</div>}
+    <details className="reserve-more"><summary>Autres choix</summary><div>
+      {later&&<button className="text-button" onClick={()=>{const x=SPL.placeReserve(data,e.key,later.date,now);if(x.ok)update(s=>({...s,calendar:x.calendar}));notify(x.why);}}>Plus tard : {later.label}</button>}
+      <button className="text-button" onClick={()=>{update(s=>({...s,calendar:SPL.hideReserve(s,now)}));notify('Gardée en réserve : je te la repropose demain.');}}>Garder en réserve</button>
+      <button className="text-button" onClick={()=>{update(s=>({...s,calendar:SPL.dropReserve(s,e)}));notify('C’est noté. On continue avec la suite.');}}>Laisser tomber</button>
+    </div></details>
+  </section>;
+}
+
 function PTTodayPlan({data,update,go,notify}) {
   const plan=PT.todayPlan(data),BP=window.BasketPathway,JP=window.PlayerProfile,p=data.pathway;
   const launch=draft=>{
@@ -98,14 +139,16 @@ function PTTodayPlan({data,update,go,notify}) {
     if(!plan||plan.error){notify(plan?.error||'Séance indisponible aujourd’hui.');return;}
     update(s=>({...s,draft:plan}));go('preview');
   };
-  if(excused)return <section className="today-plan kind-rest" aria-labelledby="today-plan-title">
+  // Lot 59 : carte « jour manqué » au-dessus de la séance du jour ; son bouton passe alors devant celui du jour.
+  const waiting=ptReserveCard(data,now).length>0,reserveCard=waiting?<PTReserve data={data} update={update} go={go} notify={notify}/>:null;
+  if(excused)return <>{reserveCard}<section className="today-plan kind-rest" aria-labelledby="today-plan-title">
     <span className="today-plan-tag">Repos</span>
     <h2 id="today-plan-title">{excused.action==='cancel'?'Séance annulée.':'Séance reportée.'}</h2>
     {excused.why&&<p className="fine">{excused.why}</p>}
     {RW&&typeof ptRecoveryLaunch==='function'?<><PTButton primary onClick={()=>ptRecoveryLaunch({data,update,go,notify},{feel:'tired',minutes:15})}>Récup douce · 15 min<PTIcon name="arrow" size={18}/></PTButton><button className="text-button" onClick={()=>go('stretch')}>Étirements ciblés (lourdeurs, tensions) →</button></>
       :<PTButton primary onClick={()=>quick('mobility',15)}>10 min de mobilité<PTIcon name="arrow" size={18}/></PTButton>}
     <button className="text-button" onClick={unexcuse}>Finalement, je peux m’entraîner</button>
-  </section>;
+  </section></>;
   // Lot 46 : le planning est la référence. Rien de prévu aujourd'hui (repos, ou séance déjà faite) : l'accueil le dit,
   // au lieu de proposer une séance calculée à part (avant : le dimanche de repos proposait une séance de force).
   const weekNow=SPL&&dayObj?SPL.weekSchedule(data,now,now):null;
@@ -116,7 +159,7 @@ function PTTodayPlan({data,update,go,notify}) {
     const next=weekNow.days.find(d=>d.date>now&&d.items.some(real))||SPL.weekSchedule(data,SPL.at(SPL.mondayOf(now),7),now).days.find(d=>d.items.some(real));
     const nextItem=next&&next.items.find(real);
     const restWhy=(TLx&&TLx.explain?TLx.explain(data,now,null):'')||(doneToday?'':'Jour de repos : c’est pendant la récupération que le corps progresse.');
-    return <section className="today-plan kind-rest" aria-labelledby="today-plan-title">
+    return <>{reserveCard}<section className="today-plan kind-rest" aria-labelledby="today-plan-title">
       <PTClubFeel data={data} update={update} notify={notify}/>
       <PTClubPauseNote data={data} update={update} notify={notify}/>
       <span className="today-plan-tag">{doneToday?'Fait':'Repos'}</span>
@@ -125,7 +168,7 @@ function PTTodayPlan({data,update,go,notify}) {
       <p className="fine">{nextItem?`Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.`:'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
       <button className="text-button" onClick={()=>go('extra')}>Ouvrir Extra →</button>
       {(data.basketProfile?.practiceDays||[]).length>0&&!SPL.clubPause(data,now)&&<button className="text-button" onClick={()=>go('mishap','cluboff')}>Entraînement de club annulé ? →</button>}
-    </section>;
+    </section></>;
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
   const rain=SPL&&SPL.rainOn?SPL.rainOn(data,now):false;
@@ -147,7 +190,10 @@ function PTTodayPlan({data,update,go,notify}) {
     p&&BPx?`Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.`:null,
     painsNow.length?`Douleurs : ${painsNow.map(x=>`${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.`:'Douleurs : aucune signalée.',
     'Ta forme : demandée juste avant la séance.'].filter(Boolean);
-  return <section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
+  // « Pas envie ? » : la version 10 min de la séance du jour, en un geste. Après deux séances manquées de suite, elle passe devant.
+  const canMini=!!calPrimary&&calPrimary.type!=='warmup'&&typeof ptMiniPlan==='function',miniFirst=canMini&&!waiting&&!!SPL.missedStreak&&SPL.missedStreak(data,now)>=2;
+  const runMini=()=>launch(ptMiniPlan(data,calPrimary,dayObj));
+  return <>{reserveCard}<section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
     {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/>
     <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary?` · ${calPrimary.minutes} min`:''}</span>
@@ -155,7 +201,9 @@ function PTTodayPlan({data,update,go,notify}) {
     <h2 id="today-plan-title">{calPrimary?calPrimary.label:showPathway?next.day.name:plan.title}</h2>
     {!calPrimary&&plan.action==='program'&&muscu&&<p className="fine">{muscu.family?.short} · semaine {muscu.progress.currentWeek}/{prog.weeks} · {muscu.family?.days.find(d=>d.key===muscu.progress.nextDay)?.name}</p>}
     {!calPrimary&&showPathway&&<p className="fine">Étape {next.step.id} · {next.step.name} · semaine {next.status.week}{ready?` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices`:''}</p>}
-    <PTButton primary onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>
+    {miniFirst&&<PTButton primary onClick={runMini}>Version 10 min<PTIcon name="arrow" size={18}/></PTButton>}
+    <PTButton primary={!waiting&&!miniFirst} onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>
+    {canMini&&!miniFirst&&!waiting&&<button className="text-button today-mini" onClick={runMini}>Pas envie ? 10 min suffisent →</button>}
     {whyLine&&<p className="today-plan-why">{whyLine}</p>}
     {/* Lot 60 : séance dehors ou au terrain : la faire à la maison, juste aujourd'hui. */}
     {typeof PTPlaceNote==='function'&&calPrimary&&<PTPlaceNote data={data} update={update} notify={notify} item={calPrimary}/>}
@@ -167,9 +215,9 @@ function PTTodayPlan({data,update,go,notify}) {
     </div>
     {plannedToday.length>0&&typeof PTMishap!=='function'&&mishap&&<div className="today-mishap-panel stack-sm" role="group" aria-label="Imprévu aujourd’hui"><p className="fine">{plannedToday.map(x=>x.label).join(' · ')}</p>
         <div className="button-row"><PTButton onClick={()=>excuse('postpone')}><PTIcon name="clock" size={18}/>Reporter</PTButton><PTButton danger onClick={()=>excuse('cancel')}><PTIcon name="close" size={18}/>Annuler</PTButton></div>
-        <p className="fine">Reporter : prochain jour libre qui respecte les règles de charge. Annuler : la séance saute cette semaine, sans rattrapage.</p>
+        <p className="fine">Reporter : prochain jour libre qui respecte les règles de charge. Sans jour libre, elle reste en réserve. Annuler : la séance saute cette semaine.</p>
         <button className="text-button" onClick={()=>setMishap(false)}>Je garde ma séance</button></div>}
-  </section>;
+  </section></>;
 }
 
 // Mesure vidéo au ralenti, principe de l'app My Jump : temps de vol t entre décollage et réception, hauteur = g·t²/8.

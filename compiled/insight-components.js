@@ -83,6 +83,141 @@ function PTClubPauseNote({
     }
   }, "Le club reprend"));
 }
+
+// Lot 59 : jour manqué. Une seule séance montrée (la plus récente) : la faire aujourd'hui, en 10 min, plus tard, ou la laisser.
+// Dans la semaine on déplace ; d'une semaine à l'autre on ne cumule pas.
+function ptReserveCard(data, now) {
+  const SPL = window.SeasonPlan;
+  if (!SPL || !SPL.reserve || data.draft || PT.safety(data).blocked) return [];
+  if ((SPL.validateCalendar(data.calendar) || {}).reserveHidden === now) return [];
+  if ((data.sessions || []).some(s => s.date === now && !['external', 'warmup', 'rehab', 'recovery'].includes(s.source))) return [];
+  return SPL.reserve(data, now);
+}
+function PTReserve({
+  data,
+  update,
+  go,
+  notify
+}) {
+  const [ask, setAsk] = usePTState(null);
+  const SPL = window.SeasonPlan,
+    now = PT.dateKey(),
+    list = ptReserveCard(data, now),
+    e = list[0];
+  if (!e) return null;
+  const r = SPL.placeReserve(data, e.key, now, now);
+  if (!r.ok) return null;
+  const later = e.origin === 'last-week' ? null : SPL.laterDay(data, e.key, now),
+    tired = SPL.missedStreak(data, now) >= 2;
+  const day = PT.dayDiff(now, e.date) === 1 ? 'Hier' : SPL.DAYS[SPL.weekday(e.date)];
+  const run = mini => {
+    const next = {
+        ...data,
+        calendar: r.calendar
+      },
+      dayObj = SPL.weekSchedule(next, now, now).days.find(d => d.date === now),
+      item = dayObj?.items.find(x => x.key === e.key) || {
+        ...e.item,
+        date: now
+      };
+    if (!mini && item.type === 'muscu') {
+      update(s => ({
+        ...s,
+        calendar: r.calendar
+      }));
+      go('program');
+      return;
+    }
+    const plan = mini ? ptMiniPlan(next, item, dayObj) : ptCalendarPlan(next, item, dayObj);
+    if (!plan || plan.error) {
+      notify(plan?.error || 'Séance indisponible aujourd’hui.');
+      return;
+    }
+    update(s => ({
+      ...s,
+      calendar: r.calendar,
+      draft: plan
+    }));
+    go('preview');
+    notify(r.why);
+  };
+  const start = kind => {
+    if (r.warning) {
+      setAsk(kind);
+      return;
+    }
+    run(kind === 'mini');
+  };
+  const full = /*#__PURE__*/React.createElement(PTButton, {
+    key: "full",
+    primary: !tired,
+    onClick: () => start('full')
+  }, "La faire aujourd\u2019hui", !tired && /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  }));
+  const short = /*#__PURE__*/React.createElement(PTButton, {
+    key: "mini",
+    primary: tired,
+    onClick: () => start('mini')
+  }, "Version 10 min", tired && /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  }));
+  return /*#__PURE__*/React.createElement("section", {
+    className: "reserve-card",
+    "aria-labelledby": "reserve-title"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "reserve-when"
+  }, e.origin === 'kept' ? `${day}, séance reportée.` : `${day}, pas de séance.`, list.length > 1 && /*#__PURE__*/React.createElement("span", null, " +", list.length - 1, " en r\xE9serve")), /*#__PURE__*/React.createElement("h2", {
+    id: "reserve-title"
+  }, ptCleanTitle(e.label), " t\u2019attend."), (r.shifted.length > 0 || tired) && /*#__PURE__*/React.createElement("p", {
+    className: "reserve-note"
+  }, tired ? '10 minutes suffisent pour repartir. ' : '', r.shifted.map(x => x.to ? `Celle d’aujourd’hui passe à ${x.day}.` : 'Celle d’aujourd’hui attend en réserve.').join(' ')), ask ? /*#__PURE__*/React.createElement("div", {
+    className: "notice warning stack-sm",
+    role: "alert"
+  }, /*#__PURE__*/React.createElement("p", null, r.warning, " La faire quand m\xEAme ?"), /*#__PURE__*/React.createElement("div", {
+    className: "button-row"
+  }, /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => run(ask === 'mini')
+  }, "Oui, aujourd\u2019hui"), /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => setAsk(null)
+  }, "Non"))) : /*#__PURE__*/React.createElement("div", {
+    className: "reserve-actions"
+  }, tired ? [short, full] : [full, short]), /*#__PURE__*/React.createElement("details", {
+    className: "reserve-more"
+  }, /*#__PURE__*/React.createElement("summary", null, "Autres choix"), /*#__PURE__*/React.createElement("div", null, later && /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => {
+      const x = SPL.placeReserve(data, e.key, later.date, now);
+      if (x.ok) update(s => ({
+        ...s,
+        calendar: x.calendar
+      }));
+      notify(x.why);
+    }
+  }, "Plus tard : ", later.label), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => {
+      update(s => ({
+        ...s,
+        calendar: SPL.hideReserve(s, now)
+      }));
+      notify('Gardée en réserve : je te la repropose demain.');
+    }
+  }, "Garder en r\xE9serve"), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => {
+      update(s => ({
+        ...s,
+        calendar: SPL.dropReserve(s, e)
+      }));
+      notify('C’est noté. On continue avec la suite.');
+    }
+  }, "Laisser tomber"))));
+}
 function PTTodayPlan({
   data,
   update,
@@ -255,7 +390,15 @@ function PTTodayPlan({
     }));
     go('preview');
   };
-  if (excused) return /*#__PURE__*/React.createElement("section", {
+  // Lot 59 : carte « jour manqué » au-dessus de la séance du jour ; son bouton passe alors devant celui du jour.
+  const waiting = ptReserveCard(data, now).length > 0,
+    reserveCard = waiting ? /*#__PURE__*/React.createElement(PTReserve, {
+      data: data,
+      update: update,
+      go: go,
+      notify: notify
+    }) : null;
+  if (excused) return /*#__PURE__*/React.createElement(React.Fragment, null, reserveCard, /*#__PURE__*/React.createElement("section", {
     className: "today-plan kind-rest",
     "aria-labelledby": "today-plan-title"
   }, /*#__PURE__*/React.createElement("span", {
@@ -290,7 +433,7 @@ function PTTodayPlan({
   })), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: unexcuse
-  }, "Finalement, je peux m\u2019entra\xEEner"));
+  }, "Finalement, je peux m\u2019entra\xEEner")));
   // Lot 46 : le planning est la référence. Rien de prévu aujourd'hui (repos, ou séance déjà faite) : l'accueil le dit,
   // au lieu de proposer une séance calculée à part (avant : le dimanche de repos proposait une séance de force).
   const weekNow = SPL && dayObj ? SPL.weekSchedule(data, now, now) : null;
@@ -301,7 +444,7 @@ function PTTodayPlan({
     const next = weekNow.days.find(d => d.date > now && d.items.some(real)) || SPL.weekSchedule(data, SPL.at(SPL.mondayOf(now), 7), now).days.find(d => d.items.some(real));
     const nextItem = next && next.items.find(real);
     const restWhy = (TLx && TLx.explain ? TLx.explain(data, now, null) : '') || (doneToday ? '' : 'Jour de repos : c’est pendant la récupération que le corps progresse.');
-    return /*#__PURE__*/React.createElement("section", {
+    return /*#__PURE__*/React.createElement(React.Fragment, null, reserveCard, /*#__PURE__*/React.createElement("section", {
       className: "today-plan kind-rest",
       "aria-labelledby": "today-plan-title"
     }, /*#__PURE__*/React.createElement(PTClubFeel, {
@@ -326,7 +469,7 @@ function PTTodayPlan({
     }, "Ouvrir Extra \u2192"), (data.basketProfile?.practiceDays || []).length > 0 && !SPL.clubPause(data, now) && /*#__PURE__*/React.createElement("button", {
       className: "text-button",
       onClick: () => go('mishap', 'cluboff')
-    }, "Entra\xEEnement de club annul\xE9 ? \u2192"));
+    }, "Entra\xEEnement de club annul\xE9 ? \u2192")));
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
   const rain = SPL && SPL.rainOn ? SPL.rainOn(data, now) : false;
@@ -377,7 +520,11 @@ function PTTodayPlan({
   const painsNow = PT.activeSymptoms(data);
   const clubPause = SPL && SPL.clubPause ? SPL.clubPause(data, now) : null;
   const inputs = [clubPause ? clubPause.text : null, clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
-  return /*#__PURE__*/React.createElement("section", {
+  // « Pas envie ? » : la version 10 min de la séance du jour, en un geste. Après deux séances manquées de suite, elle passe devant.
+  const canMini = !!calPrimary && calPrimary.type !== 'warmup' && typeof ptMiniPlan === 'function',
+    miniFirst = canMini && !waiting && !!SPL.missedStreak && SPL.missedStreak(data, now) >= 2;
+  const runMini = () => launch(ptMiniPlan(data, calPrimary, dayObj));
+  return /*#__PURE__*/React.createElement(React.Fragment, null, reserveCard, /*#__PURE__*/React.createElement("section", {
     className: `today-plan kind-${plan.kind}`,
     "aria-labelledby": "today-plan-title"
   }, /*#__PURE__*/React.createElement(PTClubFeel, {
@@ -410,13 +557,22 @@ function PTTodayPlan({
     className: "fine"
   }, muscu.family?.short, " \xB7 semaine ", muscu.progress.currentWeek, "/", prog.weeks, " \xB7 ", muscu.family?.days.find(d => d.key === muscu.progress.nextDay)?.name), !calPrimary && showPathway && /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "\xC9tape ", next.step.id, " \xB7 ", next.step.name, " \xB7 semaine ", next.status.week, ready ? ` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices` : ''), /*#__PURE__*/React.createElement(PTButton, {
+  }, "\xC9tape ", next.step.id, " \xB7 ", next.step.name, " \xB7 semaine ", next.status.week, ready ? ` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices` : ''), miniFirst && /*#__PURE__*/React.createElement(PTButton, {
     primary: true,
+    onClick: runMini
+  }, "Version 10 min", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })), /*#__PURE__*/React.createElement(PTButton, {
+    primary: !waiting && !miniFirst,
     onClick: calPrimary ? runCal : run
   }, calPrimary ? calAction[0] : label, /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  })), whyLine && /*#__PURE__*/React.createElement("p", {
+  })), canMini && !miniFirst && !waiting && /*#__PURE__*/React.createElement("button", {
+    className: "text-button today-mini",
+    onClick: runMini
+  }, "Pas envie ? 10 min suffisent \u2192"), whyLine && /*#__PURE__*/React.createElement("p", {
     className: "today-plan-why"
   }, whyLine), typeof PTPlaceNote === 'function' && calPrimary && /*#__PURE__*/React.createElement(PTPlaceNote, {
     data: data,
@@ -475,10 +631,10 @@ function PTTodayPlan({
     size: 18
   }), "Annuler")), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Reporter : prochain jour libre qui respecte les r\xE8gles de charge. Annuler : la s\xE9ance saute cette semaine, sans rattrapage."), /*#__PURE__*/React.createElement("button", {
+  }, "Reporter : prochain jour libre qui respecte les r\xE8gles de charge. Sans jour libre, elle reste en r\xE9serve. Annuler : la s\xE9ance saute cette semaine."), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: () => setMishap(false)
-  }, "Je garde ma s\xE9ance")));
+  }, "Je garde ma s\xE9ance"))));
 }
 
 // Mesure vidéo au ralenti, principe de l'app My Jump : temps de vol t entre décollage et réception, hauteur = g·t²/8.
