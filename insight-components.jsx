@@ -2,7 +2,7 @@
 
 // Lot 19 : ce qui a été fait aujourd'hui, validé noir sur blanc en haut de l'accueil (séances de l'app, pas les activités saisies à la main).
 function PTDoneToday({data,go}) {
-  const today=PT.dateKey(),done=data.sessions.filter(s=>s.date===today&&s.source!=='external');
+  const today=PT.dateKey(),done=data.sessions.filter(s=>s.date===today&&s.source!=='external'&&!s.hipRoutine);
   if(!done.length)return null;
   const last=done[done.length-1],sets=done.reduce((n,s)=>n+Object.values(s.entries||{}).flat().filter(r=>r.done&&!r.pain).length,0),minutes=Math.round(done.reduce((n,s)=>n+(Number(s.minutes)||0),0));
   return <section className="done-today sport-reveal" aria-label="Séance du jour validée">

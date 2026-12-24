@@ -266,6 +266,11 @@ function PTSportToday({
     update: update,
     go: go,
     notify: notify
+  }), !data.draft && typeof PTHipCard === 'function' && /*#__PURE__*/React.createElement(PTHipCard, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
   }), typeof PTWeekStrip === 'function' && /*#__PURE__*/React.createElement(PTWeekStrip, {
     data: data,
     go: go

@@ -699,3 +699,24 @@
 .plan-adjust{padding:.75rem .9rem;border-radius:14px;background:#ffffff08;border:1px solid var(--line)}
 .plan-adjust h3{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:0}
 .plan-adjust .reason-list{margin:0;font-size:.84rem}
+
+/* Lot 62 : protocole hanche (ligne de l'accueil, page de suivi). */
+.hip-card{display:flex;align-items:center;gap:.7rem;width:100%;min-height:52px;padding:.55rem .85rem;border:1px solid #c3e65a59;border-radius:14px;background:#c3e65a12;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.hip-card.is-quiet{border-color:#ffffff1c;background:#ffffff08}
+.hip-card>span{display:grid;flex:1;gap:.1rem;min-width:0}
+.hip-card strong{font-size:.9rem}
+.hip-card small{font-size:.76rem;color:var(--sub)}
+.hip-card svg{flex:none;color:var(--accent)}
+.hip-weeks{display:flex;gap:4px}
+.hip-weeks>i{flex:1;height:6px;border-radius:3px;background:#ffffff1c}
+.hip-weeks>i.done{background:var(--accent)}
+.hip-weeks>i.now{background:#a0b82c}
+.hip-home{display:grid;gap:.5rem}
+.week-hub>.hip-home{margin:.25rem 1rem .6rem}
+.hip-check{display:grid;gap:.3rem;padding:.7rem .85rem;border-radius:14px;background:var(--raised)}
+.hip-check>strong{font-size:.9rem}
+.hip-check>small{font-size:.76rem;color:var(--sub)}
+.hip-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;margin-top:.25rem}
+.hip-scale>button{min-width:0;min-height:44px;padding:0;border:1px solid #ffffff1f;border-radius:9px;background:#ffffff08;color:var(--text);font:inherit;font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.hip-scale>button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#17200d}
+.hip-advice{margin:0;font-size:.82rem;line-height:1.4;color:#ffc58a}

@@ -641,6 +641,26 @@
   ex('lb-hip-twist','Rotations de hanches rapides, ballon en mains','mobility','footwork',['ball'],['hip','knee'],['Ballon bras tendus devant la poitrine, petit squat.','Tourne vite hanches et pieds d’un côté à l’autre.','Le haut du corps ne bouge pas. 12 répétitions.'],{measure:'seconds',seconds:15,rest:10,cues:['Haut du corps fixe','Pieds rapides']});
   ex('lb-pogo-sprint','6 rebonds puis sprint','plyo','footwork',['court'],['hip','knee','ankle'],['6 rebonds de cheville, le plus haut possible.','Enchaîne direct par un sprint vers l’avant.','3 fois.'],{impact:true,measure:'seconds',seconds:30,rest:20,cues:['Rebonds max','Pars vite']});
   ex('lb-accel-decel','Accélérer puis freiner net','plyo','footwork',['court'],['hip','knee','ankle'],['Accélère sur 3 à 4 mètres.','Freine net sur la ligne, sur un ou deux pieds.','5 à 6 fois.'],{impact:true,measure:'seconds',seconds:40,rest:20,cues:['Freine bas','Genou au-dessus du pied']});
+  // Lot 62 : protocole hanche, d'après Training Thérapie (kiné), « Douleur de hanche : mon protocole exact ». Consignes réécrites.
+  // protocolOnly : jamais tiré au sort ni proposé en remplacement, seulement placé par hip-protocol.js. pinch : va chercher le pincement, sous 3/10.
+  const hp=(o={})=>({protocolOnly:true,unilateral:true,transfer:'Hanche qui tourne et plie librement : appuis bas, pivots et réceptions.',load:L('low','low','low'),qualities:['mobility'],...o});
+  ex('hp-fadir','Genou vers l’épaule opposée, un genou au sol','mobility','mobility',['bodyweight'],['hip'],['Un genou au sol : petits allers-retours, sous 3/10 de douleur.','Pousse le genou avant vers l’épaule opposée, buste penché.','Reviens, puis recommence sans forcer.'],hp({pinch:true,min:8,max:10,rest:5,cues:['Petite amplitude','Jamais forcer'],warning:'Pincement qui dépasse 3/10 : réduis l’amplitude ou passe.'}));
+  ex('hp-car-standing','Grands cercles de hanche, debout','mobility','mobility',['bodyweight'],['hip'],['Debout, une main sur un appui, monte le genou devant.','Ouvre-le sur le côté, puis pousse-le vers l’arrière.','Très lent, le bassin et le dos ne bougent pas.'],hp({min:3,max:5,rest:5,cues:['Bassin immobile','Le plus grand cercle possible']}));
+  ex('hp-ir-iso','Coquille inversée, pied tenu vers le haut','mobility','mobility',['bodyweight'],['hip'],['Couché sur le côté, genoux pliés et collés.','Lève le pied du dessus sans décoller les genoux.','Pousse 5 secondes, relâche 5 secondes, recommence.'],hp({measure:'seconds',seconds:30,rest:5,cues:['Genoux collés','Pousse sans douleur']}));
+  ex('hp-tension-ri','90/90, décoller le pied arrière','mobility','mobility',['bodyweight'],['hip','knee'],['Assis, une jambe pliée devant, l’autre pliée sur le côté.','Appuie fort le genou arrière dans le sol.','Puis essaie de lever le pied arrière, coussin sous le genou.'],hp({measure:'seconds',seconds:30,rest:5,cues:['80 % de ta force au plus','Buste droit']}));
+  ex('hp-tension-re','90/90, décoller le pied avant','mobility','mobility',['bodyweight'],['hip','knee'],['Assis, une jambe pliée devant, l’autre pliée sur le côté.','Penche-toi un peu, appuie le tibia avant dans le sol.','Puis essaie de lever le pied avant.'],hp({measure:'seconds',seconds:30,rest:5,cues:['80 % de ta force au plus','Dos long']}));
+  ex('hp-9090-iso','90/90, pousser dans le sol','mobility','mobility',['bodyweight'],['hip','knee'],['Assis, une jambe pliée devant, l’autre pliée sur le côté.','Pousse les deux jambes dans le sol 5 secondes.','Relâche, puis recommence cinq fois.'],hp({measure:'seconds',seconds:40,rest:5,cues:['Pousse fort','Relâche vraiment']}));
+  ex('hp-lateral-glide','Glissement du bassin contre un mur','mobility','mobility',['bodyweight'],['hip','back'],['De profil au mur, avant-bras appuyé, pieds écartés du mur.','Laisse le bassin glisser vers le mur.','Reviens doucement, épaules immobiles.'],hp({min:8,max:10,rest:5,cues:['Le bassin bouge, pas les épaules','Sans douleur']}));
+  ex('hp-capsule','Étirement arrière de la hanche, à quatre pattes','mobility','mobility',['bodyweight'],['hip','knee'],['À quatre pattes, une jambe croisée devant l’autre.','Recule le bassin vers le talon du côté à étirer.','Respire et laisse descendre, sans pincer devant.'],hp({measure:'seconds',seconds:45,rest:5,stretch:'static',cues:['Bassin vers l’arrière','Souffle']}));
+  ex('hp-lumbar-flexext','Enrouler puis étendre le dos, debout','mobility','mobility',['bodyweight'],['back','hip'],['Debout, enroule le dos vers tes pieds, genoux souples.','Remonte, mains sur les reins, puis penche-toi en arrière.','Dix allers-retours, lentement.'],hp({unilateral:false,min:8,max:10,rest:5,cues:['Vertèbre par vertèbre','Sans forcer']}));
+  ex('hp-car-lying','Grands cercles de hanche, couché','mobility','mobility',['bodyweight'],['hip'],['Couché sur le côté, monte le genou du dessus.','Lève le pied sans laisser descendre le genou.','Finis le cercle vers l’arrière, très lentement.'],hp({min:4,max:5,rest:5,cues:['Garde le genou haut','Bassin immobile']}));
+  ex('hp-hip-flexion','Genou ramené vers la poitrine, couché','mobility','mobility',['bodyweight'],['hip','back'],['Sur le dos, attrape un genou avec les mains.','Ramène-le doucement, pied légèrement vers l’extérieur.','Relâche et recommence, sans aller au pincement.'],hp({pinch:true,min:8,max:10,rest:5,cues:['Doucement','Bas du dos posé']}));
+  ex('hp-bear-walk','Marche de l’ours sur place','strength','core',['bodyweight'],['shoulder','wrist','hip','knee'],['À quatre pattes, genoux juste décollés du sol.','Dix petits pas en avant, dix en arrière.','Genoux légèrement vers l’intérieur, dos plat.'],hp({unilateral:false,min:10,max:10,rest:60,cues:['Dos plat','Petits pas'],qualities:['core','hip'],load:L('moderate','low','moderate')}));
+  ex('hp-star-plank','Planche en étoile','strength','core',['bodyweight'],['shoulder','wrist','hip','back'],['Planche latérale, bras tendu, corps aligné.','Lève la jambe et le bras du dessus.','Tiens, bassin haut. Plus facile : sur l’avant-bras.'],hp({level:2,measure:'seconds',seconds:15,rest:60,cues:['Bassin haut','Jambe tendue'],qualities:['core','hip'],load:L('low','low','moderate')}));
+  ex('hp-side-plank-abduction','Gainage latéral, jambe levée','strength','core',['bodyweight'],['shoulder','elbow','hip','back'],['Gainage latéral sur l’avant-bras, jambes tendues.','Monte et descends la jambe du dessus, pied vers l’avant.','Le bassin reste haut tout du long.'],hp({level:2,min:8,max:10,rest:45,cues:['Bassin haut','Pied vers l’avant'],qualities:['core','hip'],load:L('low','low','moderate')}));
+  ex('hp-hip-opening','Squat large tenu, haltère entre les jambes','strength','squat',['dumbbells'],lower.concat('back'),['Pieds très écartés, descends en squat large.','L’haltère pend au milieu : résiste à son poids.','Pousse les genoux vers l’extérieur et tiens.'],hp({unilateral:false,weighted:'dumbbells',singleLoad:true,measure:'seconds',seconds:30,rest:45,cues:['Genoux vers l’extérieur','Dos droit'],qualities:['hip','lateral'],load:L('moderate','low','moderate')}));
+  ex('hp-er-iso','Genou poussé dans le mur, un genou au sol','strength','hinge',['bodyweight'],['hip','knee'],['De profil au mur, un genou au sol, jambe avant côté mur.','Pousse le genou avant dans le mur.','Tiens fort, buste droit, sans pencher.'],hp({measure:'seconds',seconds:20,rest:60,cues:['Buste immobile','Pousse fort'],qualities:['hip'],load:L('low','low','moderate')}));
+  ex('hp-rdl-press','Soulevé une jambe puis poussée au-dessus','strength','hinge',['dumbbells'],lower.concat('back','shoulder'),['Sur une jambe, penche-toi, haltère vers le sol.','Remonte d’un coup, genou libre haut.','Pousse l’haltère au-dessus de la tête et stabilise.'],hp({weighted:'dumbbells',singleLoad:true,level:2,min:5,max:6,rest:45,cues:['Bassin horizontal','Finis grand'],qualities:['hip','unilateral'],load:L('moderate','moderate','moderate')}));
   // Lot 42 : mouvements du circuit training (style CrossFit), faits avec le matériel de la maison.
   ex('db-thruster','Thruster · haltères','strength','squat',['dumbbells'],lower.concat('shoulder','wrist'),['Haltères posés sur les épaules, coudes devant.','Squat, puis pousse les haltères au-dessus de la tête en remontant.','Redescends les haltères aux épaules en pliant déjà les jambes.'],{weighted:'dumbbells',level:2,min:8,max:12,rest:60,cues:['Les jambes lancent les bras','Talons au sol'],transfer:'Jambes et bras ensemble, comme un tir en suspension sous la fatigue.',qualities:['endurance','strength'],load:L('moderate','low','moderate')});
   ex('db-snatch','Arraché un bras · haltère','strength','hinge',['dumbbells'],lower.concat('shoulder','wrist'),['Haltère au sol entre les pieds, dos plat.','Hanches qui poussent, haltère tiré près du corps jusqu’au-dessus de la tête.','Redescends en contrôle ; change de bras à chaque répétition.'],{weighted:'dumbbells',level:2,unilateral:true,min:6,max:10,rest:60,cues:['Les hanches lancent','Haltère près du corps'],transfer:'Extension de hanche explosive : le premier pas et le saut.',qualities:['vertical','endurance'],load:L('low','low','moderate')});
@@ -656,7 +676,7 @@
   const isoDay = v => typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0,10)===v;
   function tryRequire(path) { try { return typeof require==='function'?require(path):null; } catch (e) { return null; } }
   function initialState() {
-    return {version:VERSION,profile:{onboarded:false,name:'',age:'',height:'',weight:'',goal:'balanced',experience:'beginner',weeklyTarget:3,impactReady:false,safeties:false,basketLevel:'beginner'},owned:['bodyweight'],loads:{},preferences:{likes:[],avoids:[],anchors:[]},checkIn:{date:dateKey(),energy:'normal',motivation:'normal',minutes:30,equipment:['bodyweight'],focus:'muscle',format:'auto',novelty:'balanced',constraints:[],basketSkill:'shoot'},symptoms:[],events:[],sessions:[],measurements:[],customExercises:[],savedWorkouts:[],draft:null,programWeek:1,trash:[],program:null,programArchive:[],nutrition:null,player:null,pathway:null,athletic:null,qi:{answers:[],cards:{},reviews:[],rest:true},rehab:{levels:{},log:[]},dossier:null,seasonPlan:null,calendar:null,weeklyReviews:[],shooting:null,weightPrefs:null,cardio:{perWeek:3}};
+    return {version:VERSION,profile:{onboarded:false,name:'',age:'',height:'',weight:'',goal:'balanced',experience:'beginner',weeklyTarget:3,impactReady:false,safeties:false,basketLevel:'beginner'},owned:['bodyweight'],loads:{},preferences:{likes:[],avoids:[],anchors:[]},checkIn:{date:dateKey(),energy:'normal',motivation:'normal',minutes:30,equipment:['bodyweight'],focus:'muscle',format:'auto',novelty:'balanced',constraints:[],basketSkill:'shoot'},symptoms:[],events:[],sessions:[],measurements:[],customExercises:[],savedWorkouts:[],draft:null,programWeek:1,trash:[],program:null,programArchive:[],nutrition:null,player:null,pathway:null,athletic:null,qi:{answers:[],cards:{},reviews:[],rest:true},rehab:{levels:{},log:[]},dossier:null,seasonPlan:null,calendar:null,weeklyReviews:[],shooting:null,weightPrefs:null,cardio:{perWeek:3},hipProtocol:null};
   }
   function assert(condition,message) { if (!condition) throw new Error(message); }
   function validateState(value) {
@@ -716,6 +736,9 @@
     // Lot « Quick Rehab » : niveaux et ressenti par protocole, absents des anciennes sauvegardes.
     const rehab=globals.RehabWarmup||tryRequire('./rehab-warmup.js');
     s.rehab=rehab?rehab.validateRehab(s.rehab):base.rehab;
+    // Lot 62 : protocole hanche, absent des anciennes sauvegardes.
+    const hipLib=globals.HipProtocol||tryRequire('./hip-protocol.js');
+    s.hipProtocol=hipLib?hipLib.validate(s.hipProtocol):(s.hipProtocol&&typeof s.hipProtocol==='object'?s.hipProtocol:null);
     // Questionnaire « Mon jeu » : absent des anciennes sauvegardes, nettoyé plutôt que rejeté.
     const court=globals.BasketProfile||tryRequire('./basket-profile.js');
     s.basketProfile=court?court.validate(s.basketProfile):(s.basketProfile&&typeof s.basketProfile==='object'?s.basketProfile:null);
@@ -869,7 +892,7 @@
     const check={...state.checkIn,guided:state.pathway?Number(state.pathway.step)||1:0,date:now,equipment,minutes:total,focus:'muscle',zone,format:'classic',motivation:'normal',energy:state.checkIn&&state.checkIn.date===now?state.checkIn.energy:'normal'};
     const ctx=context(state,check,now);
     if(ctx.active.blocked) return {error:'Douleur importante ou signe inhabituel : la génération est suspendue. Demande un avis médical avant de reprendre.'};
-    const all=allExercises(state).filter(e=>e.kind==='strength'&&!e.passive&&allowed(e,state,check,ctx));
+    const all=allExercises(state).filter(e=>e.kind==='strength'&&!e.passive&&!e.protocolOnly&&allowed(e,state,check,ctx));
     const count=total<=10?2:total<=20?3:total<=30?4:total<=45?5:7;
     const picked=[];
     for(const [pattern,ids] of slots){
@@ -897,7 +920,7 @@
     const ctx=context(state,check,now), format=chooseFormat(check,ctx);
     if(ctx.active.blocked) return {error:'Douleur importante ou signe inhabituel : la génération est suspendue. Demande un avis médical avant de reprendre.'};
     // Électrostimulation : temps d'appareil, proposé seulement par la récupération (rehab-warmup.js), jamais tiré au sort.
-    const pool=allExercises(state).filter(e=>allowed(e,state,check,ctx) && !exclude.includes(e.id) && !e.passive);
+    const pool=allExercises(state).filter(e=>allowed(e,state,check,ctx) && !exclude.includes(e.id) && !e.passive && !e.protocolOnly);
     // focus 'basket' est déjà converti en 'mixed' plus haut : le basket a son propre parcours.
     let kinds=check.focus==='mobility'?['mobility']:check.focus==='plyo'?['plyo']:check.focus==='cardio'?['cardio']:check.focus==='mixed'?['strength','cardio']:['strength'];
     let candidates=pool.filter(e=>kinds.includes(e.kind) && (check.focus!=='core' || e.pattern==='core'));
@@ -949,7 +972,7 @@
   }
   function alternatives(exercise,state,check,exclude=[]) {
     const ctx=context(state,check);
-    return allExercises(state).filter(e=>e.id!==exercise.id && !exclude.includes(e.id) && e.pattern===exercise.pattern && allowed(e,state,check,ctx));
+    return allExercises(state).filter(e=>e.id!==exercise.id && (!e.protocolOnly || exercise.protocolOnly) && !exclude.includes(e.id) && e.pattern===exercise.pattern && allowed(e,state,check,ctx));
   }
   function fromProgram(program,week,letter,state,check=state.checkIn) {
     const source=program.blocks[Math.floor((week-1)/4)][letter],ctx=context(state,check);
@@ -1047,7 +1070,7 @@
   }
   function weeklySummary(state,now=dateKey()) {
     const monday=new Date(`${now}T12:00:00`);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
-    const start=dateKey(monday),sessions=state.sessions.filter(s=>s.date>=start && s.date<=now);
+    const start=dateKey(monday),sessions=state.sessions.filter(s=>s.date>=start && s.date<=now && !s.hipRoutine);
     // Lot 61 : en rythme durable, l'objectif de la semaine est force + cardio du niveau en cours.
     const season=(typeof globalThis!=='undefined'&&globalThis.SeasonPlan)||tryRequire('./season-plan.js'),rhythm=season&&season.rhythmWeek?season.rhythmWeek(state,now):null;
     return {sessions:sessions.length,minutes:Math.round(sessions.reduce((n,s)=>n+s.minutes,0)),target:rhythm?rhythm.total:Number(state.profile.weeklyTarget)||3,exposure:exposure(state,14,now)};
@@ -1090,7 +1113,8 @@
   // « Qu'est-ce que je fais aujourd'hui ? » : une seule réponse, dans l'ordre de prudence. Les écrans gardent le dernier mot.
   function todayPlan(state,now=dateKey()) {
     const active=safety(state),load=trainingLoad(state,now);
-    const todays=state.sessions.filter(s=>s.date===now);
+    // Lot 62 : la routine hanche est facultative, elle ne remplace pas la séance du jour.
+    const todays=state.sessions.filter(s=>s.date===now&&!s.hipRoutine);
     const eventsOn=d=>state.events.filter(e=>!e.completed && e.date===d && ['match','club'].includes(e.type));
     const tomorrow=(()=>{const d=new Date(`${now}T12:00:00`);d.setDate(d.getDate()+1);return dateKey(d);})();
     const yesterdayHard=state.sessions.some(s=>dayDiff(now,s.date)===1 && Number(s.effort)>=8);
@@ -1121,7 +1145,7 @@
   function exportBundle(state,legacy={}) {return {app:'Rehaab',exportedAt:new Date().toISOString(),state:validateState(state),legacy};}
   // Repartir à zéro : questionnaires, bilan, tests, paliers, parcours, plan et calendrier effacés ; l'accueil redemande le dossier.
   // Le matériel, les paliers de charge et les infos de base (prénom, âge, taille, poids) restent. all : l'historique part aussi.
-  const PROFILE_KEYS=['player','pathway','athletic','dossier','basketProfile','skills','seasonPlan','calendar','themes','weeklyReviews','coachLog','program','weightPrefs','nutrition','rehab','draft'];
+  const PROFILE_KEYS=['player','pathway','athletic','dossier','basketProfile','skills','seasonPlan','calendar','themes','weeklyReviews','coachLog','program','weightPrefs','nutrition','rehab','hipProtocol','draft'];
   function resetProfile(state,{all=false}={}) {
     const base=initialState(),next={...state};
     PROFILE_KEYS.forEach(k=>{next[k]=base[k]!==undefined?clone(base[k]):null;});

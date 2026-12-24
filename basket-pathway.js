@@ -217,6 +217,8 @@
   function courtLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.BasketProfile) return g.BasketProfile;try{return typeof require==='function'?require('./basket-profile.js'):null;}catch(e){return null;}}
   function rehabLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.RehabWarmup) return g.RehabWarmup;try{return typeof require==='function'?require('./rehab-warmup.js'):null;}catch(e){return null;}}
 
+  function hipLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.HipProtocol) return g.HipProtocol;try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}}
+
   // Résout une séance du parcours contre le catalogue réel : matériel, niveau, douleurs, poste, bilan athlétique.
   // Bloc skills basket ajouté après la séance (programme skills actif), sauf jour de club ou de match.
   const PLANNING_SKILLS_OFF=true;
@@ -432,31 +434,43 @@
     }
     // Soin de la zone douloureuse : protocole complet (calmer en tête, renforcer en fin) au lieu d'un seul mouvement.
     const RW=pains.length?rehabLib():null;
-    const care=RW?RW.careBlock(PT,PP,state,{pains,check,minutes:minutes||60,exclude:exercises.map(e=>e.id)}):null;
+    // Lot 62 : protocole hanche actif et bien toléré : c'est lui le soin de la hanche (pas de deuxième bloc pour la même zone).
+    const HP=hipLib(),hip=HP?HP.status(state,check.date):null,hipOn=!!(hip&&!hip.blocked),carePains=hipOn&&!hip.light?pains.filter(x=>x.region!=='hip'):pains;
+    const care=RW&&carePains.length?RW.careBlock(PT,PP,state,{pains:carePains,check,minutes:minutes||60,exclude:exercises.map(e=>e.id)}):null;
     const cared=!!(care&&(care.head.length||care.tail.length));
     // Bloc kiné en tête. Sans bilan : renforcement de la zone douloureuse seul, comme avant.
     let kineNote=null;
     if(athletic){
-      const items=AP.kineBlock(state,{step:step.id,day:day.key,date:check.date,pains:cared?[]:pains,count:AP.kineCount(state,minutes),available:id=>usable(find(id))&&!exercises.some(x=>x.id===id)&&!(cared&&[...care.head,...care.tail].some(x=>x.id===id)),present:id=>exercises.some(x=>x.id===id)});
+      const items=AP.kineBlock(state,{step:step.id,day:day.key,date:check.date,pains:cared?[]:carePains,count:AP.kineCount(state,minutes),available:id=>usable(find(id))&&!exercises.some(x=>x.id===id)&&!(cared&&[...care.head,...care.tail].some(x=>x.id===id)),present:id=>exercises.some(x=>x.id===id)});
       // Lot 26 : l'alignement du genou est gardé même quand la séance est raccourcie, et commence par le côté qui part.
       items.slice().reverse().forEach(x=>exercises.unshift({...PT.makePrescription(find(x.id),'classic',check.minutes,ctx),sets:x.source==='mobility'?2:3,pathwayRole:'kiné',kineSource:x.source,key:x.source==='pain'||x.source==='alignment'||x===items[0],...alignSide(find(x.id),x)}));
       if(items.length) kineNote=`Bloc kiné (${items.length} mouvement${items.length>1?'s':''}) : ${[...new Set(items.map(x=>x.why))].join(', ')}. Il ne remplace pas l’avis d’un kiné.`;
-    } else if(PP&&pains.length&&!cared){
-      const rehabIds=PP.rehabBlock(pains,id=>usable(find(id))&&!exercises.some(x=>x.id===id),1);
+    } else if(PP&&carePains.length&&!cared){
+      const rehabIds=PP.rehabBlock(carePains,id=>usable(find(id))&&!exercises.some(x=>x.id===id),1);
       rehabIds.forEach(id=>{exercises.unshift({...PT.makePrescription(find(id),'classic',check.minutes,ctx),pathwayRole:'kiné',kineSource:'pain',key:true});changes.unshift(`${find(id).name} ajouté pour la zone signalée.`);});
     }
     if(cared){const kept=RW.withCare(exercises,care);exercises.length=0;exercises.push(...kept);}
+    // Lot 62 : les paires du protocole prennent la place du gainage et du travail de hanche secondaires, avant le calcul de la durée.
+    let hipNote=null,warmSeconds=300;
+    if(hipOn){
+      const r=HP.integrate(PT,state,{day:day.key,exercises,usable,find,now:check.date,prescribe:e=>PT.makePrescription(e,'classic',check.minutes,ctx)});
+      exercises.length=0;exercises.push(...r.exercises);
+      warmSeconds=Math.max(300,HP.seconds(HP.warmup(PT,PP,state,{now:check.date,check,external:day.key==='B',short:!!minutes&&minutes<=20,jumps:exercises.some(e=>e.impact||e.pattern==='jump')})));
+      hipNote=()=>{const names=exercises.filter(e=>e.hip).map(e=>e.name);return `Protocole hanche, semaine ${hip.week} : échauffement hanche${names.length?`, et ${names.join(', ')} à la place de ${r.replaced.join(', ')}`:''}. Même durée de séance.${hip.why?` ${hip.why}`:''}`;};
+    }
     if(!exercises.length) return {error:'Aucun mouvement de cette séance n’est compatible aujourd’hui. Adapte ton matériel ou choisis une autre séance.'};
     // Sans durée choisie, le soin ne doit pas allonger la séance au-delà d'une heure.
     // Lot 32 : 45 min par défaut, échauffement (6 min) et finisher abdos (~6 min) compris. Le travail secondaire sort en premier.
     const coreRoom=(!minutes||minutes>=45)?360:0;
-    const budget=(minutes||DEFAULT_MINUTES)*60-360-coreRoom;
+    const budget=(minutes||DEFAULT_MINUTES)*60-60-warmSeconds-coreRoom;
     // On raccourcit d'abord les séries (4-5 → 3), puis on retire le travail secondaire : mieux vaut plus de mouvements utiles, moins de volume.
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.sets>3)) {const e=[...exercises].reverse().find(x=>x.sets>3);e.sets--;}
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>!e.key)) exercises.splice(exercises.map(e=>e.key).lastIndexOf(false),1);
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.sets>2)) {const e=[...exercises].reverse().find(x=>x.sets>2);e.sets--;}
     // Le soin prend du temps : c'est le travail secondaire qui sort, jamais le soin ni les trois premiers mouvements de la séance.
     if(cared){const main=()=>exercises.filter(e=>e.pathwayRole!=='soin');while(PT.estimateSeconds(exercises,'classic')>budget&&main().length>3){const drop=main().slice(3).pop();exercises.splice(exercises.indexOf(drop),1);changes.push(`${drop.name} : retiré aujourd’hui pour laisser la place au soin.`);}}
+    // Le protocole hanche ne fait jamais déborder la séance : au-delà de la durée, ses exercices sortent en premier.
+    while(hipOn&&PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.hip)) exercises.splice(exercises.map(e=>!!e.hip).lastIndexOf(true),1);
     const deload=doseIndex(week,4)===3;
     const reasons=[`Étape ${step.id} · ${step.name}, semaine ${week}${week>step.minWeeks?' (consolidation)':''}.`];
     if(primed.length) reasons.push(`Bloc explosivité en début de séance (${primed.map(e=>e.name).join(', ')}) : la vitesse et la détente se travaillent frais, pas en fin de séance.`);
@@ -466,6 +480,7 @@
     if(cared&&exercises.some(e=>e.pathwayRole==='soin')) reasons.push(care.note);
     if(kineNote&&exercises.some(e=>e.pathwayRole==='kiné')) reasons.push(kineNote);
     if(heavy){exercises.forEach(e=>{if((e.pattern==='jump'||e.impact)&&e.sets>3)e.sets=3;});reasons.push('Au-dessus de ton poids de jeu : sauts limités à 3 séries, souffle au vélo plutôt qu’en course, pour ménager les genoux.');}
+    if(hipNote) reasons.push(hipNote());
     if(focusNote&&exercises.some(e=>['point faible','priorité'].includes(e.pathwayRole))) reasons.push(focusNote);
     if(legNote) reasons.push(legNote);
     if(pains.some(x=>!x.gene)) reasons.push('Zones signalées : seuls les mouvements qu’elles tolèrent sont gardés.');
@@ -473,7 +488,7 @@
     // Lot 31 : finisher abdos en fin de séance (sangle abdominale, point faible), sauf version courte.
     const CORE=(typeof globalThis!=='undefined'&&globalThis.BasketCore)||(()=>{try{return typeof require==='function'?require('./basket-core.js'):null;}catch(e){return null;}})();
     const withCore=out=>CORE&&(!minutes||minutes>=45)?CORE.withFinisher(PT,state,out,{date:check.date}):out;
-    return withCore({id:uid(),title:`${step.short} · ${day.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',exercises,check,reasons:reasons.concat(changes),warmupSeconds:300,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+360)/60),status:'preview',entries:{},createdAt:new Date().toISOString()});
+    return withCore({id:uid(),title:`${step.short} · ${day.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',exercises,check,reasons:reasons.concat(changes),warmupSeconds:warmSeconds,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+60+warmSeconds)/60),status:'preview',entries:{},createdAt:new Date().toISOString()});
   }
 
   // Exercice d'alignement du genou (bloc kiné) : le côté concerné en premier, avec une série de plus pour lui.
