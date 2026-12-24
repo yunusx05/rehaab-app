@@ -546,3 +546,20 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Fusionné dans `main`, **pas envoyé en ligne**.
+
+## 2026-12-24 — Lots 58 à 62 « Tenir sur la durée » (v115)
+
+**Demande** : un rythme tenable 6 mois à 1 an ; couper les exercices en extérieur avec de vraies alternatives en appartement ; repérer les jours manqués et garder la routine ; un écran de séance sur une seule page ; intégrer le protocole hanche d'une vidéo de kiné ; retirer « Récup & soins » d'Extra.
+
+**Fait**
+- Lot 58, écran de séance : vidéo, chiffre géant (répétitions ou chrono) et bouton « Fait » visibles sans défiler (mesuré à 390×844, 375×667, 320×568). Consignes et liste dans une feuille. Au repos : vidéo et objectif de l'exercice suivant. Bloc « Récup & soins » retiré d'Extra (« Hanche & genou » et « Mobilité & récup » restent).
+- Lot 59, jour manqué : le lendemain, l'accueil propose de la faire, de la replacer ou de la garder en réserve. « Pas envie ? » : version 10 min (12 max), qui coche la semaine mais ne compte pas pour l'étape. Après 2 séances manquées, elle passe en bouton principal. Données : `calendar.kept/dropped/reserveHidden`, `mini`.
+- Lot 60, sans extérieur : réglage général dans « Ma semaine » ou pour un seul jour. 9 fiches cardio à la maison dans 2 m × 2 m. Données : `calendar.outside/placeDays/homeQuiet`. Corrigé au passage : « Hop step » de 1100 s à l'étape 4.
+- Lot 61, rythme durable : séances selon le club réel et le niveau, rotation A-B-C, avis chiffré, feuille de route sur 12 mois. Rien ne change sans son accord ; effet le lundi suivant. Données : `calendar.rhythm/rhythmNo`. Sources dans COACH-SOURCES.md.
+- Lot 62, protocole hanche (Extra) : intégré aux séances de force (échauffement de 8 min au plus, paires à la place du travail secondaire), routine de 7-8 min facultative les autres jours. Squat de contrôle chaque semaine, version allégée si la douleur monte, bilan à 6 semaines. 17 fiches `hp-*`. Données : `hipProtocol`. Sources dans REHAB-SOURCES.md.
+- Tests : `seance-plein-ecran`, `rattrapage`, `interieur`, `rythme`, `protocole-hanche`, `lots-reunis` (les quatre réglages ensemble). `PORT` réglable dans `playwright.config.cjs`. Suite complète : 353 OK, 15 ignorés, 0 KO.
+
+**À savoir**
+- Pas testé sur iPhone, ni avec ses vraies données. Le protocole hanche s'active à la main : Extra → Protocole hanche.
+- Doses absentes de la vidéo (séance 3, routines 2 et 3, cycle 2) : repères de l'app, pas ceux du kiné.
+- Mis en ligne le 24/12 à sa demande.
