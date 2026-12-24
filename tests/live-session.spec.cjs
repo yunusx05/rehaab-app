@@ -209,12 +209,13 @@ test('séance : position, écran de repos réglable, bips de chrono, enchaîneme
   expect(said).toMatch(/Prépare-toi\. /);expect(said).toMatch(/Repos, \d+ secondes\. Ensuite : /);
   await page.getByRole('button',{name:'Couper la voix du coach'}).click();
   await expect.poll(async()=>(await state(page)).preferences.voice).toBe(false);
-  await expect(page.locator('.live-command')).toHaveCount(0);
+  // Lot 58 : même page que le travail ; le chrono de repos remplace les répétitions, les réglages sont en bas.
+  await expect(page.locator('.live-target')).toHaveCount(0);
   const seconds=async()=>{const [m,s]=(await rest.getByRole('timer').locator('strong').textContent()).split(':').map(Number);return m*60+s;};
   const before=await seconds();
-  await rest.getByRole('button',{name:'+15 s'}).click();
+  await page.getByRole('button',{name:'+15 s'}).click();
   expect(await seconds()).toBeGreaterThanOrEqual(before+14);
-  await rest.getByRole('button',{name:'−15 s'}).click();await rest.getByRole('button',{name:'−15 s'}).click();
+  await page.getByRole('button',{name:'−15 s'}).click();await page.getByRole('button',{name:'−15 s'}).click();
   expect(await seconds()).toBeLessThanOrEqual(before-14);
   await page.screenshot({path:'test-results/seance-repos.png'});
   await page.getByRole('button',{name:'Passer le repos',exact:true}).click();

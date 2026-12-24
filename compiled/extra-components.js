@@ -485,14 +485,7 @@ function PTExtra({
     size: 18
   }))) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, plan?.error || 'Choisis un thème.')), typeof PTHomeBlocks === 'function' && /*#__PURE__*/React.createElement("section", {
-    className: "stack-sm extra-recup"
-  }, /*#__PURE__*/React.createElement("h2", null, "R\xE9cup & soins"), /*#__PURE__*/React.createElement(PTHomeBlocks, {
-    data: data,
-    update: update,
-    go: go,
-    notify: notify
-  })), /*#__PURE__*/React.createElement("section", {
+  }, plan?.error || 'Choisis un thème.')), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", null, "Mes outils basket"), /*#__PURE__*/React.createElement("div", {
     className: "home-options"

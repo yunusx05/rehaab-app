@@ -1,10 +1,13 @@
 const { defineConfig } = require('@playwright/test');
 
+// Port réglable (PORT=4180) : plusieurs copies de travail peuvent tester en même temps.
+const PORT = process.env.PORT || 4173;
+
 module.exports = defineConfig({
   testDir: './tests',
   reporter: 'line',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',
     locale: 'fr-FR',
     colorScheme: 'dark',
@@ -12,8 +15,8 @@ module.exports = defineConfig({
     launchOptions: { args: ['--mute-audio'] }
   },
   webServer: {
-    command: 'npm start -- --listen 4173',
-    url: 'http://127.0.0.1:4173',
+    command: `npm start -- --listen ${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: true
   }
 });

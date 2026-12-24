@@ -114,3 +114,74 @@
   .live-topbar .live-position strong{font-size:1.15rem}
   .live-topbar .live-position .eyebrow{font-size:.56rem}
 }
+
+/* ——— Lot 58 : la séance tient sur une page ———
+   Démo en pleine largeur, nom, chiffre géant, boutons : rien à faire défiler. Tout le reste est dans la feuille « Consignes ».
+   La hauteur libre va d'abord à la démo, puis au chiffre ; sur un petit écran, la consigne disparaît en premier. */
+.is-live:has(.live-stage){padding:0;min-height:0;height:100%;margin-top:0}
+.is-live:has(.live-stage) main{height:100%}
+.is-live:has(.live-stage)>.toast{bottom:calc(190px + env(safe-area-inset-bottom))}
+.live-stage{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.live-stage>*{min-width:0;max-width:100%}
+.live-stage>.live-topbar{flex:none;gap:.4rem;margin:0;padding:calc(.5rem + env(safe-area-inset-top)) var(--gutter) .35rem}
+.live-stage>.live-progress{flex:none;margin:0;padding:0 calc(var(--gutter) - 3px) .5rem}
+.live-stage>.live-visual{flex:1 1 auto;min-height:96px;margin:0;position:relative}
+.live-stage>.live-visual .movement-demo,.live-stage>.live-visual .demo{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
+.live-stage>.live-visual .demo{position:relative;overflow:hidden;background:#0c0d0c}
+.live-stage>.live-visual .demo video,.live-stage>.live-visual .demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.live-stage>.live-visual .demo-fallback,.live-stage>.live-visual .warmup-visual{height:100%;min-height:0;margin:0;border-radius:0;align-content:center;overflow-y:auto}
+.live-stage>.live-visual .media-unavailable{position:absolute;inset:0 0 auto;z-index:2}
+.live-stage>.live-command{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;padding:.9rem var(--gutter) .6rem}
+.live-stage>.live-command.rest-screen{padding:.9rem var(--gutter) .6rem;gap:.75rem}
+.live-stage .live-heading h1{font-size:clamp(1.55rem,7vw,2.1rem);line-height:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-bottom:.06em}
+.live-stage .side-badge{margin-bottom:.3rem}
+.live-stage .live-sub{display:block;margin-bottom:.35rem;font-size:.86rem;font-weight:700;color:var(--rest);font-variant-numeric:tabular-nums}
+.live-stage .score-board{display:block}
+.live-stage .score{gap:.4rem;justify-self:stretch;width:100%}
+.live-stage .score>strong{font-size:clamp(4.75rem,min(34vw,19vh),9.5rem)}
+.live-stage .score>small,.live-stage .score>span{font-size:.95rem;letter-spacing:.02em;text-transform:none;color:var(--text)}
+.live-stage .live-countdown.score>small{color:var(--accent)}
+.live-stage .rest-timer.score>small{color:var(--rest)}
+.live-stage .live-cues{margin:0;gap:.5rem}
+.live-stage .live-cues:empty{display:none}
+.live-stage .live-command>.notice{margin:0;padding:.6rem .8rem;font-size:.86rem;line-height:1.35}
+.live-stage>.live-topbar>.live-position{flex:1 1 0;min-width:0;overflow:hidden}
+.live-stage .live-coach{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.9rem;line-height:1.4;color:var(--sub)}
+.live-session.live-stage>.live-dock{position:relative;inset:auto;flex:none;width:100%;margin:0;grid-template-columns:minmax(0,1fr);padding:.55rem var(--gutter) calc(.5rem + env(safe-area-inset-bottom));gap:.5rem;border-top:0;background:none}
+.live-session.live-stage>.live-dock::before{display:none}
+.live-stage .dock-next{padding:0;border:0;background:none;display:flex;align-items:baseline;gap:.45rem;margin:0;min-width:0;font-size:.86rem;color:var(--sub);white-space:nowrap}
+.live-stage .dock-next>span{display:inline;flex:none}
+.live-stage .dock-next>strong{flex:0 1 auto;min-width:0;font-size:inherit;color:var(--text)}
+.live-stage .dock-next>em{flex:none;margin-left:auto;font-size:inherit}
+.live-stage .session-transport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}
+.live-stage .session-transport>button{display:grid;place-items:center;width:100%;height:48px;border:0;border-radius:14px;background:var(--raised);color:var(--text);box-shadow:none;font:inherit;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.live-stage .session-transport>button.transport-pause:only-child{grid-column:1/-1}
+.live-session.live-stage .live-dock>.btn{min-height:68px;font-size:1.25rem;font-weight:800;border-radius:18px;box-shadow:none}
+.live-stage .dock-caption{justify-content:space-between;gap:.35rem;min-height:44px}
+.live-stage .dock-chip{flex:0 1 auto;min-height:44px;padding:0 .8rem;font-size:.82rem;white-space:nowrap}
+/* Le menu « Arrêter » se pose par-dessus la démo au lieu de pousser la page. */
+.live-stage>.live-menu{position:absolute;z-index:20;top:calc(4rem + env(safe-area-inset-top));left:var(--gutter);right:var(--gutter);max-height:calc(100% - 5.5rem - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;margin:0;box-shadow:0 18px 40px #000a}
+.live-guide{align-content:start;gap:1.1rem}
+.live-guide .topline{align-items:flex-start;gap:1rem}
+.live-guide .topline h2{margin:0;font-size:1.5rem;line-height:1.05}
+.live-guide .live-why{display:flex;gap:.5rem;margin:0;max-width:none;text-align:left;font-size:.9rem}
+.live-guide .live-why>svg{flex:none;margin:.15rem 0 0}
+.live-guide .session-list{margin-top:.4rem;--gutter:1.25rem}
+.live-guide .session-list h3{font-size:1.1rem;margin:0 0 .5rem}
+@media(max-height:700px){
+  .live-stage .score>strong{font-size:clamp(4rem,min(28vw,16vh),7rem)}
+  .live-stage .live-coach{-webkit-line-clamp:1}
+  .live-stage>.live-command,.live-stage>.live-command.rest-screen{gap:.5rem;padding-top:.6rem;padding-bottom:.35rem}
+  .live-session.live-stage .live-dock>.btn{min-height:58px}
+  .live-stage .session-transport>button{height:44px}
+}
+@media(max-height:600px){
+  .live-stage .live-coach{display:none}
+  .live-stage .live-heading h1{font-size:1.45rem;-webkit-line-clamp:1}
+  .live-stage .side-badge{margin-bottom:.1rem}
+  .live-stage>.live-dock{gap:.35rem}
+  .live-stage>.live-visual{min-height:80px}
+  .live-stage>.live-visual .demo-fallback{align-content:start;padding:.7rem 1rem}
+  .live-stage>.live-visual .demo-fallback>svg{display:none}
+}
+@media(max-width:374px){.live-stage .dock-chip{font-size:.75rem;padding:0 .45rem}.live-stage .live-topbar .icon-button{min-width:40px;width:40px}.live-stage .live-stop{padding:0 .6rem;gap:.25rem}.live-stage .live-topbar-actions{gap:.25rem}.live-stage .live-topbar-actions>.icon-button{padding:.5rem}.live-stage .live-topbar .eyebrow{letter-spacing:.02em}.live-stage .live-topbar .live-position strong{font-size:1.2rem}}
