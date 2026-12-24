@@ -279,5 +279,10 @@ function PTSportToday({
     data: data,
     update: update,
     notify: notify
+  }), typeof PTRhythmCard === 'function' && /*#__PURE__*/React.createElement(PTRhythmCard, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
   })));
 }

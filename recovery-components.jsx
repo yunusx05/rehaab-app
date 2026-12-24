@@ -170,7 +170,7 @@ function PTClubOff({data,update,go,notify}){
           <PTField label="Du" type="date" min={now} value={from} onChange={e=>{const v=e.target.value;if(v&&weeks)setTo(SPL.at(v,7*weeks-1));setFrom(v);}}/>
           <PTField label="Au (inclus)" type="date" min={from||now} value={to} onChange={e=>setTo(e.target.value)}/></>}
       {r&&(r.ok?<div className="notice stack-sm" role="status"><p><strong>{r.why}</strong></p>
-          <p className="fine">{r.extra?'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.':'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.'}</p></div>
+          <p className="fine">{r.rhythm?'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.':r.extra?'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.':'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.'}</p></div>
         :<p className="error" role="alert">{r.why}</p>)}
       <PTButton primary disabled={!r||!r.ok} onClick={apply}>Adapter mon programme<PTIcon name="arrow" size={18}/></PTButton></>}
   </section>;

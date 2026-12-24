@@ -178,6 +178,43 @@ function PTCalendar({data,update,go,notify}){
     </div></>;
 }
 
+// Lot 61 : rythme durable. Le coach compare ta semaine à ce qui tient 6 à 12 mois, dit pourquoi, et propose. Rien ne change sans toi.
+const ptRhythmAccept=({update,notify},advice)=>{update(s=>({...s,calendar:SP.setRhythm(s,advice.to,PT.dateKey())}));notify(`Rythme « ${advice.name} » à partir du ${ptLongDay(advice.from)}.`);};
+function PTRhythmAdvised({advice}){
+  return <dl className="rhythm-weeks">{advice.club&&<div><dt>Avec {advice.club.clubs} jour{advice.club.clubs>1?'s':''} de club</dt><dd>{SP.rhythmText(advice.club)}</dd></div>}<div><dt>{advice.club?'Sans club':'Ta semaine'}</dt><dd>{SP.rhythmText(advice.noClub)}</dd></div></dl>;
+}
+function PTRhythm({data,update,notify}){
+  // Relit plusieurs semaines : calculé seulement quand les données ou le jour changent.
+  const now=PT.dateKey(),a=React.useMemo(()=>SP&&SP.rhythmAdvice?SP.rhythmAdvice(data,now):null,[data,now]);
+  if(!a)return null;
+  return <section className={`card stack-sm rhythm is-${a.verdict}`} aria-labelledby="rhythm-title">
+    <h2 id="rhythm-title">{a.label}.</h2>
+    <ul className="reason-list">{a.reasons.map(r=><li key={r}>{r}</li>)}</ul>
+    {a.pending?<p className="notice" role="status">Rythme « {SP.RHYTHMS[a.pending.level].name} » à partir du {ptLongDay(a.pending.from)}.</p>:<>
+      <h3>{a.change?`Conseillé : « ${a.name} »`:`Ton rythme : « ${a.name} »`}</h3>
+      <PTRhythmAdvised advice={a}/>
+      {a.change&&<PTButton primary={a.verdict!=='ok'} onClick={()=>ptRhythmAccept({update,notify},a)}>Passer à ce rythme</PTButton>}</>}
+    <details className="disclosure"><summary>Ma feuille de route sur 12 mois</summary><div className="stack-sm">
+      <dl className="rhythm-road"><div><dt>Mois 1 et 2</dt><dd><strong>Installer.</strong> Venir à chaque rendez-vous, même court.</dd></div>
+        <div><dt>Mois 3 à 6</dt><dd><strong>Construire.</strong> Une séance de plus, si 4 semaines de suite sont tenues.</dd></div>
+        <div><dt>Mois 6 à 12</dt><dd><strong>Tenir.</strong> 2 séances de force par semaine, même en pleine saison.</dd></div></dl>
+      <p className="fine">Des séances plus légères reviennent régulièrement : c’est déjà prévu dans les doses de ton étape. Les dates sont un repère, tes semaines tenues décident.</p>
+    </div></details>
+  </section>;
+}
+// Accueil : la même proposition, courte, une fois. « Non merci » la range pour 4 semaines. Le bilan de la semaine passe d'abord.
+function PTRhythmCard({data,update,go,notify}){
+  const now=PT.dateKey(),a=React.useMemo(()=>!SP||!SP.rhythmAdvice||ptReviewWaiting(data)?null:SP.rhythmAdvice(data,now),[data,now]);
+  if(!a||!a.card)return null;
+  return <section className={`card stack-sm rhythm is-${a.verdict}`} aria-labelledby="rhythm-card-title">
+    <h2 id="rhythm-card-title">{a.label}.</h2>
+    <ul className="reason-list">{a.reasons.map(r=><li key={r}>{r}</li>)}</ul>
+    <PTRhythmAdvised advice={a}/>
+    <PTButton primary onClick={()=>ptRhythmAccept({update,notify},a)}>Passer à ce rythme</PTButton>
+    <div className="button-row"><PTButton quiet onClick={()=>{update(s=>({...s,calendar:SP.refuseRhythm(s,PT.dateKey())}));notify('Ton réglage reste le même. On en reparle dans 4 semaines.');}}>Non merci</PTButton><PTButton quiet onClick={()=>go('themes')}>Voir le détail</PTButton></div>
+  </section>;
+}
+
 // Lot 46 : « Ma semaine » remplace « Mes thèmes ». Un seul endroit pour ce qui fixe la semaine :
 // jours de club, jour de match, jours de repos, nombre de séances (force + cardio). Skills, tir et circuit sont dans Extra.
 function PTThemes({data,update,go,notify}){
@@ -205,21 +242,27 @@ function PTThemes({data,update,go,notify}){
     if(rest&&!days.includes(wd))next={...next,dossier:dossierWith(s,{freeDays:[...days,wd].sort((a,b)=>a-b)})};
     return next;
   });
-  const setSessions=n=>update(s=>({...s,dossier:dossierWith(s,{sessions:String(n)}),profile:{...s.profile,weeklyTarget:n}}));
-  const setCardio=n=>update(s=>({...s,cardio:{...(s.cardio||{}),perWeek:n,chosen:true}}));
+  // Lot 61 : choisir soi-même un nombre de séances quitte le rythme conseillé (en gardant l'autre chiffre).
+  const setSessions=n=>update(p=>{const s=SP.manualRhythm(p,now);return {...s,dossier:dossierWith(s,{sessions:String(n)}),profile:{...s.profile,weeklyTarget:n}};});
+  const setCardio=n=>update(p=>{const s=SP.manualRhythm(p,now);return {...s,cardio:{...(s.cardio||{}),perWeek:n,chosen:true}};});
+  const rhythm=SP.rhythmWeek(data,now);
   const sched=SP.weekSchedule(data,monday,now),items=sched.days.flatMap(d=>d.items);
   const nForce=items.filter(x=>['pathway','reset','muscu'].includes(x.type)).length,nCardio=items.filter(x=>x.type==='cardio').length;
   const off=SP.themesOff?SP.themesOff(data,now):[];
   const dayChips=(on,toggle,label)=><div className="week-days-pick" role="group" aria-label={label}>{SP.DAYS.map((d,i)=><button key={d} type="button" className={`chip${on(i)?' is-selected':''}`} aria-pressed={on(i)} onClick={()=>toggle(i)}>{d.slice(0,3)}</button>)}</div>;
   return <><PTPageHead onBack={()=>go('calendar')} title="Ma semaine.">Tes jours de club et de repos, et combien de séances tu veux. Le planning se refait seul.</PTPageHead>
     <div className="stack-lg">
+      <PTRhythm data={data} update={update} notify={notify}/>
       <section className="card stack-sm"><strong>Cette semaine : {nForce} force{nForce>1?'s':''} + {nCardio} cardio</strong><p className="fine">Une séance par jour au plus. Skills, tir et circuit se font à la carte, dans Extra.</p></section>
       {off.map(t=><div key={t.id} className="theme-undo" role="status"><p>{t.label} {t.until?`en pause jusqu’au ${ptLongDay(t.until)}`:'éteint'} : rien de ce thème au planning.</p><button className="text-button" onClick={()=>update(s=>({...s,themes:SP.setTheme(s,t.id,true,{now})}))}>Rallumer</button></div>)}
       <section className="stack-sm"><h2 className="section-title">Entraînements au club</h2>{dayChips(i=>club.includes(i),toggleClub,'Jours d’entraînement au club')}<p className="fine">Ces jours-là : échauffement avant le club, pas de jambes lourdes ni de cardio en plus.</p>{club.length>0&&<button className="text-button" onClick={()=>go('mishap','cluboff')}>{SP.clubPause(data,now)?`${SP.clubPause(data,now).text} Modifier →`:'Entraînement annulé, un jour ou une période ? →'}</button>}</section>
       <section className="stack-sm"><h2 className="section-title">Jour de match</h2><div className="chips" role="group" aria-label="Jour de match"><button type="button" className={`chip${matchDay===null?' is-selected':''}`} aria-pressed={matchDay===null} onClick={()=>setClub(club,null)}>Aucun</button>{SP.DAYS.map((d,i)=><button key={d} type="button" className={`chip${matchDay===i?' is-selected':''}`} aria-pressed={matchDay===i} onClick={()=>setClub(club,i)}>{d.slice(0,3)}</button>)}</div></section>
       <section className="stack-sm"><h2 className="section-title">Jours de repos</h2>{dayChips(isRest,toggleRest,'Jours de repos')}</section>
-      <section className="stack-sm"><h2 className="section-title">Séances de force par semaine</h2><PTChips value={Math.min(total,5)} onChange={setSessions} options={[1,2,3,4,5].map(n=>({value:n,label:String(n)}))}/>{forceDays&&total>forceDays?<p className="fine">Ton étape compte {forceDays} séances de force par semaine : au-delà, rien de plus n’est ajouté.</p>:<p className="fine">Le cardio se règle juste en dessous.</p>}</section>
-      {BC&&<section className="stack-sm"><h2 className="section-title">Cardio, club compris</h2><PTChips value={cardioN} onChange={setCardio} options={[1,2,3].map(n=>({value:n,label:String(n)}))}/><p className="fine">Chaque entraînement au club compte comme un cardio ; il en reste au moins un à faire toi-même.</p></section>}
+      {(()=>{const manual=<>
+      <section className="stack-sm"><h2 className="section-title">Séances de force par semaine</h2><PTChips value={rhythm?rhythm.force:Math.min(total,5)} onChange={setSessions} options={[1,2,3,4,5].map(n=>({value:n,label:String(n)}))}/>{forceDays&&total>forceDays?<p className="fine">Ton étape compte {forceDays} séances de force par semaine : au-delà, rien de plus n’est ajouté.</p>:<p className="fine">Le cardio se règle juste en dessous.</p>}</section>
+      {BC&&<section className="stack-sm"><h2 className="section-title">Cardio, club compris</h2><PTChips value={rhythm?null:cardioN} onChange={setCardio} options={[1,2,3].map(n=>({value:n,label:String(n)}))}/><p className="fine">Chaque entraînement au club compte comme un cardio ; il en reste au moins un à faire toi-même.</p></section>}
+      </>;
+        return rhythm?<details className="disclosure"><summary>Régler moi-même le nombre de séances</summary><div className="stack-lg"><p className="fine">Ça met ton rythme conseillé en pause, dès cette semaine.</p>{manual}</div></details>:manual;})()}
       <details className="disclosure"><summary>Terrain de basket</summary><div className="stack-sm"><PTChips value={!!(data.calendar&&data.calendar.courtNear)} onChange={v=>update(s=>({...s,calendar:{...(SP.validateCalendar(s.calendar)||SP.blankCalendar()),courtNear:v}}))} options={[{value:false,label:'Loin de chez moi'},{value:true,label:'À côté'}]}/><p className="fine">Loin : chaque séance se fait à un seul endroit.</p></div></details>
       <PTButton primary onClick={()=>go('calendar')}>Voir mon planning</PTButton>
     </div></>;
@@ -306,6 +349,12 @@ function PTSeasonPlan({data,update,go,notify}){
     </div></>;
 }
 
+// Bilan de la semaine passée encore affiché sur l'accueil ?
+function ptReviewWaiting(data){
+  const monday=SP.at(SP.mondayOf(PT.dateKey()),-7);
+  if((data.weeklyReviews||[]).some(r=>r.monday===monday))return false;
+  const r=SP.review(data,monday);return !!(r.planned||r.tests.length||r.weight);
+}
 // Bilan de la semaine écoulée : carte de l'accueil, une fois par semaine.
 function PTWeekReview({data,update,notify}){
   const [ai,setAi]=usePTState(null),[loading,setLoading]=usePTState(false);

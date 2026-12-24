@@ -565,7 +565,7 @@ function PTClubOff({
     role: "status"
   }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, r.why)), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
+  }, r.rhythm ? 'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.' : r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
     className: "error",
     role: "alert"
   }, r.why)), /*#__PURE__*/React.createElement(PTButton, {

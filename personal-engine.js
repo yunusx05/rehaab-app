@@ -1031,7 +1031,9 @@
   function weeklySummary(state,now=dateKey()) {
     const monday=new Date(`${now}T12:00:00`);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
     const start=dateKey(monday),sessions=state.sessions.filter(s=>s.date>=start && s.date<=now);
-    return {sessions:sessions.length,minutes:Math.round(sessions.reduce((n,s)=>n+s.minutes,0)),target:Number(state.profile.weeklyTarget)||3,exposure:exposure(state,14,now)};
+    // Lot 61 : en rythme durable, l'objectif de la semaine est force + cardio du niveau en cours.
+    const season=(typeof globalThis!=='undefined'&&globalThis.SeasonPlan)||tryRequire('./season-plan.js'),rhythm=season&&season.rhythmWeek?season.rhythmWeek(state,now):null;
+    return {sessions:sessions.length,minutes:Math.round(sessions.reduce((n,s)=>n+s.minutes,0)),target:rhythm?rhythm.total:Number(state.profile.weeklyTarget)||3,exposure:exposure(state,14,now)};
   }
   // Charge d'entraînement (méthode sRPE de Foster) : minutes × effort ressenti, séances et matchs confondus.
   // Aiguë = 7 derniers jours ; chronique = moyenne hebdomadaire des 28 derniers jours. Repère de dosage, pas un prédicteur de blessure.
