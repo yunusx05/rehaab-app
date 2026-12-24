@@ -82,5 +82,6 @@ function PTSportToday({data,update,go,notify}){
        les raccourcis récup et soins sont dans Extra. */}
     {typeof PTProgressLine==='function'&&<PTProgressLine data={data} go={go}/>}
     {typeof PTWeekReview==='function'&&<PTWeekReview data={data} update={update} notify={notify}/>}
+    {typeof PTRhythmCard==='function'&&<PTRhythmCard data={data} update={update} go={go} notify={notify}/>}
   </div></PTSportMotion>;
 }

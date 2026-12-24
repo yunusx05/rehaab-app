@@ -182,3 +182,14 @@
 .reserve-more .text-button,.today-mini{min-height:44px;font-size:.86rem}
 .today-mini{justify-self:start;padding:0}
 @media(max-width:350px){.reserve-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Lot 61 : rythme durable. Verdict en titre, deux raisons, la semaine conseillée en deux lignes. */
+.rhythm h2{margin:0;font-size:1.5rem;line-height:1}
+.rhythm h3{margin:.35rem 0 0;font-size:1rem}
+.rhythm-weeks,.rhythm-road{display:grid;gap:.5rem;margin:0}
+.rhythm-weeks>div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding-top:.5rem;border-top:1px solid #ffffff12;font-size:.88rem}
+.rhythm-weeks dt{color:var(--sub)}
+.rhythm-weeks dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rhythm-road>div{display:grid;grid-template-columns:6.2rem minmax(0,1fr);gap:.75rem;font-size:.88rem;line-height:1.4}
+.rhythm-road dt{color:var(--sub)}
+.rhythm-road dd{margin:0}

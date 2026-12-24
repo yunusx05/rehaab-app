@@ -693,6 +693,107 @@ function PTCalendar({
   }, "Ce sont des conventions d\u2019entra\xEEnement courantes, pas des normes m\xE9dicales (voir les sources du plan).")))));
 }
 
+// Lot 61 : rythme durable. Le coach compare ta semaine à ce qui tient 6 à 12 mois, dit pourquoi, et propose. Rien ne change sans toi.
+const ptRhythmAccept = ({
+  update,
+  notify
+}, advice) => {
+  update(s => ({
+    ...s,
+    calendar: SP.setRhythm(s, advice.to, PT.dateKey())
+  }));
+  notify(`Rythme « ${advice.name} » à partir du ${ptLongDay(advice.from)}.`);
+};
+function PTRhythmAdvised({
+  advice
+}) {
+  return /*#__PURE__*/React.createElement("dl", {
+    className: "rhythm-weeks"
+  }, advice.club && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("dt", null, "Avec ", advice.club.clubs, " jour", advice.club.clubs > 1 ? 's' : '', " de club"), /*#__PURE__*/React.createElement("dd", null, SP.rhythmText(advice.club))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("dt", null, advice.club ? 'Sans club' : 'Ta semaine'), /*#__PURE__*/React.createElement("dd", null, SP.rhythmText(advice.noClub))));
+}
+function PTRhythm({
+  data,
+  update,
+  notify
+}) {
+  // Relit plusieurs semaines : calculé seulement quand les données ou le jour changent.
+  const now = PT.dateKey(),
+    a = React.useMemo(() => SP && SP.rhythmAdvice ? SP.rhythmAdvice(data, now) : null, [data, now]);
+  if (!a) return null;
+  return /*#__PURE__*/React.createElement("section", {
+    className: `card stack-sm rhythm is-${a.verdict}`,
+    "aria-labelledby": "rhythm-title"
+  }, /*#__PURE__*/React.createElement("h2", {
+    id: "rhythm-title"
+  }, a.label, "."), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, a.reasons.map(r => /*#__PURE__*/React.createElement("li", {
+    key: r
+  }, r))), a.pending ? /*#__PURE__*/React.createElement("p", {
+    className: "notice",
+    role: "status"
+  }, "Rythme \xAB ", SP.RHYTHMS[a.pending.level].name, " \xBB \xE0 partir du ", ptLongDay(a.pending.from), ".") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h3", null, a.change ? `Conseillé : « ${a.name} »` : `Ton rythme : « ${a.name} »`), /*#__PURE__*/React.createElement(PTRhythmAdvised, {
+    advice: a
+  }), a.change && /*#__PURE__*/React.createElement(PTButton, {
+    primary: a.verdict !== 'ok',
+    onClick: () => ptRhythmAccept({
+      update,
+      notify
+    }, a)
+  }, "Passer \xE0 ce rythme")), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure"
+  }, /*#__PURE__*/React.createElement("summary", null, "Ma feuille de route sur 12 mois"), /*#__PURE__*/React.createElement("div", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("dl", {
+    className: "rhythm-road"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("dt", null, "Mois 1 et 2"), /*#__PURE__*/React.createElement("dd", null, /*#__PURE__*/React.createElement("strong", null, "Installer."), " Venir \xE0 chaque rendez-vous, m\xEAme court.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("dt", null, "Mois 3 \xE0 6"), /*#__PURE__*/React.createElement("dd", null, /*#__PURE__*/React.createElement("strong", null, "Construire."), " Une s\xE9ance de plus, si 4 semaines de suite sont tenues.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("dt", null, "Mois 6 \xE0 12"), /*#__PURE__*/React.createElement("dd", null, /*#__PURE__*/React.createElement("strong", null, "Tenir."), " 2 s\xE9ances de force par semaine, m\xEAme en pleine saison."))), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Des s\xE9ances plus l\xE9g\xE8res reviennent r\xE9guli\xE8rement : c\u2019est d\xE9j\xE0 pr\xE9vu dans les doses de ton \xE9tape. Les dates sont un rep\xE8re, tes semaines tenues d\xE9cident."))));
+}
+// Accueil : la même proposition, courte, une fois. « Non merci » la range pour 4 semaines. Le bilan de la semaine passe d'abord.
+function PTRhythmCard({
+  data,
+  update,
+  go,
+  notify
+}) {
+  const now = PT.dateKey(),
+    a = React.useMemo(() => !SP || !SP.rhythmAdvice || ptReviewWaiting(data) ? null : SP.rhythmAdvice(data, now), [data, now]);
+  if (!a || !a.card) return null;
+  return /*#__PURE__*/React.createElement("section", {
+    className: `card stack-sm rhythm is-${a.verdict}`,
+    "aria-labelledby": "rhythm-card-title"
+  }, /*#__PURE__*/React.createElement("h2", {
+    id: "rhythm-card-title"
+  }, a.label, "."), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, a.reasons.map(r => /*#__PURE__*/React.createElement("li", {
+    key: r
+  }, r))), /*#__PURE__*/React.createElement(PTRhythmAdvised, {
+    advice: a
+  }), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => ptRhythmAccept({
+      update,
+      notify
+    }, a)
+  }, "Passer \xE0 ce rythme"), /*#__PURE__*/React.createElement("div", {
+    className: "button-row"
+  }, /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => {
+      update(s => ({
+        ...s,
+        calendar: SP.refuseRhythm(s, PT.dateKey())
+      }));
+      notify('Ton réglage reste le même. On en reparle dans 4 semaines.');
+    }
+  }, "Non merci"), /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => go('themes')
+  }, "Voir le d\xE9tail")));
+}
+
 // Lot 46 : « Ma semaine » remplace « Mes thèmes ». Un seul endroit pour ce qui fixe la semaine :
 // jours de club, jour de match, jours de repos, nombre de séances (force + cardio). Skills, tir et circuit sont dans Extra.
 function PTThemes({
@@ -771,24 +872,32 @@ function PTThemes({
     };
     return next;
   });
-  const setSessions = n => update(s => ({
-    ...s,
-    dossier: dossierWith(s, {
-      sessions: String(n)
-    }),
-    profile: {
-      ...s.profile,
-      weeklyTarget: n
-    }
-  }));
-  const setCardio = n => update(s => ({
-    ...s,
-    cardio: {
-      ...(s.cardio || {}),
-      perWeek: n,
-      chosen: true
-    }
-  }));
+  // Lot 61 : choisir soi-même un nombre de séances quitte le rythme conseillé (en gardant l'autre chiffre).
+  const setSessions = n => update(p => {
+    const s = SP.manualRhythm(p, now);
+    return {
+      ...s,
+      dossier: dossierWith(s, {
+        sessions: String(n)
+      }),
+      profile: {
+        ...s.profile,
+        weeklyTarget: n
+      }
+    };
+  });
+  const setCardio = n => update(p => {
+    const s = SP.manualRhythm(p, now);
+    return {
+      ...s,
+      cardio: {
+        ...(s.cardio || {}),
+        perWeek: n,
+        chosen: true
+      }
+    };
+  });
+  const rhythm = SP.rhythmWeek(data, now);
   const sched = SP.weekSchedule(data, monday, now),
     items = sched.days.flatMap(d => d.items);
   const nForce = items.filter(x => ['pathway', 'reset', 'muscu'].includes(x.type)).length,
@@ -810,7 +919,11 @@ function PTThemes({
     title: "Ma semaine."
   }, "Tes jours de club et de repos, et combien de s\xE9ances tu veux. Le planning se refait seul."), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
-  }, /*#__PURE__*/React.createElement("section", {
+  }, /*#__PURE__*/React.createElement(PTRhythm, {
+    data: data,
+    update: update,
+    notify: notify
+  }), /*#__PURE__*/React.createElement("section", {
     className: "card stack-sm"
   }, /*#__PURE__*/React.createElement("strong", null, "Cette semaine : ", nForce, " force", nForce > 1 ? 's' : '', " + ", nCardio, " cardio"), /*#__PURE__*/React.createElement("p", {
     className: "fine"
@@ -858,35 +971,44 @@ function PTThemes({
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Jours de repos"), dayChips(isRest, toggleRest, 'Jours de repos')), /*#__PURE__*/React.createElement("section", {
-    className: "stack-sm"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "section-title"
-  }, "S\xE9ances de force par semaine"), /*#__PURE__*/React.createElement(PTChips, {
-    value: Math.min(total, 5),
-    onChange: setSessions,
-    options: [1, 2, 3, 4, 5].map(n => ({
-      value: n,
-      label: String(n)
-    }))
-  }), forceDays && total > forceDays ? /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Ton \xE9tape compte ", forceDays, " s\xE9ances de force par semaine : au-del\xE0, rien de plus n\u2019est ajout\xE9.") : /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Le cardio se r\xE8gle juste en dessous.")), BC && /*#__PURE__*/React.createElement("section", {
-    className: "stack-sm"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "section-title"
-  }, "Cardio, club compris"), /*#__PURE__*/React.createElement(PTChips, {
-    value: cardioN,
-    onChange: setCardio,
-    options: [1, 2, 3].map(n => ({
-      value: n,
-      label: String(n)
-    }))
-  }), /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, "Chaque entra\xEEnement au club compte comme un cardio ; il en reste au moins un \xE0 faire toi-m\xEAme.")), SP.setOutside && /*#__PURE__*/React.createElement("section", {
+  }, "Jours de repos"), dayChips(isRest, toggleRest, 'Jours de repos')), (() => {
+    const manual = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("section", {
+      className: "stack-sm"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "section-title"
+    }, "S\xE9ances de force par semaine"), /*#__PURE__*/React.createElement(PTChips, {
+      value: rhythm ? rhythm.force : Math.min(total, 5),
+      onChange: setSessions,
+      options: [1, 2, 3, 4, 5].map(n => ({
+        value: n,
+        label: String(n)
+      }))
+    }), forceDays && total > forceDays ? /*#__PURE__*/React.createElement("p", {
+      className: "fine"
+    }, "Ton \xE9tape compte ", forceDays, " s\xE9ances de force par semaine : au-del\xE0, rien de plus n\u2019est ajout\xE9.") : /*#__PURE__*/React.createElement("p", {
+      className: "fine"
+    }, "Le cardio se r\xE8gle juste en dessous.")), BC && /*#__PURE__*/React.createElement("section", {
+      className: "stack-sm"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "section-title"
+    }, "Cardio, club compris"), /*#__PURE__*/React.createElement(PTChips, {
+      value: rhythm ? null : cardioN,
+      onChange: setCardio,
+      options: [1, 2, 3].map(n => ({
+        value: n,
+        label: String(n)
+      }))
+    }), /*#__PURE__*/React.createElement("p", {
+      className: "fine"
+    }, "Chaque entra\xEEnement au club compte comme un cardio ; il en reste au moins un \xE0 faire toi-m\xEAme.")));
+    return rhythm ? /*#__PURE__*/React.createElement("details", {
+      className: "disclosure"
+    }, /*#__PURE__*/React.createElement("summary", null, "R\xE9gler moi-m\xEAme le nombre de s\xE9ances"), /*#__PURE__*/React.createElement("div", {
+      className: "stack-lg"
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "fine"
+    }, "\xC7a met ton rythme conseill\xE9 en pause, d\xE8s cette semaine."), manual)) : manual;
+  })(), SP.setOutside && /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
@@ -1199,6 +1321,13 @@ function PTSeasonPlan({
   }, loading ? 'L’architecte réfléchit…' : arch ? 'Refaire le plan avec l’architecte' : 'Demander à l’architecte'))));
 }
 
+// Bilan de la semaine passée encore affiché sur l'accueil ?
+function ptReviewWaiting(data) {
+  const monday = SP.at(SP.mondayOf(PT.dateKey()), -7);
+  if ((data.weeklyReviews || []).some(r => r.monday === monday)) return false;
+  const r = SP.review(data, monday);
+  return !!(r.planned || r.tests.length || r.weight);
+}
 // Bilan de la semaine écoulée : carte de l'accueil, une fois par semaine.
 function PTWeekReview({
   data,

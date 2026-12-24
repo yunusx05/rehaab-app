@@ -43,7 +43,9 @@
     const legsRecent=(state.sessions||[]).some(s=>diff(now,s.date)>=1&&diff(now,s.date)<=1&&legsWorked(s))||yesterday.match;
     const appWeek=sessions.filter(s=>['pathway','program-plan','generated','program'].includes(s.source)).length;
     const clubWeek=Array.from({length:7},(_,i)=>club(state,at(now,-i))).filter(c=>c.any).length;
-    const target=Math.max(1,Number(state.profile&&state.profile.weeklyTarget)||3);
+    // Lot 61 : en rythme durable, l'objectif de force est celui de la semaine (niveau + club), pas le réglage manuel.
+    const g=typeof globalThis!=='undefined'?globalThis:{},SP=g.SeasonPlan||(()=>{try{return typeof require==='function'?require('./season-plan.js'):null;}catch(e){return null;}})();
+    const target=(SP&&SP.rhythmForce?SP.rhythmForce(state,now):null)||Math.max(1,Number(state.profile&&state.profile.weeklyTarget)||3);
     const pathwayToday=todays.some(s=>s.source==='pathway'), muscuToday=todays.some(s=>s.source==='program-plan');
     const program=state.program&&state.program.status==='active'?state.program:null;
     const pathway=state.pathway&&state.pathway.status!=='archived'?state.pathway:null;
