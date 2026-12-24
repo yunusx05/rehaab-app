@@ -37,7 +37,7 @@ Brief : `~/.claude/skills/design-scout/bibliotheque/app-mobile-fitness-rehaab-20
 - Chrono : jauge horizontale de 4 px qui se vide, plus de cadran.
 - Citron en aplat seulement aux moments forts : exercice en cours dans « Ta séance » (bande pleine largeur, texte #111212) et fin de séance (écran citron, « Bien joué. » qui déborde du cadre). Ailleurs, citron sur les actions.
 - Haut d'écran teinté par la phase (citron en travail, bleu #8fc3ff en repos), qui fond vers le charbon.
-- Lecteur : chiffre et commandes en tête (flèche de validation en citron plein, pause, série précédente en retrait), puis nom, démo, consigne du coach, liste « Ta séance ». Dock : mini-lecteur « Ensuite » + avancée de la séance + bouton principal.
+- Lecteur (lot 58) : une seule page, sans défilement dès 320×568. Dans l'ordre : vidéo pleine largeur, nom, chiffre géant, consigne courte (avertissement de sécurité avant le chiffre). Dock fixe : ce qui reste, commandes, bouton principal « Fait » toujours visible. Étapes, conseils et liste « Ta séance » dans la feuille « Consignes ». Au repos : vidéo et objectif du prochain exercice.
 - À ne pas faire : orange ballon et interface de jeu vidéo (territoire HomeCourt), tuiles de stats toutes de même taille, confettis ou lueurs.
 
 ## Vérification

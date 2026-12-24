@@ -370,6 +370,11 @@ function PTStretchPicker(props) {
 
 // Route « mishap » : un imprévu. La raison d'abord, puis la solution qui va avec.
 const ptMishapReasons = [{
+  value: 'flemme',
+  label: 'Pas envie',
+  hint: '10 minutes suffisent : ta séance de la semaine est cochée',
+  icon: 'spark'
+}, {
   value: 'rain',
   label: 'Il pleut',
   hint: 'La course dehors passe sur le terrain couvert',
@@ -469,6 +474,68 @@ function ptMishapPlan(data, item, {
   });
   return plan;
 }
+// Lot 59 : « Pas envie ? 10 min suffisent. » Les 2 ou 3 mouvements clés de la séance prévue, 2 séries, échauffement court : 12 min au plus.
+// Elle coche la séance de la semaine (la routine tient) mais ne compte pas pour le passage d'étape (plan.mini).
+const PT_MINI_MAX = 12;
+function ptMiniPlan(data, item, day) {
+  const today = PT.dateKey(),
+    it = item ? {
+      ...item,
+      date: today
+    } : null;
+  const base = it && it.type !== 'muscu' && typeof ptCalendarPlan === 'function' ? ptCalendarPlan(data, it, day || null) : ptMishapPlan(data, it, {
+    minutes: 15
+  });
+  if (!base || base.error) return base || {
+    error: 'Séance indisponible aujourd’hui.'
+  };
+  // Mouvements clés d'abord. Le soin d'une zone douloureuse passe avant tout ; sprints, sauts d'entrée et finisher attendent la séance complète.
+  const list = base.exercises,
+    care = list.filter(e => e.pathwayRole === 'soin').slice(0, 1);
+  const plain = list.filter(e => !care.includes(e) && !e.primer && !e.coreFinisher && e.pathwayRole !== 'kiné' && e.pathwayRole !== 'soin');
+  const pool = [...care, ...plain.filter(e => e.key), ...plain.filter(e => !e.key)],
+    warm = 120;
+  let ex = (pool.length ? pool : list).slice(0, 3).map(e => ({
+    ...e,
+    sets: Math.min(2, Number(e.sets) || 2),
+    rest: Math.min(Number(e.rest) || 45, 60)
+  }));
+  const minutes = () => Math.ceil((warm + PT.estimateSeconds(ex, 'classic')) / 60);
+  if (base.source === 'cardio' && ex.length === 1) {
+    const one = e => (Number(e.seconds) || 30) + (Number(e.rest) || 30);
+    ex = ex.map(e => ({
+      ...e,
+      sets: Math.max(2, Math.min(Number(list[0].sets) || 4, Math.floor(480 / one(list[0])))),
+      rest: list[0].rest
+    }));
+    if (minutes() > PT_MINI_MAX) ex = ex.map(e => ({
+      ...e,
+      sets: 2,
+      seconds: Math.min(Number(e.seconds) || 240, 240)
+    }));
+  }
+  while (ex.length > 2 && minutes() > PT_MINI_MAX) ex = ex.slice(0, -1);
+  if (minutes() > PT_MINI_MAX) ex = ex.map(e => ({
+    ...e,
+    rest: Math.min(e.rest, 40)
+  }));
+  if (minutes() > PT_MINI_MAX) ex = ex.map((e, i) => i ? {
+    ...e,
+    sets: 1
+  } : e);
+  return {
+    ...base,
+    id: PT.uid(),
+    mini: true,
+    format: 'classic',
+    blockSeconds: null,
+    title: `${typeof ptCleanTitle === 'function' ? ptCleanTitle(base.title) : base.title} · 10 min`,
+    exercises: ex,
+    warmupSeconds: warm,
+    estimatedMinutes: minutes(),
+    reasons: ['Version 10 min : l’essentiel, pour garder le rythme. Ta séance de la semaine est cochée ; elle ne compte pas pour changer d’étape.', ...(base.dayAdjust ? [base.dayAdjust.why] : [])]
+  };
+}
 function ptMishapDay(state) {
   const SPx = window.SeasonPlan,
     now = PT.dateKey();
@@ -565,7 +632,7 @@ function PTClubOff({
     role: "status"
   }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, r.why)), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
+  }, r.rhythm ? 'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.' : r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
     className: "error",
     role: "alert"
   }, r.why)), /*#__PURE__*/React.createElement(PTButton, {
@@ -589,7 +656,7 @@ function PTMishap(props) {
     now = PT.dateKey();
   const planned = SPL ? (SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || []).filter(x => x.status === 'planned') : [];
   const main = planned.find(x => ['pathway', 'muscu', 'skills', 'reset', 'vivacite', 'cardio'].includes(x.type)) || planned[0] || null;
-  const [reason, setReason] = usePTState(props.id === 'cluboff' ? 'cluboff' : null),
+  const [reason, setReason] = usePTState(['cluboff', 'flemme'].includes(props.id) ? props.id : null),
     [minutes, setMinutes] = usePTState(20),
     [zones, setZones] = usePTState([]),
     [kind, setKind] = usePTState('match');
@@ -631,7 +698,7 @@ function PTMishap(props) {
       ...s,
       draft: {
         ...plan,
-        reasons: [note, ...(plan.reasons || [])]
+        reasons: [note, ...(plan.reasons || [])].filter(Boolean)
       }
     }));
     go('preview');
@@ -657,7 +724,22 @@ function PTMishap(props) {
     value: reason,
     onChange: pick,
     options: ptMishapReasons
-  }), reason === 'rain' && /*#__PURE__*/React.createElement("section", {
+  }), reason === 'flemme' && /*#__PURE__*/React.createElement("section", {
+    className: "stack"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "L\u2019essentiel de ta s\xE9ance, en 12 minutes au plus. Si l\u2019envie revient en route, tu pourras faire plus une autre fois : aujourd\u2019hui, le but est d\u2019y \xEAtre."), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => launchPlan(ptMiniPlan(data, main, ptMishapDay(data)), '')
+  }, "Lancer mes 10 min", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })), planned.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "button-row"
+  }, /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => simple('postpone')
+  }, "Plut\xF4t reporter"))), reason === 'rain' && /*#__PURE__*/React.createElement("section", {
     className: "stack"
   }, /*#__PURE__*/React.createElement("p", {
     className: "notice"
@@ -868,7 +950,7 @@ function PTMishap(props) {
     size: 18
   }), "Annuler")), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Reporter : prochain jour libre qui respecte les r\xE8gles de charge. Annuler : la s\xE9ance saute cette semaine, sans rattrapage. Tu peux revenir en arri\xE8re dans la journ\xE9e.")) : /*#__PURE__*/React.createElement("p", {
+  }, "Reporter : prochain jour libre qui respecte les r\xE8gles de charge. Sans jour libre, elle reste en r\xE9serve. Annuler : la s\xE9ance saute cette semaine. Tu peux revenir en arri\xE8re dans la journ\xE9e.")) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
   }, "Rien n\u2019est pr\xE9vu aujourd\u2019hui dans ton planning : profite de ta journ\xE9e.")), reason && /*#__PURE__*/React.createElement("button", {
     className: "text-button",

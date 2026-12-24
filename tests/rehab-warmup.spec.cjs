@@ -126,8 +126,7 @@ test('écran : questionnaire genou jusqu’à la séance, sans erreur ni débord
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:320,height:640});
   await seed(page,athlete({pains:[{region:'knee',severity:4}]}),'extra');
-  await expect(page.locator('.home-blocks').getByRole('button',{name:/Quick rehab.*Ta douleur/})).toBeVisible();
-  await expect(page.locator('.home-blocks').getByRole('button',{name:/Warm-up/})).toBeVisible();
+  await expect(page.locator('.extra-page')).toBeVisible();
   await page.goto('/#rehab/knee');
   await expect(page.getByText('Pré-rempli avec la douleur déjà signalée')).toBeVisible();
   await page.getByRole('button',{name:/Juste sous la rotule/}).click();

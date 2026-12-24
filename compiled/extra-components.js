@@ -373,7 +373,10 @@ function PTExtra({
   }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, "Pour ton genou et ta hanche"), /*#__PURE__*/React.createElement("strong", null, "Hanche & genou \xB7 matin \xB7 12-15 min")), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 16
-  })), [['Basket', true], ['Physique', false]].map(([title, basket]) => /*#__PURE__*/React.createElement("section", {
+  })), typeof PTHipEntry === 'function' && /*#__PURE__*/React.createElement(PTHipEntry, {
+    data: data,
+    go: go
+  }), [['Basket', true], ['Physique', false]].map(([title, basket]) => /*#__PURE__*/React.createElement("section", {
     key: title,
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", null, title), /*#__PURE__*/React.createElement("div", {
@@ -485,14 +488,7 @@ function PTExtra({
     size: 18
   }))) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, plan?.error || 'Choisis un thème.')), typeof PTHomeBlocks === 'function' && /*#__PURE__*/React.createElement("section", {
-    className: "stack-sm extra-recup"
-  }, /*#__PURE__*/React.createElement("h2", null, "R\xE9cup & soins"), /*#__PURE__*/React.createElement(PTHomeBlocks, {
-    data: data,
-    update: update,
-    go: go,
-    notify: notify
-  })), /*#__PURE__*/React.createElement("section", {
+  }, plan?.error || 'Choisis un thème.')), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", null, "Mes outils basket"), /*#__PURE__*/React.createElement("div", {
     className: "home-options"

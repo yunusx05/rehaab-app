@@ -41,9 +41,9 @@ test(`écrans légers à ${width} px : accueil, Plan, Extra, Moi, aperçu`,async
   await expect(page.getByRole('button',{name:/Faire celle-ci maintenant/})).toHaveCount(0);
   await expect(page.locator('.plan-arsenal .image-tile')).toHaveCount(2);
   await noOverflow(page);
-  // Extra : récup et soins, skills et compteur de tir.
+  // Extra : skills et compteur de tir (lot 58 : plus de bloc « Récup & soins »).
   await page.goto('/#extra');
-  await expect(page.locator('.extra-recup .home-tile')).toHaveCount(5);
+  await expect(page.getByRole('heading',{name:/Récup & soins/})).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Mes skills · mon niveau/})).toBeVisible();
   await expect(page.getByRole('button',{name:/Compteur de tir/})).toBeVisible();
   await noOverflow(page);

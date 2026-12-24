@@ -217,6 +217,8 @@
   function courtLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.BasketProfile) return g.BasketProfile;try{return typeof require==='function'?require('./basket-profile.js'):null;}catch(e){return null;}}
   function rehabLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.RehabWarmup) return g.RehabWarmup;try{return typeof require==='function'?require('./rehab-warmup.js'):null;}catch(e){return null;}}
 
+  function hipLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.HipProtocol) return g.HipProtocol;try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}}
+
   // Résout une séance du parcours contre le catalogue réel : matériel, niveau, douleurs, poste, bilan athlétique.
   // Bloc skills basket ajouté après la séance (programme skills actif), sauf jour de club ou de match.
   const PLANNING_SKILLS_OFF=true;
@@ -250,39 +252,59 @@
   // Lot 39 : terrain loin de chez soi (réglage par défaut). Une séance = un seul lieu, jamais d'aller-retour en voiture.
   const courtAway=state=>!(state&&state.calendar&&state.calendar.courtNear===true);
   const courtSession=plan=>['skills','shooting','cardio'].includes(plan.source)||plan.source==='quick'&&/vivacit/i.test(plan.title||'');
+  // Lot 60 : jour réglé « à la maison » (calendar.outside / placeDays) : même règle, même si le terrain est à côté.
+  function homeDay(state,date) {
+    const g=typeof globalThis!=='undefined'?globalThis:{},SP=g.SeasonPlan||(()=>{try{return typeof require==='function'?require('./season-plan.js'):null;}catch(e){return null;}})();
+    return !!(SP&&SP.outsideOn&&!SP.outsideOn(state,date||today()));
+  }
+  // Équivalents en petit espace, par qualité travaillée : départ et vitesse, freinage, déplacement latéral, saut.
+  const HOME_SWAP=[[['firststep','speed'],['home-sprint','wall-drill']],[['decel'],['drop-squat','lateral-drop-stick','home-plot-balance']],[['lateral'],['home-diag-shuffle','home-lateral-run']],[['endurance'],['bike-interval','home-ladder-run','run-in-place']]];
+  const HOME_SWAP_ID={'accel-10':'speed','falling-start':'speed','split-start':'speed','sprint-20':'speed','max-velocity-sprint':'speed','hill-sprint':'speed','shuttle-5105':'decel','decel-stick':'decel','crossover-start':'lateral','court-shuttle':'endurance','run-interval':'endurance'};
   const HOME_NOTE=/^(Séance à la maison|Séance au terrain)/;
   // Séance à la maison : ce qui demande le terrain est remplacé par un exercice sur place du même geste (sinon retiré). Le dribble reste pour les jours de terrain.
-  function homeOnly(PT,state,plan){
+  function homeOnly(PT,state,plan,{home=false}={}){
     const check=plan.check||state.checkIn||{},homeEq=(check.equipment||state.owned||['bodyweight']).filter(n=>!OUTSIDE.includes(n));
-    const homeCheck={...check,equipment:homeEq.length?homeEq:['bodyweight']};
+    // Lot 60 : check.home reste sur la séance, pour que « Remplacer » propose seulement des gestes faisables à la maison.
+    const quiet=home&&!!(state.calendar&&state.calendar.homeQuiet);
+    const homeCheck={...check,equipment:homeEq.length?homeEq:['bodyweight'],...(home?{home:true}:{}),...(quiet?{constraints:[...new Set([...(check.constraints||[]),'quiet'])]}:{})};
+    const leaves=e=>placeOf(e)==='out'||home&&PT.fitsHome&&!PT.fitsHome(e)||quiet&&!!e.impact;
     const out=[],swapped=[],dropped=[];
     plan.exercises.forEach(e=>{
-      if(placeOf(e)!=='out'){out.push({...e,place:'in',placeStart:undefined});return;}
+      if(!leaves(e)){out.push({...e,place:'in',placeStart:undefined});return;}
       if(e.skillBlock||e.skillArea){dropped.push(e.name);return;}
       const ids=plan.exercises.map(x=>x.id).concat(out.map(x=>x.id));
       // Exercice d'alignement du genou : le remplaçant vient de la même liste (même objectif kiné).
       const AL=e.kineSource==='alignment'?athleticLib():null,ctxH=PT.context?PT.context(state,homeCheck):undefined;
       const fromList=AL&&AL.alignLists?[...(AL.alignLists.in||[]),...(AL.alignLists.out||[])].map(id=>PT.catalog.find(x=>x.id===id)).find(x=>x&&!ids.includes(x.id)&&placeOf(x)==='in'&&(!PT.allowed||PT.allowed(x,state,homeCheck,ctxH))&&((AL.alignLists.in||[]).includes(e.id)?(AL.alignLists.in||[]).includes(x.id):true)):null;
       const alts=PT.alternatives?PT.alternatives(e,state,homeCheck,ids).filter(x=>placeOf(x)==='in'):[];
-      const alt=fromList||alts.find(x=>(x.qualities||[]).some(q=>(e.qualities||[]).includes(q)))||alts[0]||null;
+      const qs=home?[HOME_SWAP_ID[e.id],...(e.qualities||[])].filter(Boolean):[],usableHome=x=>x&&!ids.includes(x.id)&&(!PT.allowed||PT.allowed(x,state,homeCheck,ctxH));
+      const near=home&&['footwork','cardio'].includes(e.pattern)?qs.flatMap(q=>(HOME_SWAP.find(([list])=>list.includes(q))||[0,[]])[1]).map(id=>PT.catalog.find(x=>x.id===id)).find(usableHome):null;
+      const alt=fromList||near||alts.find(x=>(x.qualities||[]).some(q=>(e.qualities||[]).includes(q)))||alts[0]||null;
       if(!alt){dropped.push(e.name);return;}
       const p=PT.makePrescription?PT.makePrescription(alt,'classic',check.minutes||45,ctxH):alt;
       const keep={};['pathwayRole','primer','key','kineSource','careProtocol','careLevel','careRegion','sideNote','weakSide','coreFinisher','architect'].forEach(k=>{if(e[k]!==undefined)keep[k]=e[k];});
-      out.push({...p,sets:e.sets,rest:Math.max(e.rest||0,p.rest||0),...keep,place:'in',swappedFrom:e.id});swapped.push(`${e.name} → ${alt.name}`);
+      // Lot 60 : un geste minuté (10 à 30 s) à la place d'un sprint compté : ses propres secondes, un passage par sprint. À la place d'un long
+      // cardio : des intervalles 30 s / 30 s de même durée, jamais dix minutes d'affilée sur place.
+      const timed=alt.kind==='cardio'&&alt.measure==='seconds'&&(alt.seconds||0)<=30&&!/^(bike|rower|walk)/.test(alt.id);
+      const dose=!timed?{sets:e.sets}:e.kind==='cardio'&&e.measure==='seconds'?{sets:Math.max(e.sets,Math.min(10,Math.round(e.sets*(e.seconds||30)/60))),seconds:30,rest:30}
+        :{sets:e.sets>1?e.sets:Math.max(2,Math.min(4,Number(e.targetMin||e.min)||3)),seconds:alt.seconds};
+      out.push({...p,rest:Math.max(e.rest||0,p.rest||0),...dose,...keep,place:'in',swappedFrom:e.id});swapped.push(`${e.name} → ${alt.name}`);
     });
-    if(!swapped.length&&!dropped.length) return {...plan,exercises:out,placeMoves:0};
+    if(!swapped.length&&!dropped.length) return {...plan,...(home?{check:homeCheck,atHome:true}:{}),exercises:out,placeMoves:0};
     const skills=plan.exercises.filter(e=>e.skillBlock).length;
-    const note=`Séance à la maison, sans passer par le terrain${swapped.length?` : ${swapped.join(', ')}`:''}${dropped.length?`. Retiré ici, fait au terrain${skills?' (dribble, sprints)':''} : ${dropped.length} exercice${dropped.length>1?'s':''}`:''}. Les sprints et le dribble ont leurs jours de terrain (vivacité, navettes, skills, club).`;
+    const note=`Séance à la maison, sans passer par le terrain${swapped.length?` : ${swapped.join(', ')}`:''}${dropped.length?`. ${home?'Retiré aujourd’hui':`Retiré ici, fait au terrain${skills?' (dribble, sprints)':''}`} : ${dropped.length} exercice${dropped.length>1?'s':''}`:''}.${home?' Même travail en petit espace : départs et freinages sur place.':' Les sprints et le dribble ont leurs jours de terrain (vivacité, navettes, skills, club).'}`;
     const est=PT.estimateSeconds?Math.round(PT.estimateSeconds(out,'classic')/60)+Math.round((plan.warmupSeconds||0)/60):plan.estimatedMinutes;
-    return {...plan,exercises:out,placeMoves:0,homeOnly:true,skillBlockMinutes:skills?0:plan.skillBlockMinutes,estimatedMinutes:Math.min(plan.estimatedMinutes||est,est),reasons:[...(plan.reasons||[]).filter(r=>!/^(Bloc explosivité en début de séance|Terrain d’abord|Soin de la zone d’abord|Toute la séance sur le terrain|Bloc skills)/.test(r)&&!HOME_NOTE.test(r)),note]};
+    return {...plan,...(home?{check:homeCheck,atHome:true}:{}),exercises:out,placeMoves:0,homeOnly:true,skillBlockMinutes:skills?0:plan.skillBlockMinutes,estimatedMinutes:Math.min(plan.estimatedMinutes||est,est),reasons:[...(plan.reasons||[]).filter(r=>!/^(Bloc explosivité en début de séance|Terrain d’abord|Soin de la zone d’abord|Toute la séance sur le terrain|Bloc skills)/.test(r)&&!HOME_NOTE.test(r)),note]};
   }
   function groupByPlace(PT,state,plan,{pull=e=>e.primer||['kiné','soin','vivacité'].includes(e.pathwayRole)}={}){
     if(!plan||plan.error||!(plan.exercises||[]).length) return plan;
     // Lot 41 : une séance Extra a déjà choisi son lieu (terrain ou maison) : on n'y touche pas.
     if(plan.extra||plan.source==='extra') return plan;
-    if(courtAway(state)){
+    const home=homeDay(state);
+    if(home&&plan.atHome&&courtSession(plan)) return {...plan,exercises:plan.exercises.map(e=>({...e,place:'in',placeStart:undefined})),placeMoves:0};
+    if(courtAway(state)||home){
       if(courtSession(plan)) return {...plan,exercises:plan.exercises.map(e=>({...e,place:'out',placeStart:undefined})),placeMoves:0};
-      return homeOnly(PT,state,plan);
+      return homeOnly(PT,state,plan,{home});
     }
     const hasOut=plan.exercises.some(e=>placeOf(e)==='out');
     let ex=plan.exercises.map(e=>({...e,place:placeOf(e)==='out'||hasOut&&anywhere(e)&&pull(e)?'out':'in'}));
@@ -309,7 +331,7 @@
   // Lot 38 : Vivacité prévue le même jour qu'une séance du parcours : elle rejoint le bloc terrain de cette séance (un seul passage sur le terrain).
   // La séance garde withVivacite : le planning coche alors la Vivacité du jour comme faite.
   function withVivacite(PT,PP,state,plan){
-    if(!plan||plan.error||plan.withVivacite||courtAway(state)) return plan;
+    if(!plan||plan.error||plan.withVivacite||courtAway(state)||homeDay(state)) return plan;
     const v=quickPlan(PT,PP,state,'vivacite');if(!v||v.error) return plan;
     // Seulement ce que la séance n'a pas déjà (le bloc explosivité couvre une partie de la vivacité), 2 exercices au plus : la journée reste dans ta durée.
     const add=v.exercises.filter(e=>!plan.exercises.some(x=>x.id===e.id||x.primer&&x.pattern===e.pattern)).slice(0,2).map(e=>({...e,pathwayRole:'vivacité'}));
@@ -412,31 +434,43 @@
     }
     // Soin de la zone douloureuse : protocole complet (calmer en tête, renforcer en fin) au lieu d'un seul mouvement.
     const RW=pains.length?rehabLib():null;
-    const care=RW?RW.careBlock(PT,PP,state,{pains,check,minutes:minutes||60,exclude:exercises.map(e=>e.id)}):null;
+    // Lot 62 : protocole hanche actif et bien toléré : c'est lui le soin de la hanche (pas de deuxième bloc pour la même zone).
+    const HP=hipLib(),hip=HP?HP.status(state,check.date):null,hipOn=!!(hip&&!hip.blocked),carePains=hipOn&&!hip.light?pains.filter(x=>x.region!=='hip'):pains;
+    const care=RW&&carePains.length?RW.careBlock(PT,PP,state,{pains:carePains,check,minutes:minutes||60,exclude:exercises.map(e=>e.id)}):null;
     const cared=!!(care&&(care.head.length||care.tail.length));
     // Bloc kiné en tête. Sans bilan : renforcement de la zone douloureuse seul, comme avant.
     let kineNote=null;
     if(athletic){
-      const items=AP.kineBlock(state,{step:step.id,day:day.key,date:check.date,pains:cared?[]:pains,count:AP.kineCount(state,minutes),available:id=>usable(find(id))&&!exercises.some(x=>x.id===id)&&!(cared&&[...care.head,...care.tail].some(x=>x.id===id)),present:id=>exercises.some(x=>x.id===id)});
+      const items=AP.kineBlock(state,{step:step.id,day:day.key,date:check.date,pains:cared?[]:carePains,count:AP.kineCount(state,minutes),available:id=>usable(find(id))&&!exercises.some(x=>x.id===id)&&!(cared&&[...care.head,...care.tail].some(x=>x.id===id)),present:id=>exercises.some(x=>x.id===id)});
       // Lot 26 : l'alignement du genou est gardé même quand la séance est raccourcie, et commence par le côté qui part.
       items.slice().reverse().forEach(x=>exercises.unshift({...PT.makePrescription(find(x.id),'classic',check.minutes,ctx),sets:x.source==='mobility'?2:3,pathwayRole:'kiné',kineSource:x.source,key:x.source==='pain'||x.source==='alignment'||x===items[0],...alignSide(find(x.id),x)}));
       if(items.length) kineNote=`Bloc kiné (${items.length} mouvement${items.length>1?'s':''}) : ${[...new Set(items.map(x=>x.why))].join(', ')}. Il ne remplace pas l’avis d’un kiné.`;
-    } else if(PP&&pains.length&&!cared){
-      const rehabIds=PP.rehabBlock(pains,id=>usable(find(id))&&!exercises.some(x=>x.id===id),1);
+    } else if(PP&&carePains.length&&!cared){
+      const rehabIds=PP.rehabBlock(carePains,id=>usable(find(id))&&!exercises.some(x=>x.id===id),1);
       rehabIds.forEach(id=>{exercises.unshift({...PT.makePrescription(find(id),'classic',check.minutes,ctx),pathwayRole:'kiné',kineSource:'pain',key:true});changes.unshift(`${find(id).name} ajouté pour la zone signalée.`);});
     }
     if(cared){const kept=RW.withCare(exercises,care);exercises.length=0;exercises.push(...kept);}
+    // Lot 62 : les paires du protocole prennent la place du gainage et du travail de hanche secondaires, avant le calcul de la durée.
+    let hipNote=null,warmSeconds=300;
+    if(hipOn){
+      const r=HP.integrate(PT,state,{day:day.key,exercises,usable,find,now:check.date,prescribe:e=>PT.makePrescription(e,'classic',check.minutes,ctx)});
+      exercises.length=0;exercises.push(...r.exercises);
+      warmSeconds=Math.max(300,HP.seconds(HP.warmup(PT,PP,state,{now:check.date,check,external:day.key==='B',short:!!minutes&&minutes<=20,jumps:exercises.some(e=>e.impact||e.pattern==='jump')})));
+      hipNote=()=>{const names=exercises.filter(e=>e.hip).map(e=>e.name);return `Protocole hanche, semaine ${hip.week} : échauffement hanche${names.length?`, et ${names.join(', ')} à la place de ${r.replaced.join(', ')}`:''}. Même durée de séance.${hip.why?` ${hip.why}`:''}`;};
+    }
     if(!exercises.length) return {error:'Aucun mouvement de cette séance n’est compatible aujourd’hui. Adapte ton matériel ou choisis une autre séance.'};
     // Sans durée choisie, le soin ne doit pas allonger la séance au-delà d'une heure.
     // Lot 32 : 45 min par défaut, échauffement (6 min) et finisher abdos (~6 min) compris. Le travail secondaire sort en premier.
     const coreRoom=(!minutes||minutes>=45)?360:0;
-    const budget=(minutes||DEFAULT_MINUTES)*60-360-coreRoom;
+    const budget=(minutes||DEFAULT_MINUTES)*60-60-warmSeconds-coreRoom;
     // On raccourcit d'abord les séries (4-5 → 3), puis on retire le travail secondaire : mieux vaut plus de mouvements utiles, moins de volume.
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.sets>3)) {const e=[...exercises].reverse().find(x=>x.sets>3);e.sets--;}
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>!e.key)) exercises.splice(exercises.map(e=>e.key).lastIndexOf(false),1);
     while(PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.sets>2)) {const e=[...exercises].reverse().find(x=>x.sets>2);e.sets--;}
     // Le soin prend du temps : c'est le travail secondaire qui sort, jamais le soin ni les trois premiers mouvements de la séance.
     if(cared){const main=()=>exercises.filter(e=>e.pathwayRole!=='soin');while(PT.estimateSeconds(exercises,'classic')>budget&&main().length>3){const drop=main().slice(3).pop();exercises.splice(exercises.indexOf(drop),1);changes.push(`${drop.name} : retiré aujourd’hui pour laisser la place au soin.`);}}
+    // Le protocole hanche ne fait jamais déborder la séance : au-delà de la durée, ses exercices sortent en premier.
+    while(hipOn&&PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.hip)) exercises.splice(exercises.map(e=>!!e.hip).lastIndexOf(true),1);
     const deload=doseIndex(week,4)===3;
     const reasons=[`Étape ${step.id} · ${step.name}, semaine ${week}${week>step.minWeeks?' (consolidation)':''}.`];
     if(primed.length) reasons.push(`Bloc explosivité en début de séance (${primed.map(e=>e.name).join(', ')}) : la vitesse et la détente se travaillent frais, pas en fin de séance.`);
@@ -446,6 +480,7 @@
     if(cared&&exercises.some(e=>e.pathwayRole==='soin')) reasons.push(care.note);
     if(kineNote&&exercises.some(e=>e.pathwayRole==='kiné')) reasons.push(kineNote);
     if(heavy){exercises.forEach(e=>{if((e.pattern==='jump'||e.impact)&&e.sets>3)e.sets=3;});reasons.push('Au-dessus de ton poids de jeu : sauts limités à 3 séries, souffle au vélo plutôt qu’en course, pour ménager les genoux.');}
+    if(hipNote) reasons.push(hipNote());
     if(focusNote&&exercises.some(e=>['point faible','priorité'].includes(e.pathwayRole))) reasons.push(focusNote);
     if(legNote) reasons.push(legNote);
     if(pains.some(x=>!x.gene)) reasons.push('Zones signalées : seuls les mouvements qu’elles tolèrent sont gardés.');
@@ -453,7 +488,7 @@
     // Lot 31 : finisher abdos en fin de séance (sangle abdominale, point faible), sauf version courte.
     const CORE=(typeof globalThis!=='undefined'&&globalThis.BasketCore)||(()=>{try{return typeof require==='function'?require('./basket-core.js'):null;}catch(e){return null;}})();
     const withCore=out=>CORE&&(!minutes||minutes>=45)?CORE.withFinisher(PT,state,out,{date:check.date}):out;
-    return withCore({id:uid(),title:`${step.short} · ${day.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',exercises,check,reasons:reasons.concat(changes),warmupSeconds:300,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+360)/60),status:'preview',entries:{},createdAt:new Date().toISOString()});
+    return withCore({id:uid(),title:`${step.short} · ${day.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',exercises,check,reasons:reasons.concat(changes),warmupSeconds:warmSeconds,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+60+warmSeconds)/60),status:'preview',entries:{},createdAt:new Date().toISOString()});
   }
 
   // Exercice d'alignement du genou (bloc kiné) : le côté concerné en premier, avec une série de plus pour lui.
@@ -464,9 +499,10 @@
   }
   // Lot 55 : ratio = part des séries faites. Une séance arrêtée avant la moitié ne compte pas pour le passage d'étape
   // (elle garde sa place dans la rotation : pas de séance en plus à rattraper).
-  function markCompleted(p,{step,week,day,sessionId,date,partial,ratio}) {
+  // Lot 59 : mini = séance de 10 min (« pas envie »). Elle tient la routine de la semaine, sans compter pour le passage d'étape.
+  function markCompleted(p,{step,week,day,sessionId,date,partial,ratio,mini}) {
     if(p.completed.some(c=>c.sessionId===sessionId)) return p;
-    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial,...(Number.isFinite(ratio)?{ratio:Math.round(ratio*100)/100}:{})}]};
+    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial,...(Number.isFinite(ratio)?{ratio:Math.round(ratio*100)/100}:{}),...(mini?{mini:true}:{})}]};
   }
   function weekStatus(p) {
     const step=stepById(p.step),week=weekOf(p),inStep=sessionsInStep(p);
@@ -496,8 +532,8 @@
   }
   function gate(PT,state,p) {
     const step=stepById(p.step),status=weekStatus(p);
-    const short=sessionsInStep(p).filter(c=>c.partial&&Number.isFinite(c.ratio)&&c.ratio<.5).length,full=status.sessions-short;
-    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:full>=status.needed,detail:`${full} / ${status.needed}${short?` · ${short} séance${short>1?'s':''} arrêtée${short>1?'s':''} avant la moitié, non comptée${short>1?'s':''}`:''}`}];
+    const short=sessionsInStep(p).filter(c=>!c.mini&&c.partial&&Number.isFinite(c.ratio)&&c.ratio<.5).length,minis=sessionsInStep(p).filter(c=>c.mini).length,full=status.sessions-short-minis;
+    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:full>=status.needed,detail:`${full} / ${status.needed}${short?` · ${short} séance${short>1?'s':''} arrêtée${short>1?'s':''} avant la moitié, non comptée${short>1?'s':''}`:''}${minis?` · ${minis} séance${minis>1?'s':''} de 10 min, non comptée${minis>1?'s':''}`:''}`}];
     step.tests.forEach(id=>{
       if(id==='pain'){
         const active=PT.activeSymptoms(state).filter(s=>['knee','ankle','hip','back'].includes(s.region)&&Number(s.severity)>=3);

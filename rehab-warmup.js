@@ -521,7 +521,13 @@
     const seed=dayIndex(date)+hash(plan.title||plan.source||'');
     const budget=Number(plan.warmupSeconds)||0;
     let warmup=[];
-    if(budget>0&&!plan.warmupSkipped) {
+    // Lot 62 : protocole hanche actif : l'échauffement des séances de force est celui du protocole (8 min au plus, jamais plus long que prévu).
+    const g=typeof globalThis!=='undefined'?globalThis:{},HP=g.HipProtocol||(()=>{try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}})();
+    if(HP&&HP.STRENGTH.includes(plan.source)&&budget>0&&!plan.warmupSkipped) {
+      const w=HP.warmup(PT,JP,state,{now:date,check:plan.check,jumps,external:plan.pathwayDay==='B',short:budget<=150||!!(plan.check&&plan.check.minutes<=20),max:plan.source==='pathway'?HP.WARMUP_MAX:Math.min(HP.WARMUP_MAX,Math.max(240,budget)),exclude:list.map(e=>e.id)});
+      if(w.length>=3) warmup=w;
+    }
+    if(budget>0&&!plan.warmupSkipped&&!warmup.length) {
       const short=budget<=150;
       // Lot 26 : jambes = 1 hanche + 1 pied à la place d'un étirement dynamique et de l'activation générique (même nombre de mouvements) ;
       // haut du corps = 1 seul, hanche et pied un jour sur deux, à la place de la mobilité des jambes.
@@ -533,6 +539,8 @@
       // Rien de ce que la séance contient déjà (bloc kiné, soin) : l'échauffement ajoute du neuf.
       warmup=routine(PT,JP,state,steps.filter(s=>s[1]>0),{seed,check,role:'warmup',timed:true,exclude:list.map(e=>e.id)}).exercises;
     }
+    // Lot 59 : séance de 10 min : l'échauffement court suffit, pas de retour au calme.
+    if(plan.mini) return {warmup,cooldown:[]};
     // Retour au calme : 3 à 5 étirements tenus pour ce qui a travaillé, puis une minute de respiration.
     const weights={};list.forEach(e=>{const k=e.skillArea||e.pattern;(STRETCH_FOR[k]||[]).forEach((id,i)=>{weights[id]=(weights[id]||0)+3-i;});});
     const ranked=Object.keys(weights).sort((a,b)=>weights[b]-weights[a]||hash(a+seed)-hash(b+seed));

@@ -24,6 +24,14 @@ Principes écrits pour Rehaab à partir des références ci-dessous. Ils aliment
 
 - Chaque kilo perdu réduit nettement la charge sur le genou à chaque pas (environ quatre fois le poids perdu, mesuré chez des adultes en surpoids, pas chez des sportifs). [Messier et al. 2005](https://pubmed.ncbi.nlm.nih.gov/15986358/)
 
+## Un rythme qui tient 6 à 12 mois
+
+- Garder sa force demande peu : jusqu'à 32 semaines avec 1 séance de force par semaine et 1 série par exercice, si la charge reste lourde. Revue de synthèse, sur des adultes plutôt jeunes ; les auteurs précisent que les données manquent pour des recommandations propres aux sportifs. Elle parle de garder, pas de progresser. [Spiering et al. 2021 · dose minimale](https://pubmed.ncbi.nlm.nih.gov/33629972/)
+- En saison, 1 séance de force par semaine a suffi à garder force et vitesse pendant 12 semaines ; 1 toutes les deux semaines, non. Limite : 14 footballeurs professionnels, déjà préparés pendant 10 semaines. [Rønnestad et al. 2011 · force en saison](https://pubmed.ncbi.nlm.nih.gov/21873897/)
+- L'habitude s'installe avec au moins 4 rendez-vous par semaine pendant 6 semaines, et la régularité compte plus que le reste. Limite : 111 nouveaux inscrits en salle, suivis 12 semaines par questionnaires, pas des joueurs de club. [Kaushal et Rhodes 2015 · habitude](https://pubmed.ncbi.nlm.nih.gov/25851609/)
+
+Le reste est une **convention de l'app** : les trois niveaux (Minimum, Installer, Construire) et leur nombre de séances selon les jours de club, les seuils pour monter (4 semaines à 80 %) ou descendre (2 semaines sous 50 %), et le découpage de l'année en 3 temps.
+
 ## Conventions de l'app (non sourcées comme normes)
 
 - Pas de jambes lourdes la veille d'un match ni le lendemain.

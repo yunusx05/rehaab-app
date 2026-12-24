@@ -1035,7 +1035,12 @@ function PTPreview({
     plan: plan
   }), plan.creditApplied && /*#__PURE__*/React.createElement("p", {
     className: "notice"
-  }, "Ajust\xE9e : ", plan.creditApplied.saved, " min retir\xE9es, d\xE9j\xE0 faites aujourd\u2019hui (", plan.creditApplied.labels.join(' + '), ")."), plan.dayAdjust && /*#__PURE__*/React.createElement("div", {
+  }, "Ajust\xE9e : ", plan.creditApplied.saved, " min retir\xE9es, d\xE9j\xE0 faites aujourd\u2019hui (", plan.creditApplied.labels.join(' + '), ")."), typeof PTPlaceNote === 'function' && /*#__PURE__*/React.createElement(PTPlaceNote, {
+    data: data,
+    update: update,
+    notify: notify,
+    plan: plan
+  }), plan.dayAdjust && /*#__PURE__*/React.createElement("div", {
     className: "notice day-adjust"
   }, /*#__PURE__*/React.createElement("strong", null, plan.dayAdjust.why), plan.dayAdjust.notes?.length > 0 && /*#__PURE__*/React.createElement("span", {
     className: "fine"
@@ -2458,7 +2463,7 @@ class PTErrorBoundary extends React.Component {
 const ptTabs = ['today', 'pathway', 'extra', 'profile'];
 const ptPlanRoutes = ['pathway', 'calendar', 'plan', 'pathway-test', 'bilan', 'library', 'program', 'program-new', 'program-checkin'];
 // Lot 47 : skills, tir, récup et soins s'ouvrent depuis Extra ; « Ma semaine » depuis Moi (et le planning).
-const ptExtraRoutes = ['extra', 'skills', 'skills-quiz', 'shooting', 'shooting-new', 'shooting-live', 'routines', 'rehab', 'stretch'];
+const ptExtraRoutes = ['extra', 'skills', 'skills-quiz', 'shooting', 'shooting-new', 'shooting-live', 'routines', 'rehab', 'stretch', 'hip'];
 function ptTabOf(route) {
   return ptPlanRoutes.includes(route) ? 'pathway' : ptExtraRoutes.includes(route) ? 'extra' : route === 'themes' || route === 'basket-profile' || route === 'progress' || route === 'card' ? 'profile' : route === 'profile' || route === 'player' || route === 'weight' || route.startsWith('dossier') ? 'profile' : 'today';
 }
@@ -2647,6 +2652,9 @@ function PersonalApp() {
       'shooting-live': PTShootingLive,
       weight: PTWeight,
       routines: PTRoutines,
+      ...(typeof PTHipProtocol === 'function' ? {
+        hip: PTHipProtocol
+      } : {}),
       ...(typeof PTExtra === 'function' ? {
         extra: PTExtra
       } : {}),

@@ -159,10 +159,10 @@ test('écran : séance avec échauffement guidé mouvement par mouvement',async(
   await page.getByRole('button',{name:/Démarrer la séance/}).click();
   await page.getByRole('button',{name:'Je suis prêt',exact:true}).click();
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
-  await expect(page.locator('.live-position strong')).toContainText('Échauffement · 1 sur');
+  await expect(page.locator('.live-position')).toContainText('Échauffement');await expect(page.locator('.live-position strong')).toContainText('1 sur');
   const first=await page.locator('.live-heading h1').textContent();
   await page.getByRole('button',{name:'Mouvement suivant'}).first().click();
-  await expect(page.locator('.live-position strong')).toContainText('Échauffement · 2 sur');
+  await expect(page.locator('.live-position strong')).toContainText('2 sur');
   expect(await page.locator('.live-heading h1').textContent()).not.toBe(first);
   await noOverflow(page);
   expect(errors).toEqual([]);

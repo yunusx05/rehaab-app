@@ -51,31 +51,6 @@ function PTRoutines(props) {
     <div className="routine-grid">{block.tiles(props)}</div></div>;
 }
 
-// Accueil : quatre tuiles sur une ligne. Trois ouvrent un bloc, l'activation se lance directement.
-const rwPhoto = id => {const m = window.RehaabMedia?.[id]; return m?.card || m?.poster || (m?.frames ? `media/${m.frames}/0.webp` : null);};
-function PTHomeTile({photo, title, text, badge, onClick, children, className = ''}) {
-  const [failed, setFailed] = usePTState(false);
-  return <button type="button" className={`home-tile ${className}`} onClick={onClick}>
-    {photo && !failed && <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)}/>}
-    {children}
-    <span className="home-tile-shade" aria-hidden="true"/>
-    {badge && <span className="home-tile-badge">{badge}</span>}
-    <span className="home-tile-body"><strong>{title}</strong>{text && <small>{text}</small>}</span>
-  </button>;
-}
-function PTHomeBlocks(props) {
-  const {data, go} = props;
-  const pains = RW ? RW.activeZones(data) : [];
-  const painLabel = pains.length ? RW.zones.find(z => z.id === pains[0])?.label : null;
-  return <nav className="home-blocks sport-reveal" aria-label="Raccourcis">
-    {RW && <PTHomeTile className="is-activation" photo={rwPhoto('single-bridge')} title="Activation" text="Bas du corps" badge="Lancer" onClick={() => rwLaunch(props, s => RW.warmupPlan(PT, window.PlayerProfile, s, 'activation'))}/>}
-    {RW && window.BasketCore && <PTHomeTile photo={rwPhoto('plank')} title="Abdos" text="Core workout" onClick={() => rwLaunch(props, s => window.BasketCore.workout(PT, s, {minutes:12}))}/>}
-    {RW && <PTHomeTile photo={rwPhoto('lateral-shuffle')} title="Warm-up" text={`${RW.warmups.length} routines`} onClick={() => go('routines', 'warmup')}/>}
-    {RW && <PTHomeTile photo={rwPhoto('quad-stretch')} title="Étirements" text="& récup" onClick={() => go('routines', 'recup')}/>}
-    {RW && <PTHomeTile className={painLabel ? 'has-pain' : ''} photo={rwPhoto('ankle-mob')} title="Quick rehab" text={painLabel ? `Ta douleur : ${painLabel.toLowerCase()}` : 'Une douleur ?'} onClick={() => go('routines', 'rehab')}/>}
-  </nav>;
-}
-
 function PTRehabSources({ids}) {
   return <details className="disclosure"><summary>Sur quoi c’est basé</summary><ul className="reason-list">{ids.map(k => RW.sources[k]).filter(Boolean).map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></li>)}</ul></details>;
 }

@@ -141,7 +141,17 @@
           forced:(sw.before&&Array.isArray(sw.before.forced)?sw.before.forced:[]).filter(keyOk).slice(0,20)}}:null;
     // Lot 57 : entraînements de club annulés, par périodes (un seul jour = from égal à to). Gardées après coup : l'historique reste juste.
     const clubOff=mergeRanges(v.clubOff);
-    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{})};
+    // Lot 60 : exercices en extérieur coupés (outside:false), réglage d'un seul jour (placeDays), séances maison sans bruit (homeQuiet).
+    const placeDays=Object.fromEntries(Object.entries(v.placeDays&&typeof v.placeDays==='object'&&!Array.isArray(v.placeDays)?v.placeDays:{}).filter(([d,p])=>isDay(d)&&['in','out'].includes(p)).sort((a,b)=>a[0].localeCompare(b[0])).slice(-30));
+    // Lot 59 : réserve. kept = séances reportées sans jour libre ; dropped = séances laissées tomber (« lundi:clé ») ; reserveHidden = carte rangée pour ce jour.
+    const kept=(Array.isArray(v.kept)?v.kept:[]).filter(k=>k&&isDay(k.monday)&&isDay(k.date)&&keyOk(k.key)).map(k=>({monday:k.monday,key:k.key,date:k.date})).slice(-20);
+    const dropped=(Array.isArray(v.dropped)?v.dropped:[]).filter(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}:[A-Za-z0-9-]{1,20}$/.test(k)).slice(-40);
+        // Lot 61 : rythme durable (journal des niveaux, par lundi) et date du dernier « Non merci ».
+    const rhythm=rhythmLog(v.rhythm);
+    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{}),
+      ...(v.outside===false?{outside:false}:{}),...(Object.keys(placeDays).length?{placeDays}:{}),...(v.homeQuiet===true?{homeQuiet:true}:{}),
+      ...(kept.length?{kept}:{}),...(dropped.length?{dropped}:{}),...(isDay(v.reserveHidden)?{reserveHidden:v.reserveHidden}:{}),
+      ...(rhythm.length?{rhythm}:{}),...(isDay(v.rhythmNo)?{rhythmNo:v.rhythmNo}:{})};
   }
   function mergeRanges(list) {
     const out=[];
@@ -150,6 +160,24 @@
     return out.slice(-40);
   }
   const courtAway=state=>!(state&&state.calendar&&state.calendar.courtNear===true);
+  // Lot 60 : dehors ou à la maison ? Le réglage du jour passe devant le réglage général. Sans réglage : dehors possible, comme avant.
+  function outsideOn(state,date=today()) {
+    const c=state&&state.calendar||{},day=c.placeDays&&c.placeDays[date];
+    return day==='in'?false:day==='out'?true:c.outside!==false;
+  }
+  function setOutside(state,on) {const {outside,...cal}=validateCalendar(state.calendar)||blankCalendar();return on?cal:{...cal,outside:false};}
+  function setPlaceDay(state,date,place) {
+    const {placeDays,...cal}=validateCalendar(state.calendar)||blankCalendar(),days={...(placeDays||{})};
+    if((place==='out')===(cal.outside!==false)) delete days[date]; else days[date]=place;
+    return Object.keys(days).length?{...cal,placeDays:days}:cal;
+  }
+  // Cette séance du planning se fait-elle dehors ou au terrain ? (corde, vélo, circuit et séances de force à la maison : non)
+  function itemOutside(state,item) {
+    if(!item) return false;
+    if(item.type==='cardio') return ['court','run','sand'].includes(item.kind)&&!(item.soft&&(state.owned||[]).includes('bike'));
+    return ['pathway','muscu'].includes(item.type)&&!courtAway(state);
+  }
+  const HOME_LABEL={court:'Cardio maison · appuis et sprints sur place',run:'Cardio maison · course sur place',sand:'Cardio maison · rebonds et sauts'};
   function rainOn(state,date=today()) {const cal=validateCalendar(state.calendar);return !!(cal&&cal.rain.includes(date));}
   function setRain(state,on,date=today()) {
     const cal=validateCalendar(state.calendar)||blankCalendar(),list=cal.rain.filter(d=>d!==date);
@@ -213,6 +241,129 @@
   }
 
   // Séances de la semaine, avant placement. legs : heavy (jambes lourdes ou impacts), impact (appuis rapides), light.
+  // Lot 61 : « rythme durable ». Trois niveaux ; le nombre de séances suit les jours de club réels de chaque semaine.
+  // Journal [{from:lundi, level}] : une semaine garde le niveau qui était en place, level null = réglage à la main.
+  const RHYTHMS=[{id:0,name:'Minimum'},{id:1,name:'Installer'},{id:2,name:'Construire'}];
+  const RHYTHM_TABLE=[
+    {club:{force:1,cardio:0},some:{force:1,cardio:1},none:{force:2,cardio:1}},
+    {club:{force:2,cardio:0},some:{force:2,cardio:1},none:{force:2,cardio:2}},
+    {club:{force:2,cardio:1},some:{force:3,cardio:1},none:{force:3,cardio:2}}
+  ];
+  function rhythmPlan(level,clubs) {const r=RHYTHM_TABLE[level];return r?{...(clubs>=3?r.club:clubs>=1?r.some:r.none)}:null;}
+  function rhythmLog(list) {
+    const by={};
+    (Array.isArray(list)?list:[]).forEach(e=>{if(e&&isDay(e.from)&&(e.level===null||RHYTHM_TABLE[e.level]))by[mondayOf(e.from)]=e.level;});
+    return Object.keys(by).sort().map(from=>({from,level:by[from]})).filter((e,i,a)=>i?a[i-1].level!==e.level:e.level!==null).slice(-40);
+  }
+  function rhythmEntry(state,monday) {return rhythmLog(state&&state.calendar&&state.calendar.rhythm).filter(e=>e.from<=monday).pop()||null;}
+  function rhythmLevel(state,date=today()) {const e=rhythmEntry(state,mondayOf(date));return e?e.level:null;}
+  function clubCount(state,monday) {return Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice||c.match).length;}
+  // Séances à faire soi-même cette semaine-là ; null en réglage manuel.
+  function rhythmWeek(state,date=today()) {
+    const monday=mondayOf(date),level=rhythmLevel(state,monday);if(level===null) return null;
+    const clubs=clubCount(state,monday),p=rhythmPlan(level,clubs);
+    return {level,clubs,...p,total:p.force+p.cardio};
+  }
+  // Objectif de force hors rythme manuel. Le calcul de charge regarde 7 jours glissants : la semaine d'avant compte aussi.
+  function rhythmForce(state,date=today()) {
+    const w=rhythmWeek(state,date);if(!w) return null;
+    const before=rhythmWeek(state,at(mondayOf(date),-7));
+    return Math.max(w.force,before?before.force:0);
+  }
+  // Un nouveau rythme commence un lundi : la semaine en cours n'est jamais refaite à moitié.
+  const rhythmFrom=now=>weekday(now)===0?now:at(mondayOf(now),7);
+  function setRhythm(state,level,now=today()) {
+    const cal=validateCalendar(state.calendar)||blankCalendar(),from=rhythmFrom(now),{rhythmNo,...rest}=cal;
+    const rhythm=rhythmLog([...(cal.rhythm||[]).filter(e=>e.from<from),{from,level}]);
+    delete rest.rhythm;return {...rest,...(rhythm.length?{rhythm}:{})};
+  }
+  // Réglage à la main : il s'applique tout de suite, en partant du nombre de séances que le rythme donnait cette semaine.
+  function manualRhythm(state,now=today()) {
+    const cal=validateCalendar(state.calendar)||blankCalendar();if(!cal.rhythm) return state;
+    const monday=mondayOf(now),w=rhythmWeek(state,monday),{rhythm,rhythmNo,...rest}=cal;
+    const log=rhythmLog([...rhythm.filter(e=>e.from<monday),{from:monday,level:null}]);
+    const next={...state,calendar:{...rest,...(log.length?{rhythm:log}:{})}};
+    if(!w) return next;
+    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length;
+    const a=state.dossier&&state.dossier.answers;
+    return {...next,profile:{...state.profile,weeklyTarget:w.force},...(a&&a.sessions?{dossier:{...state.dossier,answers:{...a,sessions:String(w.force)}}}:{}),
+      cardio:{...(state.cardio||{}),perWeek:w.cardio?Math.min(3,w.cardio+practices):0,chosen:true}};
+  }
+  // Séances de force que l'étape (et la muscu complémentaire) peut fournir en une semaine.
+  function forceAvailable(state,now) {
+    const BP=BPL(),p=state.pathway&&state.pathway.status!=='archived'?state.pathway:null,dev=build(state,now).current.id.startsWith('dev');
+    const step=BP&&(p||dev)?BP.stepById(p?p.step:BP.steps.length):null,prog=state.program&&state.program.status==='active'?state.program:null;
+    return (step?step.days.length:0)+(prog?Math.min(3,Number(prog.daysPerWeek)||2):0);
+  }
+  // Semaines terminées depuis le début du plan, la plus récente d'abord : séances prévues et faites.
+  function rhythmWeeks(state,now=today(),count=4) {
+    const start=build(state,now).start;
+    return Array.from({length:count},(_,i)=>at(mondayOf(now),-7*(i+1))).filter(m=>diff(at(m,6),start)>=0).map(m=>{
+      const list=weekSchedule(state,m,now).days.flatMap(d=>d.items).filter(counted),done=list.filter(x=>x.status==='done').length;
+      return {monday:m,done,planned:list.length,ratio:list.length?done/list.length:null};
+    });
+  }
+  // Avis honnête : le réglage actuel tient-il 6 à 12 mois ? Une proposition, jamais appliquée seule. null = rien à juger (pas de force, thème éteint).
+  // Monter : 4 semaines d'affilée à 80 % ou plus au même niveau. Descendre : 2 semaines de suite sous 50 %.
+  function rhythmAdvice(state,now=today()) {
+    const from=rhythmFrom(now),avail=forceAvailable(state,now);
+    if(!avail||themesOff(state,from).length) return null;
+    const monday=mondayOf(now),entry=rhythmEntry(state,monday),level=entry?entry.level:null;
+    const pending=rhythmLog(state.calendar&&state.calendar.rhythm).find(e=>e.from>monday&&e.level!==null)||null;
+    const p=state.basketProfile||{},isClub=i=>p.matchDay===i||(p.practiceDays||[]).includes(i),usual=[0,1,2,3,4,5,6].filter(isClub).length;
+    const fit=x=>{const force=Math.min(x.force,avail);return {force,cardio:x.cardio,total:force+x.cardio};};
+    const plan=(l,clubs)=>({clubs,...fit(rhythmPlan(l,clubs))});
+    const CAR=CARL(),n=CAR?CAR.perWeek(state):0,practices=usual-(Number.isInteger(p.matchDay)?1:0);
+    const current=level===null?{clubs:usual,...fit({force:target(state),cardio:n>0?Math.max(1,n-practices):0})}:plan(level,usual);
+    const weeks=rhythmWeeks(state,now,4),since=entry&&level!==null?entry.from:null,own=weeks.filter(w=>!since||w.monday>=since);
+    const inRow=(k,ok)=>own.length>=k&&own.slice(0,k).every((w,i)=>w.monday===at(monday,-7*(i+1))&&w.ratio!==null&&ok(w.ratio));
+    const held=inRow(4,r=>r>=.8),slipping=inRow(2,r=>r<.5);
+    let verdict='ok',to=level;
+    if(level===null){
+      to=held?2:1;const goal=plan(to,usual);
+      if(current.total>goal.total) verdict=held?'ok':'heavy';
+      else if(held&&current.total<goal.total) verdict='up';
+    }
+    else if(held&&level<2&&plan(level+1,usual).total>current.total){verdict='up';to=level+1;}
+    else if(slipping&&level>0){verdict='heavy';to=level-1;}
+    const done=weeks.reduce((s,w)=>s+w.done,0),planned=weeks.reduce((s,w)=>s+w.planned,0),all=current.total+usual;
+    const history=planned?`${weeks.length>1?`Ces ${weeks.length} dernières semaines`:'La semaine dernière'} : ${done} séance${done>1?'s':''} faite${done>1?'s':''} sur ${planned}.`:'';
+    const load=`${rhythmText(current)}${usual?` + ${usual} jour${usual>1?'s':''} de club`:''} : ${all} rendez-vous par semaine.`;
+    const reasons=verdict==='heavy'?(level===null?[load,history||'Une séance de force par semaine suffit déjà à garder sa force : deux, c’est de quoi progresser.']
+        :[`Deux semaines de suite sous la moitié : ${own.slice(0,2).map(w=>`${w.done}/${w.planned}`).join(' puis ')}.`,'Moins de séances, mais faites : c’est ce qui garde la routine.'])
+      :verdict==='up'?[`4 semaines d’affilée tenues : ${done} séances sur ${planned}.`,'Ton corps a eu le temps de s’habituer : une séance de plus passe.']
+      :[load,history?`${history}${done<planned/2?' Garde ce rythme : l’objectif est d’y être.':''}`:'Pas encore de semaine terminée : on en reparle dans un mois.'];
+    const LABEL={heavy:'Trop chargé pour durer',ok:'Bon rythme',up:'Tu peux monter'};
+    const no=state.calendar&&state.calendar.rhythmNo,refused=isDay(no)&&diff(now,no)>=0&&diff(now,no)<28;
+    return {verdict,label:LABEL[verdict],reasons,level,to,name:RHYTHMS[to].name,from,pending,current,held,slipping,weeks,
+      club:usual?plan(to,usual):null,noClub:plan(to,0),week:plan(to,clubCount(state,from)),
+      change:to!==level&&!pending,card:verdict!=='ok'&&to!==level&&!pending&&!refused};
+  }
+  const rhythmText=p=>`${p.force} force${p.force>1?'s':''}${p.cardio?` + ${p.cardio} cardio${p.cardio>1?'s':''}`:''}`;
+  function refuseRhythm(state,now=today()) {return {...(validateCalendar(state.calendar)||blankCalendar()),rhythmNo:now};}
+
+  // Lot 61 : moins de séances que de jours dans l'étape (2 sur A, B, C) : on prend celles faites il y a le plus longtemps,
+  // au lieu de toujours sauter la dernière. Semaine 1 : A, B ; semaine 2 : C, A ; semaine 3 : B, C.
+  // Une séance déjà faite cette semaine compte toujours ; les semaines futures continuent la même file.
+  function rotatePhysical(state,list,count,monday,now) {
+    const days=list.filter(x=>x.type==='pathway'),others=list.filter(x=>x.type!=='pathway');
+    if(days.length<=count) return [...days,...others].slice(0,count);
+    const step=state.pathway&&Number(state.pathway.step),mine=(state.sessions||[]).filter(s=>s&&s.source==='pathway'&&isDay(s.date)&&(!s.pathwayStep||Number(s.pathwayStep)===step));
+    const cur=mondayOf(now),base=monday<cur?monday:cur;
+    const last=k=>mine.filter(s=>s.pathwayDay===k&&diff(s.date,base)<0).map(s=>`${s.date}${s.completedAt||''}`).sort().pop()||'';
+    const doneIn=(k,m)=>mine.some(s=>s.pathwayDay===k&&diff(s.date,m)>=0&&diff(s.date,m)<7);
+    let queue=days.map((x,i)=>({x,i,at:last(x.day)})).sort((a,b)=>a.at.localeCompare(b.at)||a.i-b.i).map(o=>o.x);
+    const first=[...queue.filter(x=>doneIn(x.day,base)),...queue.filter(x=>!doneIn(x.day,base))];
+    let picks=first.slice(0,count),m=base;
+    while(m<monday){
+      // Nombre de séances de la semaine parcourue : il suit le club quand le rythme est actif.
+      const w=rhythmWeek(state,m),n=Math.min(days.length,w?w.force:target(state));
+      const used=(m===base?first:queue).slice(0,n);queue=[...queue.filter(x=>!used.includes(x)),...used];
+      m=at(m,7);picks=queue.slice(0,count);
+    }
+    return days.filter(x=>picks.includes(x));
+  }
+
   function legLoad(PT,ids) {
     const find=id=>PT&&PT.catalog.find(e=>e.id===id);
     return ids.map(find).filter(e=>e&&(['squat','hinge','jump'].includes(e.pattern)||e.impact||e.kind==='plyo')).length;
@@ -238,11 +389,13 @@
     const CAR=CARL();
     // Lot 37 : chaque entraînement de club compte comme un cardio (1 h 30 de basket, c'est du souffle et des sprints). Il en reste au moins un à faire soi-même.
     const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length;
-    const cardioWanted=CAR?CAR.perWeek(state):0,cardioOwn=cardioWanted>0?Math.max(1,cardioWanted-practices):0;
+    // Lot 61 : en rythme durable, le nombre de cardios vient du niveau et des jours de club réels de la semaine.
+    const rw=rhythmWeek(state,monday);
+    const cardioWanted=CAR?CAR.perWeek(state):0,cardioOwn=rw?rw.cardio:cardioWanted>0?Math.max(1,cardioWanted-practices):0;
     const kinds=CAR?CAR.weekKinds(cardioOwn,monday,state).slice():[];
     // Lot 57 : deux entraînements de club annulés ou plus dans la semaine : le souffle du club manque. Un cardio de plus, jamais plus de deux
     // par ce biais, ajouté aux autres sans les remplacer. Un seul annulé : rien à compenser.
-    const extraKind=kinds.length===1&&clubLost(state,monday)>=2?['court','rope','run'].find(k=>!kinds.includes(k)&&(k!=='court'||(state.owned||[]).includes('court'))):null;
+    const extraKind=!rw&&kinds.length===1&&clubLost(state,monday)>=2?['court','rope','run'].find(k=>!kinds.includes(k)&&(k!=='court'||(state.owned||[]).includes('court'))):null;
     if(extraKind) kinds.push(extraKind);
     if(CAR) kinds.forEach(kind=>{
       const k=CAR.KINDS[kind];
@@ -300,7 +453,7 @@
     const mode=d.mode||'auto';
     if(!fitsMode(item,mode)) return `Jour réglé sur « ${MODES[mode]} ».`;
     // Lot 39 : terrain loin de chez toi. Ce qui demande le terrain (vivacité, navettes, sable) ne va pas un jour « Muscu » (séance à la maison).
-    if(days.courtAway&&mode==='muscu'&&(item.type==='vivacite'||item.type==='cardio'&&['court','sand'].includes(item.kind))) return 'Jour muscu à la maison : le terrain est loin, ça se fait un jour de terrain.';
+    if(days.courtAway&&!d.home&&mode==='muscu'&&(item.type==='vivacite'||item.type==='cardio'&&['court','sand'].includes(item.kind))) return 'Jour muscu à la maison : le terrain est loin, ça se fait un jour de terrain.';
     const prev=days[i-1]||{club:days.prevClub||{match:false,practice:false}},next=days[i+1]||{club:clubOfNext(days,i)};
     if(d.club.match&&item.type!=='care') return 'Jour de match : seulement l’échauffement.';
     // Lot 42 : le circuit training se fait à la maison et fatigue tout le corps.
@@ -353,9 +506,9 @@
     monday=mondayOf(monday);
     const free=freeDays(state),cal=validateCalendar(state.calendar)||blankCalendar();
     // « Auto » choisi pour un seul jour le rend disponible, même hors de tes jours habituels.
-    const days=Array.from({length:7},(_,i)=>{const date=at(monday,i),mode=dayMode(state,date);return {date,weekday:i,label:DAYS[i],club:clubOf(state,date),mode,rain:cal.rain.includes(date),free:mode==='off'?false:mode==='auto'?free.includes(i)||cal.dates[date]==='auto':true,items:[]};});
+    const days=Array.from({length:7},(_,i)=>{const date=at(monday,i),mode=dayMode(state,date);return {date,weekday:i,label:DAYS[i],club:clubOf(state,date),mode,rain:cal.rain.includes(date),...(outsideOn(state,date)?{}:{home:true}),free:mode==='off'?false:mode==='auto'?free.includes(i)||cal.dates[date]==='auto':true,items:[]};});
     days.courtAway=courtAway(state);days.nextClub=clubOf(state,at(monday,7));days.prevClub=clubOf(state,at(monday,-1));
-    const built=build(state,now),all=items(state,built,monday),tgt=target(state),warnings=[];
+    const built=build(state,now),all=items(state,built,monday),rw=rhythmWeek(state,monday),tgt=rw?rw.force:target(state),warnings=[];
     const ans=state.dossier&&state.dossier.answers||{};days.maxMinutes=Math.max(30,Math.round((Number(ans.maxMinutes)||75)*1.15));
     // Semaine du début : les jours d'avant ne comptent pas (rien de « manqué » avant d'avoir commencé).
     days.forEach(d=>{if(diff(d.date,built.start)<0){d.before=true;d.free=false;}});
@@ -365,7 +518,7 @@
     // Séances physiques : autant que l'objectif hebdomadaire, le parcours d'abord.
     let physical=all.filter(x=>x.physical);
     if(physical.length>tgt){physical.filter(x=>x.extra).slice(0,physical.length-tgt).forEach(x=>x.dropped=true);physical=physical.filter(x=>!x.dropped);}
-    if(physical.length>tgt) physical=physical.slice(0,tgt);
+    if(physical.length>tgt) physical=rotatePhysical(state,physical,tgt,monday,now);
     const rest=all.filter(x=>!x.physical);
     const queue=[...physical.sort((a,b)=>(b.legs==='heavy')-(a.legs==='heavy')),...rest.filter(x=>x.type==='vivacite'),...rest.filter(x=>x.type==='cardio'),...rest.filter(x=>x.type==='skills'),...rest.filter(x=>x.type==='shooting'),...rest.filter(x=>x.type==='care')].filter(x=>!skips.includes(x.key));
     const placed=[],unplaced=[];
@@ -422,6 +575,8 @@
       let n=0;while(n<7){const c=clubOf(state,at(x.date,-(n+1)));if(!c.match&&!c.practice)break;n++;}
       if(n>=3)Object.assign(x,{legs:'light',soft:true,label:'Cardio sans impact · vélo ou marche vive',softWhy:`${n} jours de club d’affilée : cardio sans impact.`});
     });
+    // Lot 60 : jour « à la maison » : le cardio de terrain garde sa place et sa sorte, avec son équivalent en petit espace.
+    placed.filter(x=>x.type==='cardio'&&!outsideOn(state,x.date)&&HOME_LABEL[x.kind]&&itemOutside(state,x)).forEach(x=>Object.assign(x,{place:'home',label:x.soft?'Cardio maison · sans impact':HOME_LABEL[x.kind],minutes:20}));
     // Skills le même jour qu'une séance physique : version courte (20 min au moins) pour ne pas dépasser ta durée maximale.
     // Lot 41 : tout ce qui est prévu le même jour compte (vivacité, navettes comprises) : la journée ne dépasse jamais ta durée maximale.
     placed.filter(x=>x.type==='skills').forEach(x=>{
@@ -551,9 +706,97 @@
       if(r.ok) return {...r,date:d.date,why:`${item.label} décalée au ${d.label.toLowerCase()} : c’est le premier jour libre qui respecte les règles.`};
     }
     const cal=validateCalendar(state.calendar)||blankCalendar();
-    return {ok:true,skipped:true,calendar:{...cal,skips:{...cal.skips,[monday]:[...new Set([...(cal.skips[monday]||[]),itemKey])]}},
-      why:`${item.label} : aucun jour compatible d’ici dimanche. Elle saute cette semaine ; le plan reprend lundi sans rattrapage forcé.`};
+    // Lot 59 : elle ne disparaît plus en silence : elle attend dans la réserve jusqu'à dimanche.
+    return {ok:true,skipped:true,calendar:toReserve(cal,monday,itemKey,now),
+      why:`${item.label} : aucun jour compatible d’ici dimanche. Je la garde en réserve : si un jour se libère, l’accueil te la propose. Lundi, on repart sans rattrapage.`};
   }
+
+  // ——— Lot 59 : jour manqué et réserve ———
+  const withoutKept=(cal,monday,key)=>{const {kept,...rest}=cal,list=(kept||[]).filter(k=>!(k.monday===monday&&k.key===key));return {...rest,...(list.length?{kept:list}:{})};};
+  function toReserve(cal,monday,key,date) {
+    const c=withoutKept(cal,monday,key);
+    return {...c,skips:{...c.skips,[monday]:[...new Set([...(c.skips[monday]||[]),key])]},kept:[...(c.kept||[]),{monday,key,date}]};
+  }
+  const ruleDays=(state,sch)=>{const days=sch.days.map(d=>({...d}));days.courtAway=courtAway(state);days.nextClub=clubOf(state,at(sch.monday,7));days.prevClub=clubOf(state,at(sch.monday,-1));days.maxMinutes=Math.max(30,Math.round((Number((state.dossier&&state.dossier.answers||{}).maxMinutes)||75)*1.15));return days;};
+  // La semaine telle qu'elle serait si les séances en réserve y étaient encore (pour retrouver leur nom et savoir si elles ont été faites).
+  // Posées de force à la date du report : même une semaine sans aucun jour compatible, on les retrouve.
+  function openWeek(state,monday,now) {
+    const cal=validateCalendar(state.calendar)||blankCalendar(),kept=(cal.kept||[]).filter(k=>k.monday===monday),keys=kept.map(k=>k.key);
+    if(!keys.length) return weekSchedule(state,monday,now);
+    return weekSchedule({...state,calendar:{...cal,skips:{...cal.skips,[monday]:(cal.skips[monday]||[]).filter(k=>!keys.includes(k))},
+      moves:{...cal.moves,[monday]:{...(cal.moves[monday]||{}),...Object.fromEntries(kept.map(k=>[k.key,k.date]))}},
+      forced:{...cal.forced,[monday]:[...new Set([...(cal.forced[monday]||[]),...keys])]}}},monday,now);
+  }
+  // Séances qui attendent, la plus récente d'abord. Semaine en cours : manquées, ou reportées sans jour libre. Lundi et mardi : ce qui a été
+  // manqué de vendredi à dimanche, si la même séance est encore à faire cette semaine (la faire aujourd'hui change l'ordre, sans rien ajouter).
+  function reserve(state, now=today()) {
+    const monday=mondayOf(now),cal=validateCalendar(state.calendar)||blankCalendar(),dropped=cal.dropped||[],out=[];
+    const add=(x,date,origin,from)=>{if(diff(date,now)<0&&!dropped.includes(`${from}:${x.key}`)&&!out.some(y=>y.key===x.key))out.push({key:x.key,monday,from,date,origin,type:x.type,label:x.label,minutes:x.minutes,legs:x.legs,item:x});};
+    const sch=weekSchedule(state,monday,now),all=sch.days.flatMap(d=>d.items);
+    all.filter(x=>counted(x)&&x.status==='missed').forEach(x=>add(x,x.date,'missed',monday));
+    const kept=(cal.kept||[]).filter(k=>k.monday===monday&&(cal.skips[monday]||[]).includes(k.key));
+    if(kept.length){const open=openWeek(state,monday,now).days.flatMap(d=>d.items);kept.forEach(k=>{const x=open.find(y=>y.key===k.key);if(x&&x.status!=='done')add(x,k.date,'kept',monday);});}
+    if(weekday(now)<=1){
+      const prev=at(monday,-7);
+      weekSchedule(state,prev,now).days.slice(4).flatMap(d=>d.items).filter(x=>counted(x)&&x.status==='missed').forEach(x=>{
+        const same=all.find(y=>y.key===x.key&&y.status==='planned');if(same&&same.date!==now)add({...same},x.date,'last-week',prev);});
+    }
+    return out.sort((a,b)=>b.date.localeCompare(a.date));
+  }
+  // Combien de séances prévues manquées de suite, jusqu'à hier (deux semaines en arrière au plus).
+  function missedStreak(state, now=today()) {
+    const monday=mondayOf(now),list=[at(monday,-7),monday].flatMap(m=>weekSchedule(state,m,now).days.flatMap(d=>d.items)).filter(x=>counted(x)&&diff(x.date,now)<=0&&x.status!=='planned');
+    let n=0;for(let i=list.length-1;i>=0&&list[i].status==='missed';i--)n++;
+    return n;
+  }
+  // Pose la séance « key » au jour « date » de cette semaine. Tout le reste est figé à sa place (comme un échange de journées).
+  // Ce qui était prévu ce jour-là glisse au prochain jour libre qui respecte les règles, sinon va en réserve : toujours une séance par jour.
+  // Une règle de charge cassée est signalée (warning) : c'est toi qui confirmes.
+  function placeReserve(state, key, date=today(), now=today()) {
+    const monday=mondayOf(date),cal=validateCalendar(state.calendar)||blankCalendar();
+    if(mondayOf(now)!==monday||diff(date,now)<0) return {ok:false,why:'Choisis un jour à venir de cette semaine.'};
+    const sch=openWeek(state,monday,now),all=sch.days.flatMap(d=>d.items),item=all.find(x=>x.key===key);
+    if(!item) return {ok:false,why:'Séance introuvable cette semaine.'};
+    if(item.status==='done') return {ok:false,why:`${item.label} : déjà faite cette semaine.`};
+    const otherKept=(cal.kept||[]).filter(k=>k.monday===monday&&k.key!==key).map(k=>k.key);
+    const bumped=all.filter(x=>x.key!==key&&!otherKept.includes(x.key)&&counted(x)&&x.date===date&&x.status==='planned');
+    const fixed=all.filter(x=>x.key!==key&&x.type!=='warmup'&&!otherKept.includes(x.key)&&!bumped.includes(x));
+    const days=ruleDays(state,sch),target=days.find(d=>d.date===date);
+    if(target.mode==='off') target.mode='auto';
+    const warning=ruleBreak(item,date,fixed,days),placed=[...fixed,{...item,date}];
+    const moves={...(cal.moves[monday]||{}),[key]:date};fixed.forEach(x=>{moves[x.key]=x.date;});
+    const shifted=[],stay=[];
+    bumped.forEach(x=>{
+      const d=days.find(y=>diff(y.date,date)>0&&y.free&&!placed.some(z=>counted(z)&&z.date===y.date)&&!ruleBreak(x,y.date,placed,days));
+      if(d){moves[x.key]=d.date;placed.push({...x,date:d.date});}else{delete moves[x.key];stay.push(x.key);}
+      shifted.push({key:x.key,label:x.label,to:d?d.date:null,day:d?d.label.toLowerCase():null});
+    });
+    const forced=[...new Set([...(cal.forced[monday]||[]),...Object.keys(moves)])].filter(k=>!stay.includes(k));
+    const dates={...cal.dates};if(dayMode(state,date)==='off') dates[date]='auto';
+    const {swapped,reserveHidden,...rest}=cal;
+    let calendar=withoutKept({...rest,dates,excused:cal.excused&&cal.excused.date===date?null:cal.excused,moves:{...cal.moves,[monday]:moves},forced:{...cal.forced,[monday]:forced},
+      skips:{...cal.skips,[monday]:(cal.skips[monday]||[]).filter(k=>k!==key)}},monday,key);
+    if(calendar.dropped) calendar={...calendar,dropped:calendar.dropped.filter(k=>k!==`${monday}:${key}`)};
+    stay.forEach(k=>{calendar=toReserve(calendar,monday,k,date);});
+    const when=date===now?'aujourd’hui':DAYS[weekday(date)].toLowerCase();
+    const note=shifted.map(x=>x.to?`${x.label} passe à ${x.day}.`:`${x.label} attend en réserve.`).join(' ');
+    return {ok:true,calendar,warning,shifted,date,why:`${item.label} : ${when}.${note?` ${note}`:''}`};
+  }
+  // Prochain jour libre de la semaine où la séance en réserve tient sans casser de règle ni bousculer une autre séance (null = aucun).
+  function laterDay(state, key, now=today()) {
+    const monday=mondayOf(now),cal=validateCalendar(state.calendar)||blankCalendar(),sch=openWeek(state,monday,now),all=sch.days.flatMap(d=>d.items),item=all.find(x=>x.key===key);
+    if(!item) return null;
+    const waiting=(cal.kept||[]).filter(k=>k.monday===monday).map(k=>k.key),others=all.filter(x=>x.key!==key&&!waiting.includes(x.key)),days=ruleDays(state,sch);
+    const d=days.find(y=>diff(y.date,now)>0&&y.free&&!others.some(x=>counted(x)&&x.date===y.date)&&!ruleBreak(item,y.date,others,days));
+    return d?{date:d.date,label:d.label.toLowerCase()}:null;
+  }
+  // « Laisser tomber » : la séance sort de la réserve, sans rien changer d'autre.
+  function dropReserve(state, entry) {
+    const cal=withoutKept(validateCalendar(state.calendar)||blankCalendar(),entry.from,entry.key);
+    return {...cal,dropped:[...new Set([...(cal.dropped||[]),`${entry.from}:${entry.key}`])].slice(-40)};
+  }
+  // « Garder en réserve » : la carte se range jusqu'à demain, la séance reste disponible dans le planning.
+  function hideReserve(state, now=today()) {return {...(validateCalendar(state.calendar)||blankCalendar()),reserveHidden:now};}
 
   // Imprévu : toutes les séances prévues aujourd'hui sont annulées (sautées cette semaine) ou reportées (prochain jour compatible),
   // puis la journée passe en repos pour que le placement automatique n'y remette rien.
@@ -608,7 +851,9 @@
     const next={...base,calendar:withClubOff(base,[...(cal.clubOff||[]),{from,to}],now)};
     const back=nextPractice(next,at(to,1)),n=dates.length;
     const extra=[...new Set(dates.map(mondayOf))].some(m=>items(next,build(next,now),m).some(x=>x.forClub));
-    return {ok:true,state:next,dates,back,extra,
+    // Lot 61 : en rythme durable, le nombre de séances suit les jours de club qui restent.
+    const rhythm=[...new Set(dates.map(mondayOf))].some(m=>{const a=rhythmWeek(state,m),b=rhythmWeek(next,m);return !!(a&&b&&b.total>a.total);});
+    return {ok:true,state:next,dates,back,extra,rhythm,
       why:`${n===1?`Entraînement du ${longDay(dates[0])} annulé`:`${n} entraînements annulés, du ${longDay(dates[0])} au ${longDay(dates[n-1])}`}.${back?` Retour au club ${longDay(back)}.`:''}`};
   }
   // « Le club reprend » : les annulations à partir d'aujourd'hui sont retirées, celles déjà passées restent dans l'historique.
@@ -685,7 +930,8 @@
     const monday=mondayOf(now),moves={...(cal.moves[monday]||{})},dates={...cal.dates};
     e.keys.forEach(k=>delete moves[k]);
     if(e.prev) dates[now]=e.prev; else delete dates[now];
-    return {...cal,dates,excused:null,moves:{...cal.moves,[monday]:moves},
+    const base=e.keys.reduce((c,k)=>withoutKept(c,monday,k),cal);
+    return {...base,dates,excused:null,moves:{...cal.moves,[monday]:moves},
       skips:{...cal.skips,[monday]:(cal.skips[monday]||[]).filter(k=>!e.keys.includes(k))},
       forced:{...cal.forced,[monday]:(cal.forced[monday]||[]).filter(k=>!e.keys.includes(k))}};
   }
@@ -702,7 +948,7 @@
     if(p&&BP){const fresh=BP.create({startStep:1,now});next.pathway={...fresh,tests:p.tests||{},history:[...(p.history||[]),{step:1,date:now,restart:true}].slice(-40)};}
     next.seasonPlan={...(validate(state.seasonPlan)||blank()),start:now,resetWeeks:null,resetDone:null,devStart:null};
     const cal=validateCalendar(state.calendar)||blankCalendar();
-    next.calendar={...cal,moves:{},skips:{},forced:{},excused:null};delete next.calendar.swapped;
+    next.calendar={...cal,moves:{},skips:{},forced:{},excused:null};['swapped','kept','dropped','reserveHidden'].forEach(k=>delete next.calendar[k]);
     if(state.program&&state.program.status!=='archived') next.program={...state.program,completed:[],startDate:now,status:'active',pausedAt:null};
     if(state.draft&&state.draft.status!=='active') next.draft=null;
     return next;
@@ -750,17 +996,21 @@
     const made=shots.reduce((n,r)=>n+(Number(r.made)||0),0)+own.reduce((n,t)=>n+t.made,0),attempts=shots.reduce((n,r)=>n+(Number(r.attempts)||0),0)+own.reduce((n,t)=>n+t.attempts,0);
     const pains=activePains(state);
     const suggestions=[];
-    if(missedList.length>=2) suggestions.push({id:'lighter',label:'Semaine prochaine : une séance de moins',why:`${missedList.length} séances manquées : mieux vaut un plan tenu qu’un plan idéal.`});
+    const lvl=rhythmLevel(state,at(monday,7));
+    if(missedList.length>=2&&lvl!==0) suggestions.push({id:'lighter',label:'Semaine prochaine : une séance de moins',why:`${missedList.length} séances manquées : mieux vaut un plan tenu qu’un plan idéal.`});
     if(pains.some(p=>p.severity>=4)) suggestions.push({id:'care-first',label:'Soin en tête de chaque séance',why:'Une douleur à 4/10 ou plus est active : le soin passe avant la charge.'});
     if(done.length>=list.length&&list.length&&!pains.length) suggestions.push({id:'keep',label:'Garder le même plan',why:'Tout a été fait sans douleur : on avance comme prévu.'});
     return {monday,end,planned:list.length,done:done.length,missed:missedList.map(x=>x.label),tests,qi:{answered:qi.length,correct:qi.filter(a=>a.correct).length},
       weight:last?{value:Number(last.weight),change:before?Math.round((Number(last.weight)-Number(before.weight))*10)/10:null}:null,
       shooting:attempts?{made,attempts,pct:Math.round(made/attempts*100)}:null,pains:symptoms.length?pains:[],suggestions};
   }
-  function applySuggestion(state,id) {
+  function applySuggestion(state,id,now=today()) {
+    // Lot 61 : en rythme durable, alléger = descendre d'un niveau.
+    const lvl=id==='lighter'?rhythmLevel(state,now):null;
+    if(lvl!==null) return {...state,calendar:setRhythm(state,Math.max(0,lvl-1),now)};
     if(id==='lighter'){const t=target(state);return {...state,profile:{...state.profile,weeklyTarget:Math.max(1,t-1)},dossier:state.dossier&&state.dossier.answers&&state.dossier.answers.sessions?{...state.dossier,answers:{...state.dossier.answers,sessions:String(Math.max(2,t-1))}}:state.dossier};}
     return state;
   }
 
-  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target};
+  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
 });

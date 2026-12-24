@@ -65,35 +65,17 @@ test(`accueil : tout tient dans l'écran sans défiler (${size.width}×${size.he
   expect(m.line).toBeLessThanOrEqual(m.nav);
 });
 
-// Lot 47 : les blocs récup et soins vivent dans Extra ; la ligne « Ma progression » de l'accueil ouvre le suivi.
-test('Extra : les blocs ouvrent leurs entraînements, l’activation se lance ; l’accueil ouvre la progression',async({page})=>{
+// Lot 58 : le bloc « Récup & soins » est retiré d'Extra (jamais utilisé) ; les routines restent joignables par leur adresse.
+test('Extra : plus de bloc récup et soins ; les routines s’ouvrent toujours ; l’accueil ouvre la progression',async({page})=>{
   await seed(page,player());
   await page.goto('/#extra');
-  const tiles=page.locator('.home-blocks');
-  await expect(tiles).toBeVisible({timeout:20000});
-
-  await tiles.getByRole('button',{name:/Warm-up/}).click();
-  await expect(page.getByRole('heading',{name:'Avant de jouer.'})).toBeVisible();
-  await expect(page.locator('.routine-grid .preset-workout').first()).toContainText('Activation bas du corps');
+  await expect(page.getByRole('heading',{name:'Mes outils basket'})).toBeVisible({timeout:20000});
+  await expect(page.getByText('Récup & soins')).toHaveCount(0);
+  await page.goto('/#routines/warmup');
   await expect(page.locator('.routine-grid .preset-workout')).toHaveCount(RW.warmups.length);
-  await page.getByRole('button',{name:'Retour'}).click();
-
-  await tiles.getByRole('button',{name:/Étirements/}).click();
-  await expect(page.getByRole('heading',{name:'Après l’effort.'})).toBeVisible();
-  await expect(page.locator('.routine-grid')).toContainText('Étirements ciblés');
-  await page.getByRole('button',{name:'Retour'}).click();
-
-  await tiles.getByRole('button',{name:/Quick rehab/}).click();
-  await expect(page.getByRole('heading',{name:'Une douleur, un protocole.'})).toBeVisible();
+  await page.goto('/#routines/rehab');
   await expect(page.locator('.routine-grid')).toContainText('Trouver mon protocole');
-  await page.getByRole('button',{name:'Retour'}).click();
-
   await page.goto('/#today');
   await page.locator('.progress-line').click();
-  await expect(page.locator('.player-card')).toBeVisible();
   await expect(page.locator('.player-card .player-radar')).toBeVisible();
-  await page.goto('/#extra');
-
-  await tiles.getByRole('button',{name:/Activation/}).click();
-  await expect.poll(async()=>(await state(page)).draft?.warmupId).toBe('activation');
 });

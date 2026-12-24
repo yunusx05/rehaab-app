@@ -43,12 +43,23 @@ const ptPick=list=>list[Math.floor(Math.random()*list.length)];
 function PTRoll({value}){return <span className="roll"><span key={value} className="roll-in">{value}</span></span>;}
 // Objectif d'une série en une ligne courte : « 3 × 8–12 », « 3 × 40 s ».
 const ptSetLine=e=>`${e.sets} × ${e.measure==='seconds'?`${e.seconds} s`:ptRepsGoal(e).split(' ')[0]}`;
+// Lot 58 : tout ce qui n'est pas indispensable pendant l'effort (consignes, utilité, charges, liste de la séance) vit dans cette feuille.
+function PTLiveGuide({title,onClose,children}) {
+  const dialog=usePTRef(null);
+  usePTEffect(()=>{const el=dialog.current;el.showModal();return()=>el.close();},[]);
+  return <dialog className="set-sheet live-guide" ref={dialog} aria-label={`Consignes : ${title}`} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="topline"><h2>{title}</h2><button className="icon-button" aria-label="Fermer les consignes" onClick={onClose}><PTIcon name="close"/></button></div>
+    {children}
+  </dialog>;
+}
 function PTSession({data,update,go,notify}) {
   const draft=data.draft;
   const [tick,setTick]=usePTState(Date.now()),[logging,setLogging]=usePTState(false),[error,setError]=usePTState('');
   const [finishing,setFinishing]=usePTState(!!draft?.reviewing),[effort,setEffort]=usePTState(''),[liked,setLiked]=usePTState(null),[notes,setNotes]=usePTState(''),[painAfter,setPainAfter]=usePTState(null),[skillRatings,setSkillRatings]=usePTState({}),[shotTotals,setShotTotals]=usePTState({}),[abandon,setAbandon]=usePTState(false),[menu,setMenu]=usePTState(false);
   // Lot 56 : déclaré ici, avant tout retour anticipé (écran « Prêt ? ») : React exige le même nombre de hooks à chaque rendu.
   const [swapOpen,setSwapOpen]=usePTState(false);
+  // Lot 58 : feuille « Consignes » (comment faire, liste de la séance), ouverte à la demande.
+  const [guide,setGuide]=usePTState(false);
   const wake=usePTRef(null),fired=usePTRef(new Set()),saved=usePTRef(false),segmentEnd=usePTRef(null),announce=usePTRef(null);
   const voice=data.preferences?.voice!==false,say=text=>{if(voice)ptSay(text);};
   const running=!!(draft?.status==='active'&&!finishing&&(draft.clockStarted||draft.stageStarted||draft.timer?.endAt||draft.blockTimer?.endAt));
@@ -231,7 +242,7 @@ function PTSession({data,update,go,notify}) {
       if(SKL&&session.exercises.some(e=>e.skillArea)){const r=SKL.record(s.skills,session,skillRatings);next.skills=r.skills;skillChanges=r.changes;}
       const BP=window.BasketPathway;
       if(BP&&session.pathwayId&&s.pathway&&s.pathway.id===session.pathwayId&&s.pathway.step===session.pathwayStep)
-        next.pathway=BP.markCompleted(s.pathway,{step:session.pathwayStep,week:session.pathwayWeek,day:session.pathwayDay,sessionId:session.id,date:session.date,partial:session.partial,ratio:(()=>{const rows=Object.values(session.entries||{}).flat();return rows.length?rows.filter(r=>r.done&&!r.pain).length/rows.length:1;})()});
+        next.pathway=BP.markCompleted(s.pathway,{step:session.pathwayStep,week:session.pathwayWeek,day:session.pathwayDay,sessionId:session.id,date:session.date,partial:session.partial,mini:session.mini===true,ratio:(()=>{const rows=Object.values(session.entries||{}).flat();return rows.length?rows.filter(r=>r.done&&!r.pain).length/rows.length:1;})()});
       return next;
     });
     if(skillChanges.length&&window.BasketSkills)setTimeout(()=>notify(skillChanges.map(c=>`${window.BasketSkills.areas[c.area].short} : palier ${c.dir>0?'suivant débloqué':'précédent, on consolide'}`).join(' · ')),0);
@@ -310,7 +321,6 @@ function PTSession({data,update,go,notify}) {
   const activeTimer=phase==='warmup'||phase==='rest'||phase==='cooldown'||countdown?draft.timer:draft.format==='amrap'?draft.blockTimer:draft.timer;
   const shownTime=activeTimer?remaining(activeTimer):phase==='warmup'?draft.warmupSeconds:stageElapsed;
   const sideLabel=countdown==='switch'?null:(draft.timer?.side===2||(repsSides&&draft.side===2))?'Côté droit':(draft.timer?.side===1||(repsSides&&phase==='work'&&!row.done))?'Côté gauche':null;
-  const why=phase==='work'?ptWhy(exercise):'';
   const coach=paused?'En pause. Reprends quand tu es prêt.':countdown==='ready'?'Mets-toi en place.':countdown==='switch'?'Change de côté, même consigne.':guided?move.instructions[0]:phase==='warmup'?'Des gestes faciles. On se met en mouvement.':phase==='rest'?(timerLeft===0?'C’est reparti.':'Souffle. Relâche les épaules.'):allDone?'Toutes les séries sont validées.':exercise.instructions[0];
   const mainAction=()=>{if(paused){pause();return;}if(countdown){fired.current.add(`${draft.timer.id}-next`);segmentEnd.current(draft.timer.id);return;}if(phase==='cooldown'){if(lastMove)endCooldown();else stepMove(1);return;}if(blocked||!permitted){go('symptoms');return;}if(phase==='warmup'&&guided&&!lastMove){stepMove(1);return;}if(phase==='warmup'||phase==='rest'){beginWork();return;}if(allDone){if(!startCooldown())review();return;}validateNext();};
   const actionLabel=paused?'Reprendre la séance':countdown?'C’est parti':phase==='cooldown'?(lastMove?'Terminer la séance':'Étirement suivant'):blocked||!permitted?'Voir mes douleurs':phase==='warmup'?(guided&&!lastMove?'Mouvement suivant':'Échauffement effectué'):phase==='rest'?(timerLeft>0?'Passer le repos':'Commencer la série'):allDone?'Terminer la séance':repsSides&&draft.side!==2&&!row.done?'Fait · côté gauche':'Fait';
@@ -318,14 +328,20 @@ function PTSession({data,update,go,notify}) {
   const adjustRest=delta=>setDraft(d=>{const t=d.timer;if(!t||t.kind!=='rest')return d;const left=Math.max(5,(t.endAt?Math.ceil((t.endAt-Date.now())/1000):t.remaining)+delta);return {...d,timer:{...t,duration:Math.max(t.duration,left),remaining:left,endAt:t.endAt?Date.now()+left*1000:null}};});
   // Position : exercice n sur N, série a sur b, et une barre par exercice découpée en séries.
   const exerciseSets=draft.exercises.map(e=>({e,rows:draft.entries[e.id]||[]}));
-  const restNext=phase==='rest'?{exercise,step}:null;
   const timerName=countdown?draft.timer.label:phase==='rest'?'Repos':phase==='warmup'?'Échauffement':phase==='cooldown'?'Retour au calme':'Travail';
-  // Mini-lecteur du dock : la série qui suit, pendant le travail seulement (le repos l'affiche déjà en grand).
-  const nextStep=nextIndex>=0?steps[nextIndex]:null,nextExercise=nextStep&&draft.exercises.find(e=>e.id===nextStep.id);
-  const dockNext=phase==='work'&&!countdown&&nextExercise?{exercise:nextExercise,meta:`Série ${nextStep.set+1}/${nextExercise.sets}`}:null;
+  // La série qui suit, sur une ligne au-dessus du bouton. Pendant le repos, l'écran entier montre déjà le prochain exercice.
+  // « Encore 2 séries, puis Rowing » : l'enchaînement se lit d'un coup d'œil, sans répéter le nom de l'exercice en cours.
+  const todo=steps.filter((x,i)=>i>cursor&&!draft.entries[x.id][x.set].done&&!draft.entries[x.id][x.set].pain),change=todo.findIndex(x=>x.id!==exercise.id),left=change<0?todo.length:change;
+  const after=change<0?null:draft.exercises.find(e=>e.id===todo[change].id);
+  const dockNext=phase==='work'&&!allDone?{label:left?`Encore ${left} série${left>1?'s':''}, puis`:after?'Ensuite':'Dernière série, puis',name:after?after.name:'fin de séance'}:upcoming?{name:upcoming.exercise.name,label:upcoming.step?'Pour commencer':'Ensuite',meta:upcoming.step?`série 1/${upcoming.exercise.sets}`:upcoming.exercise.unilateral?`${ptSideSeconds(upcoming.exercise)} s par côté`:`${ptMoveSeconds(upcoming.exercise)} s`}:null;
+  const shown=guided?move:phase==='warmup'?null:exercise;
+  const advice=phase!=='warmup'&&phase!=='cooldown'?PT.loadAdvice(exercise,data,draft.check):null,load=advice&&Number(advice.value)>0?`${String(advice.value).replace('.',',')} kg`:'';
+  const goal=exercise.measure==='seconds'?`${exercise.seconds} s${exercise.unilateral?' par côté':''}`:ptRepsGoal(exercise);
+  // Équilibre gauche / droite : la consigne de côté passe avant la consigne générale, elle change ce qu'il faut faire.
+  const cue=phase==='work'&&!countdown&&!paused&&!allDone&&exercise.sideNote?exercise.sideNote:coach;
   const toggleVoice=()=>{const on=!voice;update(s=>({...s,preferences:{...s.preferences,voice:on}}));if(on)ptSay('Coach activé.');else try{window.speechSynthesis?.cancel();}catch(e){}};
-  return <div className={`live-session phase-${phase}${countdown?` is-${countdown}`:''}`}>
-    <header className="live-topbar"><button className="icon-button" aria-label="Revenir à l’accueil" onClick={()=>go('today')}><PTIcon name="back"/></button><div className="live-position">{phase==='warmup'||phase==='cooldown'?<><span className="eyebrow"><span className={`live-dot${paused?' paused':''}`}/>{phase==='warmup'?'Avant de commencer':'Après l’effort'}</span><strong>{phase==='warmup'?'Échauffement':'Retour au calme'}{guided?` · ${moveIndex+1} sur ${moves.length}`:''}</strong></>:<><span className="eyebrow"><span className={`live-dot${paused?' paused':''}`}/>Exercice {exerciseIndex+1} sur {draft.exercises.length}</span><strong>Série <PTRoll value={step.set+1}/> sur {exercise.sets}</strong></>}</div><div className="live-topbar-actions"><button className="icon-button" aria-label={voice?'Couper la voix du coach':'Activer la voix du coach'} aria-pressed={voice} onClick={toggleVoice}><PTIcon name={voice?'sound':'mute'} size={20}/></button><button className="live-stop" aria-expanded={menu} onClick={()=>{setMenu(!menu);setAbandon(false);}}><PTIcon name={menu?'close':'stop'} size={16}/>{menu?'Fermer':'Arrêter'}</button></div></header>
+  return <div className={`live-session live-stage phase-${phase}${countdown?` is-${countdown}`:''}`}>
+    <header className="live-topbar"><button className="icon-button" aria-label="Revenir à l’accueil" onClick={()=>go('today')}><PTIcon name="back"/></button><div className="live-position">{phase==='warmup'||phase==='cooldown'?<><span className="eyebrow"><span className={`live-dot${paused?' paused':''}`}/>{phase==='warmup'?'Échauffement':'Retour au calme'}</span><strong>{guided?`${moveIndex+1} sur ${moves.length}`:'On se prépare'}</strong></>:<><span className="eyebrow"><span className={`live-dot${paused?' paused':''}`}/>Exercice {exerciseIndex+1} sur {draft.exercises.length}</span><strong>Série <PTRoll value={step.set+1}/> sur {exercise.sets}</strong></>}</div><div className="live-topbar-actions"><button className="icon-button" aria-label={voice?'Couper la voix du coach':'Activer la voix du coach'} aria-pressed={voice} onClick={toggleVoice}><PTIcon name={voice?'sound':'mute'} size={20}/></button><button className="live-stop" aria-expanded={menu} onClick={()=>{setMenu(!menu);setAbandon(false);}}><PTIcon name={menu?'close':'stop'} size={16}/>{menu?'Fermer':'Arrêter'}</button></div></header>
     {menu&&<div className="live-menu stack-sm" role="group" aria-label="Arrêter ou alléger la séance">
       {abandon?<div className="notice warning stack-sm live-cancel-confirm" role="alert"><p>Annuler la séance sans enregistrer ? Les séries faites seront perdues.</p><PTButton danger className="btn danger solid" onClick={()=>{update(s=>({...s,draft:null}));go('today');}}>Oui, annuler sans enregistrer</PTButton><PTButton quiet onClick={()=>setAbandon(false)}>Garder ma séance</PTButton></div>:<>
       <PTButton primary onClick={review}><PTIcon name="check" size={18}/>Terminer ici et enregistrer</PTButton>
@@ -337,56 +353,73 @@ function PTSession({data,update,go,notify}) {
       <p className="fine">Terminer ici garde tout ce que tu as fait. Annuler efface la séance.</p></>}
     </div>}
     <div className="live-progress" aria-label={`${completed} séries validées sur ${total}`}>{exerciseSets.map(({e,rows},i)=><span key={e.id} className={`ex-seg${phase!=='warmup'&&i===exerciseIndex?' current':''}`}>{rows.map((r,k)=><i key={k} className={r.done?'done':phase!=='warmup'&&i===exerciseIndex&&k===step.set?'now':''}/>)}</span>)}</div>
-    {phase==='rest'?<section className="rest-screen" aria-live="polite">
-      <div className={`live-timer rest-timer score${paused?' paused':''}`} role="timer" aria-label={`Repos : ${timeLabel(timerLeft)}`}>
+    {/* Lot 58 : une page, sans défilement. La démo en pleine largeur, le nom, un chiffre géant, puis les boutons toujours en bas. */}
+    <div className="live-visual">{shown?<PTDemo minimal key={`${phase==='rest'?'work':phase}-${shown.id}`} exercise={shown}/>:<div className="warmup-visual"><PTIcon name="body" size={80}/><span>On réveille le corps.</span></div>}</div>
+    <section className={`live-command${phase==='rest'?' rest-screen':''}`}>
+      <div className={`live-heading${phase==='rest'?' rest-next':''}`}>
+        {phase==='rest'?<small className="live-sub">Ensuite · Série {step.set+1} sur {exercise.sets} · {goal}{load?` · ${load}`:''}</small>:sideLabel&&<span className="side-badge">{sideLabel}</span>}
+        <h1>{guided?move.name:phase==='warmup'?'On y va doucement.':exercise.name}</h1>
+      </div>
+      {/* Avertissement de sécurité : à la place de la consigne, avant le chiffre, pour être lu même sur un petit écran. */}
+      {phase!=='cooldown'&&(blocked||!permitted)?<div className="notice warning">{blocked?'Séance suspendue : fais le point sur la douleur signalée.':'Ce mouvement ne convient plus à tes contraintes actuelles.'}</div>:null}
+      <div className="score-board">
+      {phase==='rest'?<div className={`live-timer rest-timer score${paused?' paused':''}`} role="timer" aria-label={`Repos : ${timeLabel(timerLeft)}`}>
         <strong>{timeLabel(timerLeft)}</strong>
-        <small>{timerLeft>0?'Repos':'Repos terminé'} · {paused?'en pause':timerLeft>0?'souffle, relâche les épaules':'c’est reparti'}</small>
+        <small>{paused?'Repos en pause':timerLeft>0?'Repos':'Repos terminé'}</small>
         <i className="score-bar" aria-hidden="true"><b style={{transform:`scaleX(${Math.min(1,timerLeft/(draft.timer.duration||1))})`}}/></i>
       </div>
-      <div className="rest-adjust"><button type="button" onClick={()=>adjustRest(-15)} disabled={paused||timerLeft<=5}>−15 s</button><button type="button" className="transport-pause" aria-label={paused?'Reprendre le chrono':'Mettre en pause'} onClick={pause}><PTIcon name={paused?'play':'pause'} size={22}/></button><button type="button" onClick={()=>adjustRest(15)} disabled={paused}>+15 s</button></div>
-      <div className="next-up rest-next"><PTThumbnail exercise={restNext.exercise}/><div><small>Ensuite · exercice {exerciseIndex+1} sur {draft.exercises.length}</small><strong>{restNext.exercise.name}</strong><small>Série {restNext.step.set+1} sur {restNext.exercise.sets}{lastSet?' · dernière':''}</small>{ptWhy(restNext.exercise)&&<small className="rest-why">{ptWhy(restNext.exercise)}</small>}</div></div>
-    </section>:<>
-    <section className="live-command">
-      <div className="score-board">
-      {countdown?<div className={`live-countdown score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}><strong><PTRoll value={Math.max(0,shownTime)}/></strong><small>{countdown==='switch'?'Change de côté':'Prépare-toi'}</small></div>
-      :phase==='work'&&!activeTimer&&exercise.measure!=='seconds'?<div className="live-target score" aria-label={`Objectif : ${ptRepsGoal(exercise)}`}><strong>{ptRepsGoal(exercise).split(' ')[0]}</strong><span>{ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté',repsSides?' de ce côté':'')}</span></div>:<div className={`live-timer score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}>
+      :countdown?<div className={`live-countdown score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}><strong><PTRoll value={Math.max(0,shownTime)}/></strong><small>{countdown==='switch'?'Change de côté':'Prépare-toi'}{phase==='work'?` · ${goal}`:''}</small></div>
+      :phase==='work'&&!activeTimer&&exercise.measure!=='seconds'?<div className="live-target score" aria-label={`Objectif : ${ptRepsGoal(exercise)}${load?`, ${load}`:''}`}><strong>{ptRepsGoal(exercise).split(' ')[0]}</strong><span>{ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté',repsSides?' de ce côté':'')}{load?` · ${load}`:''}</span></div>
+      :<div className={`live-timer score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}>
         <strong>{timeLabel(shownTime)}</strong>
-        <small>{paused?'En pause':activeTimer?'Temps restant':'Temps de série'}</small>
+        <small>{paused?'En pause':activeTimer?'Temps restant':'Temps de série'}{phase==='work'&&exercise.measure!=='seconds'?` · ${goal}`:''}</small>
         {activeTimer&&<i className="score-bar" aria-hidden="true"><b style={{transform:`scaleX(${Math.min(1,shownTime/(activeTimer.duration||1))})`}}/></i>}
       </div>}
-      <div className="session-transport">{guided&&<button type="button" aria-label={phase==='warmup'?'Mouvement précédent':'Étirement précédent'} disabled={moveIndex===0} onClick={()=>stepMove(-1)}><PTIcon name="back" size={20}/></button>}{!guided&&phase!=='warmup'&&<button type="button" aria-label="Série précédente" disabled={cursor===0} onClick={()=>jump(cursor-1)}><PTIcon name="back" size={20}/></button>}<button type="button" className="transport-pause" aria-label={paused?'Reprendre le chrono':'Mettre en pause'} onClick={pause}><PTIcon name={paused?'play':'pause'} size={24}/></button>{guided&&<button type="button" className="transport-validate" aria-label={lastMove?(phase==='warmup'?'Commencer la séance':'Terminer la séance'):(phase==='warmup'?'Mouvement suivant':'Étirement suivant')} disabled={paused} onClick={mainAction}><PTIcon name="arrow" size={20}/></button>}{!guided&&phase!=='warmup'&&<button type="button" className="transport-validate" aria-label={row.done?'Série suivante':'Valider la série et passer à la suite'} disabled={paused||row.done&&nextIndex<0&&!allDone} onClick={()=>{if(countdown){mainAction();return;}validateNext();}}><PTIcon name="arrow" size={20}/></button>}</div>
       </div>
-      <div className="live-heading">{sideLabel&&<span className="side-badge">{sideLabel}</span>}<h1>{guided?move.name:phase==='warmup'?'On y va doucement.':exercise.name}</h1>{why&&<p className="live-why"><PTIcon name="basket" size={15}/><span>{why}</span></p>}</div>
+      <div className="live-cues">
+        {phase!=='rest'&&(phase==='cooldown'||!blocked&&permitted)&&<p className="live-coach" aria-live="polite">{cue}</p>}
+        {phase==='work'&&exercise.audio&&<PTAudioCue/>}
+        {draft.blockTimer&&draft.format!=='amrap'&&<span className="caption">Bloc {draft.format.toUpperCase()} · {timeLabel(remaining(draft.blockTimer))}</span>}
+      </div>
     </section>
-    <div className="live-visual">{guided?<PTDemo minimal key={`${phase}-${move.id}`} exercise={move}/>:phase==='warmup'?<div className="warmup-visual"><PTIcon name="body" size={80}/><span>On réveille le corps.</span></div>:<PTDemo minimal key={exercise.id} exercise={exercise}/>}</div>
-    <div className="live-cues">
-      <p className="live-coach" aria-live="polite"><PTIcon name="spark" size={17}/>{coach}</p>
-      {phase!=='cooldown'&&(blocked||!permitted)?<div className="notice warning">{blocked?'Séance suspendue : fais le point sur la douleur signalée.':'Ce mouvement ne convient plus à tes contraintes actuelles.'}</div>:null}
-      {phase==='work'&&exercise.audio&&<PTAudioCue/>}
-      {draft.blockTimer&&draft.format!=='amrap'&&<span className="caption">Bloc {draft.format.toUpperCase()} · {timeLabel(remaining(draft.blockTimer))}</span>}
-    </div></>}
-    {(phase==='work'||phase==='rest')&&<section className="session-list" aria-label="Ta séance">
-      <h2>Ta séance</h2>
-      <ol>{exerciseSets.map(({e,rows},i)=>{const done=rows.length>0&&rows.every(r=>r.done||r.pain),current=i===exerciseIndex&&!done;
-        return <li key={e.id} className={current?'is-current':done?'is-done':''} aria-current={current?'step':undefined}>
-          <span className="session-list-n">{i+1}</span>
-          <span className="session-list-name"><strong>{e.name}</strong><small>{current?`Série ${step.set+1} sur ${e.sets}`:ptSetLine(e)}</small></span>
-          {done?<PTIcon name="check" size={20}/>:<span className="session-list-sets">{rows.filter(r=>r.done).length}/{rows.length}</span>}
-        </li>;})}</ol>
-    </section>}
-    <div className="live-extras">
-      {upcoming&&<div className="next-up"><PTThumbnail exercise={upcoming.exercise}/><div><small>{upcoming.label||'Pour commencer'}</small><strong>{upcoming.exercise.name}</strong>{upcoming.step?<small>Série {upcoming.step.set+1} / {upcoming.exercise.sets}</small>:<small>{upcoming.exercise.unilateral?`${ptSideSeconds(upcoming.exercise)} s par côté`:`${ptMoveSeconds(upcoming.exercise)} s`}</small>}</div></div>}
-      {guided&&<details className="disclosure"><summary>Comment faire</summary><ol className="instruction-list">{move.instructions.map((line,i)=><li key={i}>{line}</li>)}</ol>{move.warning&&<p className="notice warning">{move.warning}</p>}</details>}
-      {phase==='warmup'&&<button className="text-button" onClick={()=>{setDraft(d=>({...d,warmupSkipped:true}));beginWork();}}>{guided?'Passer l’échauffement (déjà fait)':'Je l’ai déjà fait avant d’ouvrir l’app'}</button>}
-      {phase==='cooldown'&&<button className="text-button" onClick={endCooldown}>Passer le retour au calme</button>}
-      {phase==='work'&&<details className="disclosure"><summary>Comment faire</summary><div className="stack"><ol className="instruction-list">{exercise.instructions.map((line,i)=><li key={i}>{line}</li>)}</ol><PTExerciseMetrics exercise={exercise} weight={row.weight||PT.loadAdvice(exercise,data,draft.check)?.value}/>{exercise.sideNote&&<p className="notice side-note"><strong>{exercise.weakSide?'Jambe faible':'Équilibre gauche / droite'} · </strong>{exercise.sideNote}</p>}{exercise.warning&&<p className="notice warning">{exercise.warning}</p>}{PT.loadAdvice(exercise,data,draft.check)&&<p className="fine">{PT.loadAdvice(exercise,data,draft.check).text}</p>}</div></details>}
-      {allDone&&['amrap','emom'].includes(draft.format)&&<PTButton quiet disabled={paused||blocked} onClick={addRound}>Ajouter un tour<PTIcon name="plus" size={18}/></PTButton>}
-      {!blocked&&!permitted&&<PTButton quiet onClick={()=>{const next=steps.findIndex((s,i)=>i>cursor&&PT.allowed(draft.exercises.find(e=>e.id===s.id),data,draft.check));if(next<0)review();else setDraft(d=>({...d,cursor:next,timer:null,side:null,stageElapsed:0,stageStarted:null}));}}>Passer à un mouvement compatible</PTButton>}
-    </div>
     <footer className="live-dock">
-      {dockNext&&<div className="dock-next"><PTThumbnail exercise={dockNext.exercise}/><span><small>Ensuite</small><strong>{dockNext.exercise.name}</strong></span><em>{dockNext.meta}</em></div>}
-      <i className="dock-progress" aria-hidden="true"><b style={{transform:`scaleX(${total?completed/total:0})`}}/></i>
-      <div className="dock-caption">{phase==='work'&&!countdown&&!row.done&&!allDone?<button className="dock-chip" onClick={openLog}><PTIcon name="edit" size={15}/>Ajuster la série</button>:<span>{phase==='rest'?'Repos en cours':phase==='warmup'?'Prépare-toi':phase==='cooldown'?'Retour au calme':`${completed}/${total} séries validées`}</span>}<button className="dock-chip pain" onClick={reportPain}><PTIcon name="pain" size={15}/>Une douleur ?</button></div><PTButton primary onClick={mainAction}><PTIcon name={paused?'play':phase==='work'&&!countdown?'check':'arrow'} size={22}/>{actionLabel}</PTButton></footer>
+      {dockNext&&<p className={`dock-next${phase==='work'?'':' next-up'}`}><span>{dockNext.label||'Ensuite'}</span><strong>{dockNext.name}</strong>{dockNext.meta&&<em>{dockNext.meta}</em>}</p>}
+      <div className="session-transport">
+        {phase==='rest'?<button type="button" onClick={()=>adjustRest(-15)} disabled={paused||timerLeft<=5}>−15 s</button>
+          :guided?<button type="button" aria-label={phase==='warmup'?'Mouvement précédent':'Étirement précédent'} disabled={moveIndex===0} onClick={()=>stepMove(-1)}><PTIcon name="back" size={20}/></button>
+          :phase!=='warmup'&&<button type="button" aria-label="Série précédente" disabled={cursor===0} onClick={()=>jump(cursor-1)}><PTIcon name="back" size={20}/></button>}
+        <button type="button" className="transport-pause" aria-label={paused?'Reprendre le chrono':'Mettre en pause'} onClick={pause}><PTIcon name={paused?'play':'pause'} size={22}/></button>
+        {phase==='rest'?<button type="button" onClick={()=>adjustRest(15)} disabled={paused}>+15 s</button>
+          :guided?<button type="button" aria-label={lastMove?(phase==='warmup'?'Commencer la séance':'Terminer la séance'):(phase==='warmup'?'Mouvement suivant':'Étirement suivant')} disabled={paused} onClick={mainAction}><PTIcon name="arrow" size={20}/></button>
+          :phase!=='warmup'&&<button type="button" aria-label={row.done?'Série suivante':'Valider la série et passer à la suite'} disabled={paused||row.done&&nextIndex<0&&!allDone} onClick={()=>{if(countdown){mainAction();return;}validateNext();}}><PTIcon name="arrow" size={20}/></button>}
+      </div>
+      <PTButton primary onClick={mainAction}><PTIcon name={paused?'play':phase==='work'&&!countdown?'check':'arrow'} size={22}/>{actionLabel}</PTButton>
+      <div className="dock-caption">
+        {shown&&<button className="dock-chip" onClick={()=>setGuide(true)}>Consignes</button>}
+        {phase==='work'&&!countdown&&!row.done&&!allDone&&!blocked&&permitted&&<button className="dock-chip" aria-label="Ajuster la série" onClick={openLog}>Ajuster</button>}
+        {phase==='warmup'&&<button className="dock-chip" onClick={()=>{setDraft(d=>({...d,warmupSkipped:true}));beginWork();}} aria-label="Passer l’échauffement">Passer</button>}
+        {phase==='cooldown'&&<button className="dock-chip" aria-label="Passer le retour au calme" onClick={endCooldown}>Passer</button>}
+        {allDone&&['amrap','emom'].includes(draft.format)&&<button className="dock-chip" disabled={paused||blocked} onClick={addRound}>Ajouter un tour</button>}
+        {phase==='work'&&!blocked&&!permitted&&<button className="dock-chip" onClick={()=>{const next=steps.findIndex((s,i)=>i>cursor&&PT.allowed(draft.exercises.find(e=>e.id===s.id),data,draft.check));if(next<0)review();else setDraft(d=>({...d,cursor:next,timer:null,side:null,stageElapsed:0,stageStarted:null}));}} aria-label="Passer à un mouvement compatible">Autre exercice</button>}
+        <button className="dock-chip pain" onClick={reportPain}>Une douleur ?</button>
+      </div>
+    </footer>
+    {guide&&shown&&<PTLiveGuide title={shown.name} onClose={()=>setGuide(false)}>
+      <ol className="instruction-list">{(shown.instructions||[]).map((line,i)=><li key={i}>{line}</li>)}</ol>
+      {!guided&&shown.sideNote&&<p className="notice side-note"><strong>{shown.weakSide?'Jambe faible':'Équilibre gauche / droite'} · </strong>{shown.sideNote}</p>}
+      {shown.warning&&<p className="notice warning">{shown.warning}</p>}
+      {!guided&&advice&&<p className="fine">{advice.text}</p>}
+      {!guided&&ptWhy(shown)&&<p className="live-why"><PTIcon name="basket" size={15}/><span>{ptWhy(shown)}</span></p>}
+      {(phase==='work'||phase==='rest')&&<section className="session-list" aria-label="Ta séance">
+        <h3>Ta séance</h3>
+        <ol>{exerciseSets.map(({e,rows},i)=>{const done=rows.length>0&&rows.every(r=>r.done||r.pain),current=i===exerciseIndex&&!done;
+          return <li key={e.id} className={current?'is-current':done?'is-done':''} aria-current={current?'step':undefined}>
+            <span className="session-list-n">{i+1}</span>
+            <span className="session-list-name"><strong>{e.name}</strong><small>{current?`Série ${step.set+1} sur ${e.sets}`:ptSetLine(e)}</small></span>
+            {done?<PTIcon name="check" size={20}/>:<span className="session-list-sets">{rows.filter(r=>r.done).length}/{rows.length}</span>}
+          </li>;})}</ol>
+      </section>}
+    </PTLiveGuide>}
     {logging&&<PTSetSheet exercise={exercise} row={row} onChange={updateRow} onClose={()=>setLogging(false)} onSave={()=>advance()} onQuick={quickRow()&&!row.done?()=>advance(quickRow(),true):null} error={error}/>}
   </div>;
 }

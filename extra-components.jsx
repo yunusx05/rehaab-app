@@ -116,6 +116,7 @@ function PTExtra({data,update,go,notify}){
     <div className="stack-lg extra-page">
       {todayItems.length>0&&<button className="extra-today" onClick={()=>go('today')}><PTIcon name="today" size={18}/><span><small>Prévu aujourd’hui</small><strong>{todayItems.map(x=>x.label).join(' · ')}</strong></span><PTIcon name="arrow" size={16}/></button>}
       {hipKnee&&theme!=='hipknee'&&<button className="extra-pick" onClick={()=>{setTheme('hipknee');setMinutes(15);}}><PTIcon name="heart" size={18}/><span><small>Pour ton genou et ta hanche</small><strong>Hanche & genou · matin · 12-15 min</strong></span><PTIcon name="arrow" size={16}/></button>}
+      {typeof PTHipEntry==='function'&&<PTHipEntry data={data} go={go}/>}
       {[['Basket',true],['Physique',false]].map(([title,basket])=><section key={title} className="stack-sm"><h2>{title}</h2>
         <div className="extra-groups" role="group" aria-label={title}>{PT_EXTRA_GROUPS.filter(g=>!!g.basket===basket).map(g=><button key={g.id} type="button" className="extra-group" aria-pressed={group.id===g.id} onClick={()=>setGroup(g.id)}><PTIcon name={g.icon} size={18}/><span>{g.label}</span></button>)}</div>
       </section>)}
@@ -142,8 +143,6 @@ function PTExtra({data,update,go,notify}){
           <PTButton primary onClick={start}>Lancer cette séance<PTIcon name="arrow" size={18}/></PTButton>
         </>:<p className="fine">{plan?.error||'Choisis un thème.'}</p>}
       </section>
-      {/* Lot 47 : les raccourcis récup et soins (avant sur l'accueil) et les outils basket (avant dans Plan) vivent ici. */}
-      {typeof PTHomeBlocks==='function'&&<section className="stack-sm extra-recup"><h2>Récup & soins</h2><PTHomeBlocks data={data} update={update} go={go} notify={notify}/></section>}
       <section className="stack-sm"><h2>Mes outils basket</h2>
         <div className="home-options">
           <button className="home-action" onClick={()=>go('skills')}><PTIcon name="court"/><span><strong>Mes skills · mon niveau</strong><small>Ton palier, le questionnaire, tes dernières séances skills.</small></span><PTIcon name="arrow" size={18}/></button>

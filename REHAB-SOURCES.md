@@ -165,6 +165,12 @@ Raideur, après un contact ou une mauvaise nuit.
 
 L'avant-match ajoute deux isométriques de 35 s avant les sauts : [GBG Hoops · rester fort toute la saison](https://www.youtube.com/watch?v=QFWxz3gqKuc).
 
+## Protocole hanche (lot 62)
+
+- [Training Thérapie (kiné du sport) · « Douleur de hanche : mon protocole exact »](https://www.youtube.com/watch?v=PfhkNi2pAPo) : exercices repris et consignes réécrites ; 17 démos découpées dans cette vidéo, démonstrateur homme.
+
+C'est le témoignage d'un kiné sur son propre cas (douleur devant la hanche), pas un essai contrôlé. Les doses viennent des tableaux affichés pour la séance 1, la routine 1 et la séance 2 ; pour le reste (séance 3, routines 2 et 3, cycle 2), ce sont des repères choisis pour l'app. Limites de douleur (3/10 au plus), version allégée et conseil de voir un kiné après 3 semaines sans baisse : conventions de l'app.
+
 ## Retours au calme
 
 ### Après match · isométriques (12 min) — lot 27

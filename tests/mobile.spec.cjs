@@ -41,7 +41,7 @@ for (const size of sizes) {
     await expect(page.locator('.gear-list')).toBeVisible();
     await page.getByRole('button', { name: 'Je suis prêt' }).click();
     // Échauffement guidé : un mouvement à la fois, puis la séance.
-    await expect(page.locator('.live-position strong')).toContainText('Échauffement · 1 sur');
+    await expect(page.locator('.live-position')).toContainText('Échauffement');await expect(page.locator('.live-position strong')).toContainText('1 sur');
     await page.getByRole('button', { name: /Passer l’échauffement/ }).click();
     await page.getByRole('button', { name: 'C’est parti', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Fait/ })).toBeVisible();

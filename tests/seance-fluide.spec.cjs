@@ -43,7 +43,10 @@ test('séance : unilatéral en répétitions, « Fait » vaut pour un côté, pu
   await page.getByRole('button',{name:'Je suis prêt',exact:true}).click();
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
   await expect(page.locator('.side-badge')).toHaveText('Côté gauche');
-  await expect(page.locator('.live-why')).not.toBeEmpty();
+  // Lot 58 : l'utilité terrain et la liste de la séance sont dans la feuille « Consignes ».
+  await page.getByRole('button',{name:'Consignes',exact:true}).click();
+  await expect(page.locator('.live-guide .live-why')).not.toBeEmpty();await expect(page.locator('.live-guide .session-list li')).toHaveCount(1);
+  await page.getByRole('button',{name:'Fermer les consignes'}).click();
   await page.getByRole('button',{name:'Fait · côté gauche',exact:true}).click();
   await expect(page.locator('.live-countdown')).toContainText('Change de côté');
   await page.getByRole('button',{name:'C’est parti',exact:true}).click();
