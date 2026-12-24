@@ -623,11 +623,23 @@ function ptDownload(name, content, type = 'application/json') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// Lot 64 : une séance préparée un autre jour et jamais commencée est oubliée : elle cachait la séance du jour. Rien n'est perdu, l'app la refait.
+const ptStaleDraft = d => {
+  try {
+    return !!d && d.status === 'preview' && ['pathway', 'reset', 'cardio', 'warmup', 'quick', 'recovery'].includes(d.source) && !!d.createdAt && PT.dateKey(new Date(d.createdAt)) < PT.dateKey();
+  } catch (e) {
+    return false;
+  }
+};
 function ptLoad() {
   try {
-    const raw = localStorage.getItem(PT.STORAGE_KEY);
+    const raw = localStorage.getItem(PT.STORAGE_KEY),
+      data = raw ? PT.validateState(JSON.parse(raw)) : PT.initialState();
     return {
-      data: raw ? PT.validateState(JSON.parse(raw)) : PT.initialState(),
+      data: ptStaleDraft(data.draft) ? {
+        ...data,
+        draft: null
+      } : data,
       error: null
     };
   } catch (error) {
@@ -1017,6 +1029,10 @@ function PTPreview({
     });
     go('session');
   };
+  // Lot 64 : quel que soit l'écran qui a lancé la séance, on ne démarre pas dehors sans que tu l'aies choisi.
+  const asksPlace = typeof ptAsksPlace === 'function' && ptAsksPlace(data, {
+    plan
+  });
   const minutes = plan.blockSeconds ? Math.ceil((plan.warmupSeconds + plan.blockSeconds + 60) / 60) : Math.ceil((plan.warmupSeconds + PT.estimateSeconds(plan.exercises, plan.format) + 60) / 60);
   return /*#__PURE__*/React.createElement("div", {
     className: "visual-preview"
@@ -1026,7 +1042,18 @@ function PTPreview({
     title: ptCleanTitle(plan.title)
   }), /*#__PURE__*/React.createElement("div", {
     className: "stack-lg"
-  }, typeof PTPreCheck === 'function' && /*#__PURE__*/React.createElement(PTPreCheck, {
+  }, typeof PTFlareFix === 'function' && /*#__PURE__*/React.createElement(PTFlareFix, {
+    data: data,
+    update: update,
+    notify: notify,
+    plan: plan
+  }), asksPlace && /*#__PURE__*/React.createElement(PTPlaceAsk, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify,
+    plan: plan
+  }), typeof PTPreCheck === 'function' && /*#__PURE__*/React.createElement(PTPreCheck, {
     data: data,
     update: update,
     go: go,
@@ -1104,7 +1131,7 @@ function PTPreview({
       className: "exercise-number"
     }, String(i + 1).padStart(2, '0')), /*#__PURE__*/React.createElement("span", {
       className: "exercise-fold-text"
-    }, /*#__PURE__*/React.createElement("strong", null, e.name), /*#__PURE__*/React.createElement("small", null, typeof ptDoseLabel === 'function' ? ptDoseLabel(e) : '', ptRoleTag(e) ? ` · ${ptRoleTag(e)}` : ''))), /*#__PURE__*/React.createElement("article", {
+    }, /*#__PURE__*/React.createElement("strong", null, e.name), /*#__PURE__*/React.createElement("small", null, typeof ptDoseLabel === 'function' ? ptDoseLabel(e) : '', e.hip ? ' · protocole hanche' : ptRoleTag(e) ? ` · ${ptRoleTag(e)}` : ''))), /*#__PURE__*/React.createElement("article", {
       className: "exercise-item"
     }, /*#__PURE__*/React.createElement(PTDemo, {
       minimal: true,
@@ -1209,7 +1236,13 @@ function PTPreview({
     className: "error"
   }, error), /*#__PURE__*/React.createElement("div", {
     className: "preview-start"
-  }, typeof ptPreCheckNeeded === 'function' && ptPreCheckNeeded(plan) ? /*#__PURE__*/React.createElement(PTButton, {
+  }, asksPlace ? /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => ptScrollTo({
+      top: 0,
+      behavior: 'smooth'
+    })
+  }, "Choisis d\u2019abord o\xF9 tu la fais") : typeof ptPreCheckNeeded === 'function' && ptPreCheckNeeded(plan) ? /*#__PURE__*/React.createElement(PTButton, {
     primary: true,
     onClick: () => ptScrollTo({
       top: 0,
@@ -2564,6 +2597,17 @@ function PersonalApp() {
       window.removeEventListener('online', updateOnline);
       window.removeEventListener('offline', updateOnline);
     };
+  }, []);
+  // L'app reste ouverte des jours sur un téléphone : même ménage quand elle revient à l'écran.
+  usePTEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible' && !/^#preview/.test(window.location.hash)) setData(prev => ptStaleDraft(prev.draft) ? {
+        ...prev,
+        draft: null
+      } : prev);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
   }, []);
   usePTEffect(() => {
     if (!toast) return;

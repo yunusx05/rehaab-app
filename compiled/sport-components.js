@@ -238,10 +238,19 @@ function PTSportToday({
   })(), typeof PTDoneToday === 'function' && /*#__PURE__*/React.createElement(PTDoneToday, {
     data: data,
     go: go
+  }), typeof PTFlareFix === 'function' && /*#__PURE__*/React.createElement(PTFlareFix, {
+    data: data,
+    update: update,
+    notify: notify
   }), /*#__PURE__*/React.createElement("section", {
     className: "week-hub sport-reveal",
     "aria-label": "Ma semaine et la s\xE9ance du jour"
-  }, data.draft && /*#__PURE__*/React.createElement("button", {
+  }, data.draft?.status === 'preview' && typeof PTReserve === 'function' && /*#__PURE__*/React.createElement(PTReserve, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
+  }), data.draft && /*#__PURE__*/React.createElement("button", {
     className: "resume-workout",
     onClick: () => go(data.draft.status === 'active' ? 'session' : 'preview')
   }, /*#__PURE__*/React.createElement(PTThumbnail, {
@@ -266,7 +275,7 @@ function PTSportToday({
     update: update,
     go: go,
     notify: notify
-  }), !data.draft && typeof PTHipCard === 'function' && /*#__PURE__*/React.createElement(PTHipCard, {
+  }), data.draft?.status !== 'active' && typeof PTHipCard === 'function' && /*#__PURE__*/React.createElement(PTHipCard, {
     data: data,
     update: update,
     go: go,

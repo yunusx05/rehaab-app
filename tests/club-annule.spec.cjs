@@ -9,13 +9,14 @@ const real=w=>w.days.flatMap(d=>d.items).filter(x=>!['care','warmup'].includes(x
 const cardios=w=>real(w).filter(x=>x.type==='cardio');
 const clubDays=w=>w.days.filter(d=>d.club.practice).map(d=>d.weekday);
 
-test('deux semaines sans club : jours libérés, un cardio de plus, règles respectées, puis retour à la normale', ()=>{
+// Lot 64 : le club en pause n'ajoute plus de cardio, les jours libérés vont à la force.
+test('deux semaines sans club : jours libérés, pas de cardio en plus, règles respectées, puis retour à la normale', ()=>{
   const s=yunus(),r=SP.cancelClub(s,MONDAY,day(13),MONDAY);
-  expect(r.ok).toBe(true);expect(r.dates.length).toBe(6);expect(r.back).toBe('2027-01-05');expect(r.extra).toBe(true);
+  expect(r.ok).toBe(true);expect(r.dates.length).toBe(6);expect(r.back).toBe('2027-01-05');
   for(const m of [MONDAY,day(7)]){
     const w=SP.weekSchedule(r.state,m,MONDAY);
     expect(clubDays(w)).toEqual([]);
-    expect(cardios(w).length).toBe(2);
+    expect(cardios(w).length).toBe(1);
     expect(real(w).filter(x=>x.type==='pathway').length).toBe(3);
     expect(w.days.flatMap(d=>d.items).some(x=>x.type==='warmup')).toBe(false);
     expect(SP.violations(r.state,w)).toEqual([]);
@@ -31,7 +32,7 @@ test('deux semaines sans club : jours libérés, un cardio de plus, règles resp
 
 test('un seul jour annulé : les autres restent, aucun cardio en plus', ()=>{
   const r=SP.cancelClub(yunus(),day(2),day(2),day(1)),w=SP.weekSchedule(r.state,MONDAY,day(1));
-  expect(clubDays(w)).toEqual([1,3]);expect(cardios(w).length).toBe(1);expect(r.extra).toBe(false);
+  expect(clubDays(w)).toEqual([1,3]);expect(cardios(w).length).toBe(1);
   expect(SP.violations(r.state,w)).toEqual([]);
 });
 

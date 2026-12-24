@@ -32,13 +32,13 @@ function PTRoutinePreview({
     key: e.id
   }, e.name))));
   // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
-  const parts = [r.warmup.length ? `Échauffement ${mins(r.warmup)} min` : '', r.cooldown.length ? `retour au calme ${mins(r.cooldown)} min` : ''].filter(Boolean).join(' · ');
+  const parts = [r.warmup.length ? `Échauffement${r.warmup.some(e => e.hip) ? ' hanche' : ''} ${mins(r.warmup)} min` : '', r.cooldown.length ? `retour au calme ${mins(r.cooldown)} min` : ''].filter(Boolean).join(' · ');
   return /*#__PURE__*/React.createElement("details", {
     className: "routine-preview card disclosure",
     "aria-label": "\xC9chauffement et retour au calme"
   }, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Inclus"), " ", parts)), /*#__PURE__*/React.createElement("div", {
     className: "stack-sm"
-  }, r.warmup.length > 0 && row('Échauffement guidé', 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown)));
+  }, r.warmup.length > 0 && row(r.warmup.some(e => e.hip) ? 'Échauffement du protocole hanche' : 'Échauffement guidé', r.warmup.some(e => e.hip) ? 'Celui de la vidéo du kiné, chronométré.' : 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown)));
 }
 
 // Lot 19 : le matériel à sortir avant de commencer (exercices + échauffement + retour au calme), à cocher.
@@ -632,7 +632,7 @@ function PTClubOff({
     role: "status"
   }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, r.why)), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, r.rhythm ? 'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.' : r.extra ? 'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
+  }, r.rhythm ? 'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.' : r.dates.length > 1 ? 'Tes jours de club se libèrent pour la force. Pas de cardio en plus. Tout redevient normal à la reprise.' : 'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.')) : /*#__PURE__*/React.createElement("p", {
     className: "error",
     role: "alert"
   }, r.why)), /*#__PURE__*/React.createElement(PTButton, {

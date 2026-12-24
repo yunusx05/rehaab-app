@@ -11,7 +11,7 @@ let n=0;const did=(date,d)=>({id:`s${++n}`,date,source:'pathway',pathwayDay:d,pa
 const cardio=date=>({id:`s${++n}`,date,source:'cardio',cardioKind:'court',title:'c',minutes:20,exercises:[],entries:{}});
 
 test('niveaux : le nombre de séances suit les jours de club de la semaine',()=>{
-  const table={0:[[2,1],[1,1],[1,1],[1,0]],1:[[2,2],[2,1],[2,1],[2,0]],2:[[3,2],[3,1],[3,1],[2,1]]};
+  const table={0:[[2,1],[1,1],[1,1],[1,0]],1:[[3,1],[2,1],[2,1],[2,0]],2:[[3,2],[3,1],[3,1],[2,1]]};
   for(const [level,rows] of Object.entries(table)) [[],[1],[1,3],[1,2,3]].forEach((club,i)=>{
     const s=at(Number(level),club),w=week(s,NEXT);
     expect({level,club:club.length,mix:mix(s,NEXT)}).toEqual({level,club:club.length,mix:rows[i]});
@@ -23,7 +23,7 @@ test('club annulé : la semaine passe à « sans club », puis revient toute seu
   const s=at(1);expect(mix(s,NEXT)).toEqual([2,0]);
   const r=SP.cancelClub(s,NEXT,day(13),MONDAY);
   expect(r.ok).toBe(true);expect(r.rhythm).toBe(true);
-  expect(mix(r.state,NEXT)).toEqual([2,2]);expect(mix(r.state,day(14))).toEqual([2,0]);
+  expect(mix(r.state,NEXT)).toEqual([3,1]);expect(mix(r.state,day(14))).toEqual([2,0]);
   expect(SP.violations(r.state,week(r.state,NEXT))).toEqual([]);
 });
 test('rotation : A, B puis C, A puis B, C ; aucune séance toujours sautée',()=>{
@@ -86,7 +86,7 @@ test('avis : sa semaine actuelle est trop chargée, la raison est chiffrée',()=
   expect(a).toMatchObject({verdict:'heavy',label:'Trop chargé pour durer',level:null,to:1,card:true});
   expect(a.reasons).toHaveLength(2);expect(a.reasons[0]).toContain('3 forces + 1 cardio + 3 jours de club : 7 rendez-vous');
   expect(a.reasons[1]).toBe('La semaine dernière : 0 séance faite sur 4.');
-  expect(a.club).toMatchObject({force:2,cardio:0});expect(a.noClub).toMatchObject({force:2,cardio:2});
+  expect(a.club).toMatchObject({force:2,cardio:0});expect(a.noClub).toMatchObject({force:3,cardio:1});
 });
 test('avis : monter après 4 semaines tenues, pas après 3 ; descendre après 2 semaines sous la moitié',()=>{
   const now=day(28),base=()=>{const s=at(1,[1,2,3],MONDAY);s.seasonPlan={start:MONDAY};return s;};

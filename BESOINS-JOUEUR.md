@@ -29,7 +29,7 @@ Point de vue : un ailier ou meneur qui reprend après deux ans d'arrêt. Il joue
 | Jambes lourdes | Faire circuler, relâcher, surélever les jambes |
 | Douleur | Protocole de soin de la zone (Quick Rehab), séance reportée. Seulement si c'est vraiment une douleur |
 | Match ou entraînement ajouté | Noté au calendrier, séance glissée (règle : pas de jambes lourdes la veille d'un match), échauffement lancé |
-| Entraînement de club annulé (lot 57) | Un jour ou une période : les jours de club se libèrent, un cardio de plus les semaines où au moins 2 entraînements sautent, retour à la normale tout seul |
+| Entraînement de club annulé (lot 57) | Un jour ou une période : les jours de club se libèrent, la force y passe d’abord, sans cardio en plus (lot 64), retour à la normale tout seul |
 | Pas de salle ni de matériel | Même séance, au poids du corps |
 | Autre empêchement | Reporter ou annuler, rétablissable dans la journée (comme avant) |
 
