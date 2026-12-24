@@ -533,6 +533,8 @@
       // Rien de ce que la séance contient déjà (bloc kiné, soin) : l'échauffement ajoute du neuf.
       warmup=routine(PT,JP,state,steps.filter(s=>s[1]>0),{seed,check,role:'warmup',timed:true,exclude:list.map(e=>e.id)}).exercises;
     }
+    // Lot 59 : séance de 10 min : l'échauffement court suffit, pas de retour au calme.
+    if(plan.mini) return {warmup,cooldown:[]};
     // Retour au calme : 3 à 5 étirements tenus pour ce qui a travaillé, puis une minute de respiration.
     const weights={};list.forEach(e=>{const k=e.skillArea||e.pattern;(STRETCH_FOR[k]||[]).forEach((id,i)=>{weights[id]=(weights[id]||0)+3-i;});});
     const ranked=Object.keys(weights).sort((a,b)=>weights[b]-weights[a]||hash(a+seed)-hash(b+seed));

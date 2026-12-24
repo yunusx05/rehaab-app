@@ -89,7 +89,8 @@
   const clean = s => !s.partial&&s.nextDay!=='worse'&&!Object.values(s.entries||{}).flat().some(r=>r&&r.pain);
   // Niveau 0 à 3. Une pause de plus de trois semaines fait redescendre d'un niveau (reprise douce).
   function levelOf(state, kind, now=today()) {
-    const list=history(state,kind);
+    // Lot 59 : une version 10 min tient la routine, mais ne fait pas monter le niveau.
+    const list=history(state,kind).filter(s=>!s.mini);
     let level=Math.min(LEVELS-1,Math.floor(list.filter(clean).length/PER_LEVEL));
     const lapsed=list.length>0&&diff(now,list[0].date)>LAPSE_DAYS;
     if(lapsed) level=Math.max(0,level-1);

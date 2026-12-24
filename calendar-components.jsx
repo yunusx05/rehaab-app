@@ -104,6 +104,8 @@ function PTCalendar({data,update,go,notify}){
     if(!plan||plan.error){setError(plan?.error||'Séance indisponible aujourd’hui.');return;}
     setError('');update(s=>({...s,draft:plan}));go('preview');
   };
+  // Lot 59 : une séance manquée de la semaine se fait aujourd'hui ; celle d'aujourd'hui glisse. Règle cassée : on demande avant.
+  const catchUp=(item,force=false)=>{const r=SP.placeReserve(data,item.key,now,now);if(!r.ok){notify(r.why);return;}if(r.warning&&!force){setConfirm({item,catchUp:true,why:r.warning});return;}setConfirm(null);update(s=>({...s,calendar:r.calendar}));setPicked(now);notify(r.why);};
   const cannot=item=>{const r=SP.missed(data,monday,item.key,now);if(r.ok)update(s=>({...s,calendar:r.calendar}));notify(r.why);};
   // Liberté + alerte : un jour qui casse une règle demande confirmation, puis la séance y va quand même.
   const moveTo=(item,date,force=false)=>{const r=SP.reschedule(data,monday,item.key,date,{force});if(!r.ok&&r.canForce){setConfirm({item,date,why:r.why});return;}setMoving(null);setConfirm(null);if(r.ok)update(s=>({...s,calendar:r.calendar}));notify(r.why);};
@@ -166,6 +168,8 @@ function PTCalendar({data,update,go,notify}){
             {d.date===now&&typeof PTMishap!=='function'&&<button className="chip-action" onClick={()=>cannot(item)}>Je ne peux pas aujourd’hui</button>}
             <button className="text-button calendar-move-btn" aria-expanded={moving===item.key} onClick={()=>{setConfirm(null);setMoving(moving===item.key?null:item.key);}}>Choisir le jour</button>
           </span>}
+          {isOpen&&shift===0&&item.status==='missed'&&!data.draft&&<span className="calendar-actions"><PTButton onClick={()=>catchUp(item)}>La faire aujourd’hui</PTButton></span>}
+          {isOpen&&confirm?.catchUp&&confirm.item.key===item.key&&<div className="notice warning stack-sm" role="alert"><p>{confirm.why} La faire quand même aujourd’hui ?</p><div className="button-row"><PTButton primary onClick={()=>catchUp(item,true)}>Oui, aujourd’hui</PTButton><PTButton quiet onClick={()=>setConfirm(null)}>Non</PTButton></div></div>}
           {isOpen&&moving===item.key&&movePanel(item,d.date)}
         </div>)}
       </li>;})}</ol>
@@ -321,8 +325,8 @@ function PTWeekReview({data,update,notify}){
   return <section className="card stack-sm week-review">
     <span className="eyebrow">Semaine dernière</span>
     <h2>{r.done} séance{r.done>1?'s':''} sur {r.planned}.</h2>
-    {/* Lot 52 : jamais de rattrapage. Le coach le dit, pour que la semaine manquée ne pèse pas sur la suivante. */}
-    <p className="fine">{r.done>=r.planned?'Semaine tenue. On garde le même rythme.':r.done===0?'Rien à rattraper : on repart sur ta semaine normale.':'Les séances manquées ne se rattrapent pas : ta semaine reste la même.'}</p>
+    {/* Lot 52, précisé au lot 59 : dans la semaine on déplace, d'une semaine à l'autre on ne cumule pas. */}
+    <p className="fine">{r.done>=r.planned?'Semaine tenue. On garde le même rythme.':r.done===0?'Rien à rattraper : on repart sur ta semaine normale.':'On ne cumule pas d’une semaine à l’autre : ta semaine reste la même.'}</p>
     <details className="disclosure week-review-more"><summary>Voir le bilan</summary><div className="stack-sm">
     <ul className="reason-list">
       {r.missed.length>0&&<li>Manquées : {r.missed.join(', ')}.</li>}

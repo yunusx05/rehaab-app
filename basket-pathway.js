@@ -464,9 +464,10 @@
   }
   // Lot 55 : ratio = part des séries faites. Une séance arrêtée avant la moitié ne compte pas pour le passage d'étape
   // (elle garde sa place dans la rotation : pas de séance en plus à rattraper).
-  function markCompleted(p,{step,week,day,sessionId,date,partial,ratio}) {
+  // Lot 59 : mini = séance de 10 min (« pas envie »). Elle tient la routine de la semaine, sans compter pour le passage d'étape.
+  function markCompleted(p,{step,week,day,sessionId,date,partial,ratio,mini}) {
     if(p.completed.some(c=>c.sessionId===sessionId)) return p;
-    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial,...(Number.isFinite(ratio)?{ratio:Math.round(ratio*100)/100}:{})}]};
+    return {...p,completed:[...p.completed,{step,week,day,sessionId,date,partial:!!partial,...(Number.isFinite(ratio)?{ratio:Math.round(ratio*100)/100}:{}),...(mini?{mini:true}:{})}]};
   }
   function weekStatus(p) {
     const step=stepById(p.step),week=weekOf(p),inStep=sessionsInStep(p);
@@ -496,8 +497,8 @@
   }
   function gate(PT,state,p) {
     const step=stepById(p.step),status=weekStatus(p);
-    const short=sessionsInStep(p).filter(c=>c.partial&&Number.isFinite(c.ratio)&&c.ratio<.5).length,full=status.sessions-short;
-    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:full>=status.needed,detail:`${full} / ${status.needed}${short?` · ${short} séance${short>1?'s':''} arrêtée${short>1?'s':''} avant la moitié, non comptée${short>1?'s':''}`:''}`}];
+    const short=sessionsInStep(p).filter(c=>!c.mini&&c.partial&&Number.isFinite(c.ratio)&&c.ratio<.5).length,minis=sessionsInStep(p).filter(c=>c.mini).length,full=status.sessions-short-minis;
+    const criteria=[{id:'volume',label:`Au moins ${step.minWeeks} semaines de séances (${status.needed} séances)`,ok:full>=status.needed,detail:`${full} / ${status.needed}${short?` · ${short} séance${short>1?'s':''} arrêtée${short>1?'s':''} avant la moitié, non comptée${short>1?'s':''}`:''}${minis?` · ${minis} séance${minis>1?'s':''} de 10 min, non comptée${minis>1?'s':''}`:''}`}];
     step.tests.forEach(id=>{
       if(id==='pain'){
         const active=PT.activeSymptoms(state).filter(s=>['knee','ankle','hip','back'].includes(s.region)&&Number(s.severity)>=3);
