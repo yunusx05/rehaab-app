@@ -93,7 +93,46 @@ function PTHipCheck({
 }
 
 // Accueil : une ligne. Jour de force : c'est déjà dans la séance. Les autres jours (club compris) : la routine, si tu veux.
+// Lot 64 : douleur de hanche connue mais protocole jamais lancé : l'accueil le dit, au lieu de le laisser caché dans Extra.
+function ptHipInvite(data) {
+  if (!HIPP || data.hipProtocol) return false;
+  const known = (data.dossier?.answers?.pains || []).includes('hip') || (data.symptoms || []).some(s => s && s.region === 'hip'),
+    later = data.calendar?.hipLater;
+  return known && !(later && PT.dayDiff(PT.dateKey(), later) < 7);
+}
+function PTHipInvite({
+  update,
+  go,
+  notify
+}) {
+  const later = () => {
+    update(s => ({
+      ...s,
+      calendar: {
+        ...(window.SeasonPlan.validateCalendar(s.calendar) || window.SeasonPlan.blankCalendar()),
+        hipLater: PT.dateKey()
+      }
+    }));
+    notify('Rangé pour 7 jours. Il reste dans Extra.');
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "hip-home"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "hip-card",
+    onClick: () => go('hip', 'front')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "heart",
+    size: 18
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche : pas encore lanc\xE9"), /*#__PURE__*/React.createElement("small", null, "Une fois lanc\xE9, il entre dans tes s\xE9ances de force.")), /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 16
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "text-button hip-later",
+    onClick: later
+  }, "Pas maintenant"));
+}
 function PTHipCard(props) {
+  if (ptHipInvite(props.data)) return /*#__PURE__*/React.createElement(PTHipInvite, props);
   const t = ptHipToday(props.data);
   if (!t) return null;
   // Aucune baisse après 3 semaines : le conseil de voir un kiné reste affiché tant que le chiffre ne descend pas.
@@ -143,7 +182,7 @@ function PTHipRow(props) {
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: t.done ? 'check' : 'heart',
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche \xB7 ", week), /*#__PURE__*/React.createElement("small", null, t.force ? 'Inclus dans ta séance du jour.' : 'Routine faite aujourd’hui.', trend)), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche \xB7 ", week), /*#__PURE__*/React.createElement("small", null, !t.force ? 'Routine faite aujourd’hui.' : st.light ? 'Aujourd’hui : son échauffement seulement, version allégée.' : 'Inclus dans ta séance du jour.', trend)), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 16
   }));
@@ -188,7 +227,8 @@ function PTHipProtocol(props) {
       notify
     } = props,
     RWx = window.RehabWarmup;
-  const [where, setWhere] = usePTState(null),
+  // Ouvert depuis l'accueil : « devant, dans le pli » est déjà coché (la douleur visée par la vidéo) ; ça se change d'un appui.
+  const [where, setWhere] = usePTState(props.id === 'front' ? 'front' : null),
     [side, setSide] = usePTState('right'),
     [flags, setFlags] = usePTState([]),
     [squat, setSquat] = usePTState(2),
@@ -228,7 +268,13 @@ function PTHipProtocol(props) {
           flags,
           now
         });
-        return x.ok ? x.state : s;
+        if (!x.ok) return s;
+        const d = x.state.draft,
+          redo = d && d.status === 'preview' && d.source === 'pathway';
+        return redo ? {
+          ...x.state,
+          draft: null
+        } : x.state;
       });
       notify('Protocole hanche activé : il entre dans tes prochaines séances.');
       ptScrollTo(0, 0);

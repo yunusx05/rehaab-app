@@ -33,10 +33,12 @@ function PTClubPauseNote({data,update,notify}){
 // Dans la semaine on déplace ; d'une semaine à l'autre on ne cumule pas.
 function ptReserveCard(data,now){
   const SPL=window.SeasonPlan;
-  if(!SPL||!SPL.reserve||data.draft||PT.safety(data).blocked)return [];
+  // Lot 64 : une séance préparée mais pas commencée ne cache plus la séance manquée (seulement la force, pour ne pas empiler les cartes).
+  const ready=data.draft;
+  if(!SPL||!SPL.reserve||ready?.status==='active'||PT.safety(data).blocked)return [];
   if((SPL.validateCalendar(data.calendar)||{}).reserveHidden===now)return [];
   if((data.sessions||[]).some(s=>s.date===now&&!['external','warmup','rehab','recovery'].includes(s.source)))return [];
-  return SPL.reserve(data,now);
+  return SPL.reserve(data,now).filter(e=>!ready||e.item.physical);
 }
 function PTReserve({data,update,go,notify}){
   const [ask,setAsk]=usePTState(null);
@@ -45,7 +47,7 @@ function PTReserve({data,update,go,notify}){
   const r=SPL.placeReserve(data,e.key,now,now);
   if(!r.ok)return null;
   const later=e.origin==='last-week'?null:SPL.laterDay(data,e.key,now),tired=SPL.missedStreak(data,now)>=2;
-  const day=PT.dayDiff(now,e.date)===1?'Hier':SPL.DAYS[SPL.weekday(e.date)];
+  const ago=PT.dayDiff(now,e.date),day=ago===0?'Aujourd’hui':ago===1?'Hier':SPL.DAYS[SPL.weekday(e.date)];
   const run=mini=>{
     const next={...data,calendar:r.calendar},dayObj=SPL.weekSchedule(next,now,now).days.find(d=>d.date===now),item=dayObj?.items.find(x=>x.key===e.key)||{...e.item,date:now};
     if(!mini&&item.type==='muscu'){update(s=>({...s,calendar:r.calendar}));go('program');return;}
@@ -59,7 +61,7 @@ function PTReserve({data,update,go,notify}){
   return <section className="reserve-card" aria-labelledby="reserve-title">
     <p className="reserve-when">{e.origin==='kept'?`${day}, séance reportée.`:`${day}, pas de séance.`}{list.length>1&&<span> +{list.length-1} en réserve</span>}</p>
     <h2 id="reserve-title">{ptCleanTitle(e.label)} t’attend.</h2>
-    {(r.shifted.length>0||tired)&&<p className="reserve-note">{tired?'10 minutes suffisent pour repartir. ':''}{r.shifted.map(x=>x.to?`Celle d’aujourd’hui passe à ${x.day}.`:'Celle d’aujourd’hui attend en réserve.').join(' ')}</p>}
+    {(r.shifted.length>0||tired)&&<p className="reserve-note">{tired?'10 minutes suffisent pour repartir. ':''}{r.shifted.map(x=>{const who=x.from===now?'Celle d’aujourd’hui':ptCleanTitle(x.label);return x.to?`${who} passe à ${x.day}.`:`${who} attend en réserve.`;}).join(' ')}</p>}
     {ask?<div className="notice warning stack-sm" role="alert"><p>{r.warning} La faire quand même ?</p><div className="button-row"><PTButton primary onClick={()=>run(ask==='mini')}>Oui, aujourd’hui</PTButton><PTButton quiet onClick={()=>setAsk(null)}>Non</PTButton></div></div>
       :<div className="reserve-actions">{tired?[short,full]:[full,short]}</div>}
     <details className="reserve-more"><summary>Autres choix</summary><div>
@@ -193,6 +195,8 @@ function PTTodayPlan({data,update,go,notify}) {
   // « Pas envie ? » : la version 10 min de la séance du jour, en un geste. Après deux séances manquées de suite, elle passe devant.
   const canMini=!!calPrimary&&calPrimary.type!=='warmup'&&typeof ptMiniPlan==='function',miniFirst=canMini&&!waiting&&!!SPL.missedStreak&&SPL.missedStreak(data,now)>=2;
   const runMini=()=>launch(ptMiniPlan(data,calPrimary,dayObj));
+  // Lot 64 : séance dehors sans réponse aujourd'hui : la question remplace le bouton, le choix lance la séance.
+  const asksPlace=!waiting&&!miniFirst&&!!calPrimary&&typeof ptAsksPlace==='function'&&ptAsksPlace(data,{item:calPrimary});
   return <>{reserveCard}<section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
     {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/>
@@ -202,7 +206,8 @@ function PTTodayPlan({data,update,go,notify}) {
     {!calPrimary&&plan.action==='program'&&muscu&&<p className="fine">{muscu.family?.short} · semaine {muscu.progress.currentWeek}/{prog.weeks} · {muscu.family?.days.find(d=>d.key===muscu.progress.nextDay)?.name}</p>}
     {!calPrimary&&showPathway&&<p className="fine">Étape {next.step.id} · {next.step.name} · semaine {next.status.week}{ready?` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices`:''}</p>}
     {miniFirst&&<PTButton primary onClick={runMini}>Version 10 min<PTIcon name="arrow" size={18}/></PTButton>}
-    <PTButton primary={!waiting&&!miniFirst} onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>
+    {asksPlace?<PTPlaceAsk data={data} update={update} go={go} notify={notify} item={calPrimary}/>
+      :<PTButton primary={!waiting&&!miniFirst} onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>}
     {canMini&&!miniFirst&&!waiting&&<button className="text-button today-mini" onClick={runMini}>Pas envie ? 10 min suffisent →</button>}
     {whyLine&&<p className="today-plan-why">{whyLine}</p>}
     {/* Lot 60 : séance dehors ou au terrain : la faire à la maison, juste aujourd'hui. */}

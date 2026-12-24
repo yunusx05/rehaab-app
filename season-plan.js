@@ -144,13 +144,13 @@
     // Lot 60 : exercices en extérieur coupés (outside:false), réglage d'un seul jour (placeDays), séances maison sans bruit (homeQuiet).
     const placeDays=Object.fromEntries(Object.entries(v.placeDays&&typeof v.placeDays==='object'&&!Array.isArray(v.placeDays)?v.placeDays:{}).filter(([d,p])=>isDay(d)&&['in','out'].includes(p)).sort((a,b)=>a[0].localeCompare(b[0])).slice(-30));
     // Lot 59 : réserve. kept = séances reportées sans jour libre ; dropped = séances laissées tomber (« lundi:clé ») ; reserveHidden = carte rangée pour ce jour.
-    const kept=(Array.isArray(v.kept)?v.kept:[]).filter(k=>k&&isDay(k.monday)&&isDay(k.date)&&keyOk(k.key)).map(k=>({monday:k.monday,key:k.key,date:k.date})).slice(-20);
+    const kept=(Array.isArray(v.kept)?v.kept:[]).filter(k=>k&&isDay(k.monday)&&isDay(k.date)&&keyOk(k.key)).map(k=>({monday:k.monday,key:k.key,date:k.date,...(k.cannot===true?{cannot:true}:{})})).slice(-20);
     const dropped=(Array.isArray(v.dropped)?v.dropped:[]).filter(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}:[A-Za-z0-9-]{1,20}$/.test(k)).slice(-40);
         // Lot 61 : rythme durable (journal des niveaux, par lundi) et date du dernier « Non merci ».
     const rhythm=rhythmLog(v.rhythm);
     return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{}),
       ...(v.outside===false?{outside:false}:{}),...(Object.keys(placeDays).length?{placeDays}:{}),...(v.homeQuiet===true?{homeQuiet:true}:{}),
-      ...(kept.length?{kept}:{}),...(dropped.length?{dropped}:{}),...(isDay(v.reserveHidden)?{reserveHidden:v.reserveHidden}:{}),
+      ...(kept.length?{kept}:{}),...(dropped.length?{dropped}:{}),...(isDay(v.reserveHidden)?{reserveHidden:v.reserveHidden}:{}),...(isDay(v.hipLater)?{hipLater:v.hipLater}:{}),
       ...(rhythm.length?{rhythm}:{}),...(isDay(v.rhythmNo)?{rhythmNo:v.rhythmNo}:{})};
   }
   function mergeRanges(list) {
@@ -166,10 +166,15 @@
     return day==='in'?false:day==='out'?true:c.outside!==false;
   }
   function setOutside(state,on) {const {outside,...cal}=validateCalendar(state.calendar)||blankCalendar();return on?cal:{...cal,outside:false};}
+  // Lot 64 : la réponse du jour est toujours gardée, même « dehors » : c'est elle qui dit que la question a été posée.
   function setPlaceDay(state,date,place) {
-    const {placeDays,...cal}=validateCalendar(state.calendar)||blankCalendar(),days={...(placeDays||{})};
-    if((place==='out')===(cal.outside!==false)) delete days[date]; else days[date]=place;
-    return Object.keys(days).length?{...cal,placeDays:days}:cal;
+    const {placeDays,...cal}=validateCalendar(state.calendar)||blankCalendar();
+    return {...cal,placeDays:{...(placeDays||{}),[date]:place}};
+  }
+  // Lot 64 : faut-il demander « dehors ou à la maison ? » ce jour-là ? Non si la réponse est déjà donnée, ou si tout se fait à la maison.
+  function placeOpen(state,date=today()) {
+    const c=state&&state.calendar||{};
+    return c.outside!==false&&!(c.placeDays&&c.placeDays[date]);
   }
   // Cette séance du planning se fait-elle dehors ou au terrain ? (corde, vélo, circuit et séances de force à la maison : non)
   function itemOutside(state,item) {
@@ -244,9 +249,10 @@
   // Lot 61 : « rythme durable ». Trois niveaux ; le nombre de séances suit les jours de club réels de chaque semaine.
   // Journal [{from:lundi, level}] : une semaine garde le niveau qui était en place, level null = réglage à la main.
   const RHYTHMS=[{id:0,name:'Minimum'},{id:1,name:'Installer'},{id:2,name:'Construire'}];
+  // Lot 64 : toujours plus de force que de cardio. Sans club, « Installer » passe à 3 forces + 1 cardio (avant : 2 + 2).
   const RHYTHM_TABLE=[
     {club:{force:1,cardio:0},some:{force:1,cardio:1},none:{force:2,cardio:1}},
-    {club:{force:2,cardio:0},some:{force:2,cardio:1},none:{force:2,cardio:2}},
+    {club:{force:2,cardio:0},some:{force:2,cardio:1},none:{force:3,cardio:1}},
     {club:{force:2,cardio:1},some:{force:3,cardio:1},none:{force:3,cardio:2}}
   ];
   function rhythmPlan(level,clubs) {const r=RHYTHM_TABLE[level];return r?{...(clubs>=3?r.club:clubs>=1?r.some:r.none)}:null;}
@@ -388,18 +394,19 @@
     // Cardio régulier (lot 22) : corde et course fractionnée. Sans impact en « Remise en route » ou avec une douleur du bas du corps.
     const CAR=CARL();
     // Lot 37 : chaque entraînement de club compte comme un cardio (1 h 30 de basket, c'est du souffle et des sprints). Il en reste au moins un à faire soi-même.
-    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length;
+    // Lot 64 : un entraînement annulé compte encore ici. Avant, il était remplacé par un cardio : club en pause = 3 cardios pour 3 forces.
+    // Les jours libérés vont d'abord à la force.
+    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length+clubLost(state,monday);
     // Lot 61 : en rythme durable, le nombre de cardios vient du niveau et des jours de club réels de la semaine.
     const rw=rhythmWeek(state,monday);
     const cardioWanted=CAR?CAR.perWeek(state):0,cardioOwn=rw?rw.cardio:cardioWanted>0?Math.max(1,cardioWanted-practices):0;
     const kinds=CAR?CAR.weekKinds(cardioOwn,monday,state).slice():[];
-    // Lot 57 : deux entraînements de club annulés ou plus dans la semaine : le souffle du club manque. Un cardio de plus, jamais plus de deux
-    // par ce biais, ajouté aux autres sans les remplacer. Un seul annulé : rien à compenser.
-    const extraKind=!rw&&kinds.length===1&&clubLost(state,monday)>=2?['court','rope','run'].find(k=>!kinds.includes(k)&&(k!=='court'||(state.owned||[]).includes('court'))):null;
-    if(extraKind) kinds.push(extraKind);
+    // Lot 64 : un cardio posé à un jour précis puis fait reste affiché comme fait, même s'il n'est plus dans le compte de la semaine.
+    const posed=((state.calendar||{}).moves||{})[monday]||{};
+    if(CAR) Object.keys(CAR.KINDS).filter(k=>k!=='wod'&&!kinds.includes(k)&&posed[CAR.KINDS[k].key]&&(state.sessions||[]).some(s=>s&&s.source==='cardio'&&s.cardioKind===k&&isDay(s.date)&&diff(s.date,monday)>=0&&diff(s.date,monday)<7)).forEach(k=>kinds.push(k));
     if(CAR) kinds.forEach(kind=>{
       const k=CAR.KINDS[kind];
-      out.push({key:k.key,type:'cardio',kind,phase:cur,label:`Cardio · ${k.label.toLowerCase()}`,legs:CAR.impactStatus(state,cur).ok?'impact':'light',minutes:kind==='sand'?30:20,...(kind===extraKind?{forClub:true}:{})});
+      out.push({key:k.key,type:'cardio',kind,phase:cur,label:`Cardio · ${k.label.toLowerCase()}`,legs:CAR.impactStatus(state,cur).ok?'impact':'light',minutes:kind==='sand'?30:20});
     });
     // Lot 42 : circuit training full body (style CrossFit), une fois par semaine en plus du cardio, à la maison.
     if(CAR&&CAR.circuitPerWeek&&CAR.circuitPerWeek(state)) out.push({key:'K5',type:'cardio',kind:'wod',phase:cur,label:'Circuit training · full body',legs:'light',minutes:25});
@@ -536,8 +543,9 @@
         const load=placed.filter(x=>x.date===d.date).length;
         // Un jour que tu as réglé pour ce type de séance passe devant.
         const skillsType=item.type==='skills'||item.type==='shooting';
-        const wanted=d.mode==='both'||d.mode==='skills'&&skillsType||d.mode==='muscu'&&!skillsType;
-        return {d,score:gap*2-load*(d.mode==='both'?0:3)+(d.club.practice?(item.physical&&item.legs!=='heavy'?3:-2):0)+(wanted&&item.type!=='care'?8:0)+(d.mode==='shooting'&&item.type==='shooting'?12:0)+(item.type==='care'&&!placed.some(x=>x.date===d.date)?3:0)+(item.kind==='court'&&placed.some(x=>x.type==='vivacite'&&x.date===d.date)?20:0)};
+        // Lot 64 : un jour « Muscu » est fait pour la force. Le cardio n'y va que s'il n'a aucun autre jour.
+        const wanted=d.mode==='both'||d.mode==='skills'&&skillsType||d.mode==='muscu'&&!skillsType&&item.type!=='cardio',forForce=d.mode==='muscu'&&item.type==='cardio';
+        return {d,score:gap*2-load*(d.mode==='both'?0:3)+(d.club.practice?(item.physical&&item.legs!=='heavy'?3:-2):0)+(wanted&&item.type!=='care'?8:0)-(forForce?20:0)+(d.mode==='shooting'&&item.type==='shooting'?12:0)+(item.type==='care'&&!placed.some(x=>x.date===d.date)?3:0)+(item.kind==='court'&&placed.some(x=>x.type==='vivacite'&&x.date===d.date)?20:0)};
       }).sort((a,b)=>b.score-a.score||a.d.weekday-b.d.weekday);
       // Lot 44 : jour fixe du circuit (Ma semaine type). Ton choix passe devant le placement auto ; une règle cassée s'affiche sur la séance.
       if(item.kind==='wod'&&Number.isInteger(circuitDay)){
@@ -705,17 +713,20 @@
       const r=reschedule(state,monday,itemKey,d.date);
       if(r.ok) return {...r,date:d.date,why:`${item.label} décalée au ${d.label.toLowerCase()} : c’est le premier jour libre qui respecte les règles.`};
     }
+    // Lot 64 : la force passe avant le cardio : elle prend son jour, et le cardio glisse.
+    if(item.physical) for(const d of sch.days.filter(d=>d.free&&diff(d.date,now)>0)){const r=forceDay(state,itemKey,d.date,now);if(r) return {ok:true,calendar:r.calendar,date:d.date,why:r.why};}
     const cal=validateCalendar(state.calendar)||blankCalendar();
     // Lot 59 : elle ne disparaît plus en silence : elle attend dans la réserve jusqu'à dimanche.
-    return {ok:true,skipped:true,calendar:toReserve(cal,monday,itemKey,now),
+    return {ok:true,skipped:true,calendar:toReserve(cal,monday,itemKey,now,true),
       why:`${item.label} : aucun jour compatible d’ici dimanche. Je la garde en réserve : si un jour se libère, l’accueil te la propose. Lundi, on repart sans rattrapage.`};
   }
 
   // ——— Lot 59 : jour manqué et réserve ———
   const withoutKept=(cal,monday,key)=>{const {kept,...rest}=cal,list=(kept||[]).filter(k=>!(k.monday===monday&&k.key===key));return {...rest,...(list.length?{kept:list}:{})};};
-  function toReserve(cal,monday,key,date) {
+  // cannot : tu as dit « je ne peux pas aujourd'hui » : elle n'est pas reproposée le jour même.
+  function toReserve(cal,monday,key,date,cannot=false) {
     const c=withoutKept(cal,monday,key);
-    return {...c,skips:{...c.skips,[monday]:[...new Set([...(c.skips[monday]||[]),key])]},kept:[...(c.kept||[]),{monday,key,date}]};
+    return {...c,skips:{...c.skips,[monday]:[...new Set([...(c.skips[monday]||[]),key])]},kept:[...(c.kept||[]),{monday,key,date,...(cannot?{cannot:true}:{})}]};
   }
   const ruleDays=(state,sch)=>{const days=sch.days.map(d=>({...d}));days.courtAway=courtAway(state);days.nextClub=clubOf(state,at(sch.monday,7));days.prevClub=clubOf(state,at(sch.monday,-1));days.maxMinutes=Math.max(30,Math.round((Number((state.dossier&&state.dossier.answers||{}).maxMinutes)||75)*1.15));return days;};
   // La semaine telle qu'elle serait si les séances en réserve y étaient encore (pour retrouver leur nom et savoir si elles ont été faites).
@@ -727,21 +738,23 @@
       moves:{...cal.moves,[monday]:{...(cal.moves[monday]||{}),...Object.fromEntries(kept.map(k=>[k.key,k.date]))}},
       forced:{...cal.forced,[monday]:[...new Set([...(cal.forced[monday]||[]),...keys])]}}},monday,now);
   }
-  // Séances qui attendent, la plus récente d'abord. Semaine en cours : manquées, ou reportées sans jour libre. Lundi et mardi : ce qui a été
+  // Séances qui attendent : la force d'abord (lot 64), puis la plus récente. Semaine en cours : manquées, ou reportées sans jour libre. Lundi et mardi : ce qui a été
   // manqué de vendredi à dimanche, si la même séance est encore à faire cette semaine (la faire aujourd'hui change l'ordre, sans rien ajouter).
   function reserve(state, now=today()) {
     const monday=mondayOf(now),cal=validateCalendar(state.calendar)||blankCalendar(),dropped=cal.dropped||[],out=[];
-    const add=(x,date,origin,from)=>{if(diff(date,now)<0&&!dropped.includes(`${from}:${x.key}`)&&!out.some(y=>y.key===x.key))out.push({key:x.key,monday,from,date,origin,type:x.type,label:x.label,minutes:x.minutes,legs:x.legs,item:x});};
+    const add=(x,date,origin,from,sameDay=false)=>{if((diff(date,now)<0||sameDay&&date===now)&&!dropped.includes(`${from}:${x.key}`)&&!out.some(y=>y.key===x.key))out.push({key:x.key,monday,from,date,origin,type:x.type,label:x.label,minutes:x.minutes,legs:x.legs,item:x});};
     const sch=weekSchedule(state,monday,now),all=sch.days.flatMap(d=>d.items);
     all.filter(x=>counted(x)&&x.status==='missed').forEach(x=>add(x,x.date,'missed',monday));
+    // Lot 64 : une force écartée aujourd'hui par un cardio est reproposée le jour même, sauf si tu as dit ne pas pouvoir.
+    const forceToday=all.some(x=>x.physical&&x.date===now)||!!(cal.excused&&cal.excused.date===now);
     const kept=(cal.kept||[]).filter(k=>k.monday===monday&&(cal.skips[monday]||[]).includes(k.key));
-    if(kept.length){const open=openWeek(state,monday,now).days.flatMap(d=>d.items);kept.forEach(k=>{const x=open.find(y=>y.key===k.key);if(x&&x.status!=='done')add(x,k.date,'kept',monday);});}
+    if(kept.length){const open=openWeek(state,monday,now).days.flatMap(d=>d.items);kept.forEach(k=>{const x=open.find(y=>y.key===k.key);if(x&&x.status!=='done')add(x,k.date,'kept',monday,!k.cannot&&!!x.physical&&!forceToday);});}
     if(weekday(now)<=1){
       const prev=at(monday,-7);
       weekSchedule(state,prev,now).days.slice(4).flatMap(d=>d.items).filter(x=>counted(x)&&x.status==='missed').forEach(x=>{
         const same=all.find(y=>y.key===x.key&&y.status==='planned');if(same&&same.date!==now)add({...same},x.date,'last-week',prev);});
     }
-    return out.sort((a,b)=>b.date.localeCompare(a.date));
+    return out.sort((a,b)=>(b.item.physical?1:0)-(a.item.physical?1:0)||b.date.localeCompare(a.date));
   }
   // Combien de séances prévues manquées de suite, jusqu'à hier (deux semaines en arrière au plus).
   function missedStreak(state, now=today()) {
@@ -759,18 +772,34 @@
     if(!item) return {ok:false,why:'Séance introuvable cette semaine.'};
     if(item.status==='done') return {ok:false,why:`${item.label} : déjà faite cette semaine.`};
     const otherKept=(cal.kept||[]).filter(k=>k.monday===monday&&k.key!==key).map(k=>k.key);
-    const bumped=all.filter(x=>x.key!==key&&!otherKept.includes(x.key)&&counted(x)&&x.date===date&&x.status==='planned');
-    const fixed=all.filter(x=>x.key!==key&&x.type!=='warmup'&&!otherKept.includes(x.key)&&!bumped.includes(x));
+    const others=all.filter(x=>x.key!==key&&x.type!=='warmup'&&!otherKept.includes(x.key));
+    const sameDay=others.filter(x=>counted(x)&&x.date===date&&x.status==='planned');
     const days=ruleDays(state,sch),target=days.find(d=>d.date===date);
     if(target.mode==='off') target.mode='auto';
-    const warning=ruleBreak(item,date,fixed,days),placed=[...fixed,{...item,date}];
-    const moves={...(cal.moves[monday]||{}),[key]:date};fixed.forEach(x=>{moves[x.key]=x.date;});
-    const shifted=[],stay=[];
-    bumped.forEach(x=>{
-      const d=days.find(y=>diff(y.date,date)>0&&y.free&&!placed.some(z=>counted(z)&&z.date===y.date)&&!ruleBreak(x,y.date,placed,days));
-      if(d){moves[x.key]=d.date;placed.push({...x,date:d.date});}else{delete moves[x.key];stay.push(x.key);}
-      shifted.push({key:x.key,label:x.label,to:d?d.date:null,day:d?d.label.toLowerCase():null});
-    });
+    // Lot 64 : la force garde sa place. Une séance de force trop proche (48 h) glisse au lieu de bloquer, et un cardio cède son jour.
+    const arrange=bumped=>{
+      const placed=[...others.filter(x=>!bumped.includes(x)),{...item,date}],warning=ruleBreak(item,date,placed.slice(0,-1),days),shifted=[];
+      const queue=bumped.slice().sort((a,b)=>(b.physical?1:0)-(a.physical?1:0)||a.date.localeCompare(b.date));
+      while(queue.length){
+        const x=queue.shift(),later=days.filter(y=>diff(y.date,date)>0&&y.free);let give=[];
+        let d=later.find(y=>!placed.some(z=>counted(z)&&z.date===y.date)&&!ruleBreak(x,y.date,placed,days));
+        if(!d&&x.physical) d=later.find(y=>{const busy=placed.filter(z=>counted(z)&&z.date===y.date);
+          if(!busy.length||busy.some(z=>z.type!=='cardio'||z.status!=='planned')||ruleBreak(x,y.date,placed.filter(z=>!busy.includes(z)),days)) return false;
+          give=busy;return true;});
+        give.forEach(z=>{placed.splice(placed.indexOf(z),1);queue.push(z);});
+        if(d) placed.push({...x,date:d.date});
+        shifted.push({key:x.key,label:x.label,from:x.date,physical:!!x.physical,to:d?d.date:null,day:d?d.label.toLowerCase():null});
+      }
+      return {placed,warning,shifted};
+    };
+    let plan=arrange(sameDay);
+    if(plan.warning&&item.legs==='heavy'){
+      const near=others.filter(x=>x.physical&&x.legs==='heavy'&&x.status==='planned'&&diff(x.date,date)===1);
+      const next=near.length?arrange([...sameDay,...near]):null;
+      if(next&&!next.warning&&next.shifted.every(x=>x.to||!x.physical)) plan=next;
+    }
+    const {placed,warning,shifted}=plan,stay=shifted.filter(x=>!x.to).map(x=>x.key);
+    const moves={...(cal.moves[monday]||{})};stay.forEach(k=>delete moves[k]);placed.forEach(x=>{moves[x.key]=x.date;});
     const forced=[...new Set([...(cal.forced[monday]||[]),...Object.keys(moves)])].filter(k=>!stay.includes(k));
     const dates={...cal.dates};if(dayMode(state,date)==='off') dates[date]='auto';
     const {swapped,reserveHidden,...rest}=cal;
@@ -782,12 +811,16 @@
     const note=shifted.map(x=>x.to?`${x.label} passe à ${x.day}.`:`${x.label} attend en réserve.`).join(' ');
     return {ok:true,calendar,warning,shifted,date,why:`${item.label} : ${when}.${note?` ${note}`:''}`};
   }
+  // Une séance de force à ce jour-là, sans règle cassée ni autre force perdue ; sinon null.
+  function forceDay(state,key,date,now) {const r=placeReserve(state,key,date,now);return r.ok&&!r.warning&&r.shifted.every(x=>x.to||!x.physical)?r:null;}
   // Prochain jour libre de la semaine où la séance en réserve tient sans casser de règle ni bousculer une autre séance (null = aucun).
+  // Lot 64 : pour la force, un jour de cardio compte comme libre.
   function laterDay(state, key, now=today()) {
     const monday=mondayOf(now),cal=validateCalendar(state.calendar)||blankCalendar(),sch=openWeek(state,monday,now),all=sch.days.flatMap(d=>d.items),item=all.find(x=>x.key===key);
     if(!item) return null;
     const waiting=(cal.kept||[]).filter(k=>k.monday===monday).map(k=>k.key),others=all.filter(x=>x.key!==key&&!waiting.includes(x.key)),days=ruleDays(state,sch);
-    const d=days.find(y=>diff(y.date,now)>0&&y.free&&!others.some(x=>counted(x)&&x.date===y.date)&&!ruleBreak(item,y.date,others,days));
+    const d=days.find(y=>diff(y.date,now)>0&&y.free&&!others.some(x=>counted(x)&&x.date===y.date)&&!ruleBreak(item,y.date,others,days))
+      ||item.physical&&days.find(y=>diff(y.date,now)>0&&y.free&&forceDay(state,key,y.date,now));
     return d?{date:d.date,label:d.label.toLowerCase()}:null;
   }
   // « Laisser tomber » : la séance sort de la réserve, sans rien changer d'autre.
@@ -850,10 +883,9 @@
     const base={...state,events},cal=validateCalendar(state.calendar)||blankCalendar();
     const next={...base,calendar:withClubOff(base,[...(cal.clubOff||[]),{from,to}],now)};
     const back=nextPractice(next,at(to,1)),n=dates.length;
-    const extra=[...new Set(dates.map(mondayOf))].some(m=>items(next,build(next,now),m).some(x=>x.forClub));
     // Lot 61 : en rythme durable, le nombre de séances suit les jours de club qui restent.
     const rhythm=[...new Set(dates.map(mondayOf))].some(m=>{const a=rhythmWeek(state,m),b=rhythmWeek(next,m);return !!(a&&b&&b.total>a.total);});
-    return {ok:true,state:next,dates,back,extra,rhythm,
+    return {ok:true,state:next,dates,back,rhythm,
       why:`${n===1?`Entraînement du ${longDay(dates[0])} annulé`:`${n} entraînements annulés, du ${longDay(dates[0])} au ${longDay(dates[n-1])}`}.${back?` Retour au club ${longDay(back)}.`:''}`};
   }
   // « Le club reprend » : les annulations à partir d'aujourd'hui sont retirées, celles déjà passées restent dans l'historique.
@@ -1012,5 +1044,5 @@
     return state;
   }
 
-  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
+  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,placeOpen,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
 });

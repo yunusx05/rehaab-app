@@ -471,6 +471,12 @@
     // Le soin prend du temps : c'est le travail secondaire qui sort, jamais le soin ni les trois premiers mouvements de la séance.
     if(cared){const main=()=>exercises.filter(e=>e.pathwayRole!=='soin');while(PT.estimateSeconds(exercises,'classic')>budget&&main().length>3){const drop=main().slice(3).pop();exercises.splice(exercises.indexOf(drop),1);changes.push(`${drop.name} : retiré aujourd’hui pour laisser la place au soin.`);}}
     // Le protocole hanche ne fait jamais déborder la séance : au-delà de la durée, ses exercices sortent en premier.
+    // Lot 64 : mais il ne disparaît jamais en entier. S'il ne restait plus aucun exercice de hanche, c'est le créneau « point faible » du bilan
+    // (souvent 8 min de vélo) qui laisse sa place.
+    if(hipOn&&exercises.some(e=>e.hip)&&PT.estimateSeconds(exercises.filter((e,i)=>!e.hip||i===exercises.findIndex(x=>x.hip)),'classic')>budget){
+      const weakSpot=exercises.find(e=>['point faible','priorité'].includes(e.pathwayRole)&&!e.hip);
+      if(weakSpot){exercises.splice(exercises.indexOf(weakSpot),1);changes.push(`${weakSpot.name} : laisse sa place au protocole hanche.`);}
+    }
     while(hipOn&&PT.estimateSeconds(exercises,'classic')>budget&&exercises.some(e=>e.hip)) exercises.splice(exercises.map(e=>!!e.hip).lastIndexOf(true),1);
     const deload=doseIndex(week,4)===3;
     const reasons=[`Étape ${step.id} · ${step.name}, semaine ${week}${week>step.minWeeks?' (consolidation)':''}.`];

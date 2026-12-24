@@ -26,7 +26,18 @@ function PTHipCheck({data,update,notify,st}){
 }
 
 // Accueil : une ligne. Jour de force : c'est déjà dans la séance. Les autres jours (club compris) : la routine, si tu veux.
+// Lot 64 : douleur de hanche connue mais protocole jamais lancé : l'accueil le dit, au lieu de le laisser caché dans Extra.
+function ptHipInvite(data){
+  if(!HIPP||data.hipProtocol)return false;
+  const known=(data.dossier?.answers?.pains||[]).includes('hip')||(data.symptoms||[]).some(s=>s&&s.region==='hip'),later=data.calendar?.hipLater;
+  return known&&!(later&&PT.dayDiff(PT.dateKey(),later)<7);
+}
+function PTHipInvite({update,go,notify}){
+  const later=()=>{update(s=>({...s,calendar:{...(window.SeasonPlan.validateCalendar(s.calendar)||window.SeasonPlan.blankCalendar()),hipLater:PT.dateKey()}}));notify('Rangé pour 7 jours. Il reste dans Extra.');};
+  return <div className="hip-home"><button className="hip-card" onClick={()=>go('hip','front')}><PTIcon name="heart" size={18}/><span><strong>Protocole hanche : pas encore lancé</strong><small>Une fois lancé, il entre dans tes séances de force.</small></span><PTIcon name="arrow" size={16}/></button><button className="text-button hip-later" onClick={later}>Pas maintenant</button></div>;
+}
 function PTHipCard(props){
+  if(ptHipInvite(props.data))return <PTHipInvite {...props}/>;
   const t=ptHipToday(props.data);if(!t)return null;
   // Aucune baisse après 3 semaines : le conseil de voir un kiné reste affiché tant que le chiffre ne descend pas.
   return <div className="hip-home">{t.st.checkDue&&!t.st.due&&!t.st.blocked&&<PTHipCheck {...props} st={t.st}/>}<PTHipRow {...props}/>{t.st.noGain&&<p className="hip-advice">Pas de baisse après 3 semaines ({t.st.trend.toLowerCase()}) : fais-toi examiner par un kiné.</p>}</div>;
@@ -36,7 +47,7 @@ function PTHipRow(props){
   const {st}=t,week=`semaine ${Math.min(st.week,st.weeks)} sur ${st.weeks}`,trend=st.checks.length>1?` ${st.trend}.`:'';
   if(st.due)return <button className="hip-card is-due" onClick={()=>go('hip')}><PTIcon name="heart" size={18}/><span><strong>Protocole hanche : ton bilan</strong><small>{st.weeks} semaines passées. On continue ou on arrête ?</small></span><PTIcon name="arrow" size={16}/></button>;
   if(st.blocked)return <button className="hip-card" onClick={()=>go('symptoms')}><PTIcon name="pain" size={18}/><span><strong>Protocole hanche en pause</strong><small>Douleur forte ou signe inhabituel : fais le point.</small></span><PTIcon name="arrow" size={16}/></button>;
-  if(t.force||t.done)return <button className="hip-card is-quiet" onClick={()=>go('hip')}><PTIcon name={t.done?'check':'heart'} size={18}/><span><strong>Protocole hanche · {week}</strong><small>{t.force?'Inclus dans ta séance du jour.':'Routine faite aujourd’hui.'}{trend}</small></span><PTIcon name="arrow" size={16}/></button>;
+  if(t.force||t.done)return <button className="hip-card is-quiet" onClick={()=>go('hip')}><PTIcon name={t.done?'check':'heart'} size={18}/><span><strong>Protocole hanche · {week}</strong><small>{!t.force?'Routine faite aujourd’hui.':st.light?'Aujourd’hui : son échauffement seulement, version allégée.':'Inclus dans ta séance du jour.'}{trend}</small></span><PTIcon name="arrow" size={16}/></button>;
   const plan=HIPP.routinePlan(PT,window.PlayerProfile,data);
   return <button className="hip-card" onClick={()=>ptHipLaunch(props)}><PTIcon name="heart" size={18}/><span><strong>Routine hanche{plan.error?'':` · ${plan.estimatedMinutes} min`}</strong><small>Si tu veux · {week}{st.light?' · version allégée':''}{trend&&` ·${trend}`}</small></span><PTIcon name="play" size={16}/></button>;
 }
@@ -51,13 +62,14 @@ function PTHipEntry({data,go}){
 // Route « hip ».
 function PTHipProtocol(props){
   const {data,update,go,notify}=props,RWx=window.RehabWarmup;
-  const [where,setWhere]=usePTState(null),[side,setSide]=usePTState('right'),[flags,setFlags]=usePTState([]),[squat,setSquat]=usePTState(2),[pain,setPain]=usePTState(null),[ask,setAsk]=usePTState(false);
+  // Ouvert depuis l'accueil : « devant, dans le pli » est déjà coché (la douleur visée par la vidéo) ; ça se change d'un appui.
+  const [where,setWhere]=usePTState(props.id==='front'?'front':null),[side,setSide]=usePTState('right'),[flags,setFlags]=usePTState([]),[squat,setSquat]=usePTState(2),[pain,setPain]=usePTState(null),[ask,setAsk]=usePTState(false);
   if(!HIPP)return <p className="empty">Protocole indisponible.</p>;
   const now=PT.dateKey(),st=HIPP.status(data,now);
   const source=<p className="fine">D’après <a href={HIPP.SOURCE.url} target="_blank" rel="noopener noreferrer">{HIPP.SOURCE.label}</a>. Ça ne remplace pas l’avis d’un kiné : si rien ne s’améliore en 3 semaines, fais-toi examiner.</p>;
   if(!st){
     const fit=where&&HIPP.WHERE[where].fit;
-    const begin=()=>{const r=HIPP.activate(data,{where,side,squat,flags,now});if(!r.ok){notify(r.why);return;}update(s=>{const x=HIPP.activate(s,{where,side,squat,flags,now});return x.ok?x.state:s;});notify('Protocole hanche activé : il entre dans tes prochaines séances.');ptScrollTo(0,0);};
+    const begin=()=>{const r=HIPP.activate(data,{where,side,squat,flags,now});if(!r.ok){notify(r.why);return;}update(s=>{const x=HIPP.activate(s,{where,side,squat,flags,now});if(!x.ok)return s;const d=x.state.draft,redo=d&&d.status==='preview'&&d.source==='pathway';return redo?{...x.state,draft:null}:x.state;});notify('Protocole hanche activé : il entre dans tes prochaines séances.');ptScrollTo(0,0);};
     return <><PTPageHead onBack={()=>go('extra')} title="Protocole hanche.">Il entre dans tes séances de force, sans les rallonger. Six semaines au moins.</PTPageHead>
       <div className="stack-lg hip-page">
         <section className="stack-sm"><h2 className="section-title">Où as-tu mal ?</h2><PTChoices columns={1} value={where} onChange={v=>{setWhere(v);setFlags([]);}} options={Object.entries(HIPP.WHERE).map(([value,w])=>({value,label:w.label,hint:w.hint}))}/></section>

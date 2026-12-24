@@ -580,3 +580,27 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **À savoir**
 - Pas testé sur iPhone. Le cadrage automatique sur la personne a été essayé puis abandonné à sa demande.
+
+## 2026-12-24 — Lot 64 « La force d'abord, le lieu à ton choix » (v117)
+
+**Demande** (essai de la v116, export de 19:22) : protocole hanche invisible ; presque que du cardio ; la séance d'hier pas proposée ; dehors ou à la maison : à lui de choisir, à chaque fois.
+
+**Causes** (rejouées avec son export)
+- Une séance de vélo préparée mais pas commencée cachait tout l'accueil : séance manquée et hanche comprises.
+- Protocole jamais activé, et rien ne le disait hors d'Extra. Une fois activé, les séances C n'avaient plus aucun exercice de hanche : ils sortaient en premier quand la séance débordait.
+- Club en pause : l'app comptait 3 cardios à la place des 3 entraînements, et en posait sur les jours « Muscu ».
+- La force de mercredi, écartée jeudi par un cardio, n'était reproposée que le lendemain.
+
+**Fait**
+- Accueil : une séance prête ne cache plus la force manquée ni la hanche. Préparée un autre jour et jamais commencée : oubliée.
+- Hanche : carte « pas encore lancé » sur l'accueil si une douleur de hanche est connue (« Pas maintenant » : 7 jours). Au moins un exercice de hanche par séance de force : le créneau « point faible » cède sa place. Étiquette « protocole hanche » et échauffement nommé dans l'aperçu.
+- Cardio : un club annulé n'en ajoute plus (remplace la règle du lot 57). Rythme « Installer » sans club : 3 forces + 1 cardio (avant 2 + 2). Un jour « Muscu » ne reçoit un cardio que s'il n'y a aucun autre jour.
+- Séance manquée : la force passe avant ; une autre force trop proche (48 h) glisse, un cardio cède son jour (`placeReserve`, `missed`, `laterDay`).
+- Lieu : « Tu la fais où ? » (terrain ou dehors / à la maison) avant toute séance qui a des exercices dehors, quel que soit l'écran. Dehors : rien ne change. Maison : séance adaptée. Réponse gardée pour la journée (`placeDays`). Réglage général : « Me demander » ou « Non, tout à la maison ».
+- Gêne notée par erreur (son cas, séance du 22/12) : « Je n'ai pas de gêne » sur l'accueil et dans l'aperçu ; la séance allégée est refaite normale. Avant : seulement au fond de l'historique.
+- Tests : `tests/force-dabord.spec.cjs`.
+
+**À savoir**
+- Pas testé sur iPhone.
+- Mis en ligne le 24/12 à sa demande.
+- 48 h après un lendemain « pire », le protocole se limite à l'échauffement (règle du lot 62, inchangée).

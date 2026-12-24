@@ -112,6 +112,8 @@ test('parcours dans l’app : lancer une séance, la terminer, le suivi avance',
   await expect(page.getByRole('heading',{name:'Fondations.'})).toBeVisible();
   await noOverflow(page);
   await launchStep(page);
+  // Lot 64 : terrain à côté, donc des exercices dehors : l'app demande le lieu avant de démarrer.
+  await page.locator('.place-ask').getByRole('button',{name:'Au terrain'}).click();
   await page.getByRole('button',{name:'Rien à signaler'}).click();
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toBeVisible();
   const draft=(await state(page)).draft;
@@ -231,7 +233,7 @@ test('accueil allégé : la séance du jour lance directement la séance prévue
   await expect(card.locator('h2')).toHaveText('Fondations · Jambes & tendons');
   await expect(page.locator('.bottom-nav button')).toHaveText(['Aujourd’hui','Plan','Extra','Moi']);
   await expect(page.getByText('Trouver ma séance')).toHaveCount(0);
-  await card.getByRole('button',{name:/Préparer ma séance/}).click();
+  await card.locator('.place-ask').getByRole('button',{name:'Au terrain'}).click();
   await page.getByRole('button',{name:'Rien à signaler'}).click();
   await expect(page.getByRole('button',{name:'Démarrer la séance'})).toBeVisible();
   expect((await state(page)).draft.source).toBe('pathway');

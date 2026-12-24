@@ -125,6 +125,120 @@ function ptPlaceItem(data, plan) {
   } : null;
   return item && SP.itemOutside(data, item) ? item : null;
 }
+// Lot 64 : ce qui se fait dehors aujourd'hui, ou null. On regarde les exercices : une séance de force sans sprint ni terrain ne demande rien.
+function ptOutsideItem(data, {
+  item,
+  plan
+}) {
+  const now = PT.dateKey(),
+    it = plan ? ptPlaceItem(data, plan) : item;
+  if (!SP || !SP.itemOutside || !it || !SP.itemOutside(data, it)) return null;
+  const outdoor = plan && !plan.atHome ? plan : ptCalendarPlan({
+    ...data,
+    calendar: SP.setPlaceDay(data, now, 'out')
+  }, {
+    ...it,
+    date: now
+  }, null);
+  return outdoor && !outdoor.error && outdoor.exercises.some(e => !PT.fitsHome(e)) ? it : null;
+}
+const ptWhere = (data, it) => it.type === 'cardio' && (it.kind === 'run' || it.kind === 'sand' || !(data.owned || []).includes('court')) ? 'dehors' : 'au terrain';
+// Le lieu n'est jamais décidé à ta place : tant que tu n'as pas répondu aujourd'hui, l'app demande.
+function ptAsksPlace(data, o) {
+  return !!(SP && SP.placeOpen && SP.placeOpen(data, PT.dateKey()) && ptOutsideItem(data, o));
+}
+// Réponse « out » : la séance ne change pas. « in » : même travail, refait pour 2 m × 2 m. Renvoie le nouvel état, ou {error}.
+function ptPlaceAnswer(data, {
+  item,
+  plan
+}, place) {
+  const now = PT.dateKey(),
+    calendar = SP.setPlaceDay(data, now, place),
+    next = {
+      ...data,
+      calendar
+    };
+  if (plan && place === 'out' && !plan.atHome) return {
+    calendar,
+    draft: plan
+  };
+  const it = plan ? ptPlaceItem(data, plan) : item,
+    day = SP.weekSchedule(next, now, now).days.find(d => d.date === now),
+    planned = day?.items.find(x => x.type === it.type && (it.type === 'cardio' ? x.kind === it.kind : x.day === it.day) && x.status === 'planned');
+  const target = planned || {
+      ...it,
+      date: now,
+      soft: false
+    },
+    mini = !!(plan && plan.mini) && typeof ptMiniPlan === 'function';
+  const fresh = mini ? ptMiniPlan(next, target, day) : ptCalendarPlan(next, target, day);
+  if (!fresh || fresh.error) return {
+    error: fresh?.error || 'Séance indisponible pour l’instant.'
+  };
+  // Le bilan « rien à signaler » déjà donné reste valable : on ne le redemande pas pour un changement de lieu.
+  return {
+    calendar,
+    draft: plan && plan.precheck?.status === 'ok' ? {
+      ...fresh,
+      precheck: plan.precheck
+    } : fresh
+  };
+}
+function PTPlaceAsk({
+  data,
+  update,
+  go,
+  notify,
+  item,
+  plan
+}) {
+  const it = ptOutsideItem(data, {
+    item,
+    plan
+  });
+  if (!it) return null;
+  const where = ptWhere(data, it);
+  const pick = place => {
+    if (data.draft?.status === 'active') {
+      go('session');
+      notify('Ta séance en cours est conservée.');
+      return;
+    }
+    const r = ptPlaceAnswer(data, {
+      item,
+      plan
+    }, place);
+    if (r.error) {
+      notify(r.error);
+      return;
+    }
+    update(s => ({
+      ...s,
+      calendar: SP.setPlaceDay(s, PT.dateKey(), place),
+      draft: r.draft
+    }));
+    if (!plan) go('preview');
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "place-ask",
+    role: "group",
+    "aria-labelledby": "place-ask-title"
+  }, /*#__PURE__*/React.createElement("strong", {
+    id: "place-ask-title"
+  }, "Tu la fais o\xF9 ?"), /*#__PURE__*/React.createElement("div", {
+    className: "reserve-actions"
+  }, /*#__PURE__*/React.createElement(PTButton, {
+    onClick: () => pick('out')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "court",
+    size: 18
+  }), where === 'dehors' ? 'Dehors' : 'Au terrain'), /*#__PURE__*/React.createElement(PTButton, {
+    onClick: () => pick('in')
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "body",
+    size: 18
+  }), "\xC0 la maison")), /*#__PURE__*/React.createElement("small", null, "\xC0 la maison : m\xEAme travail, adapt\xE9 \xE0 2 m \xD7 2 m."));
+}
 function PTPlaceNote({
   data,
   update,
@@ -132,37 +246,29 @@ function PTPlaceNote({
   item,
   plan
 }) {
-  const now = PT.dateKey(),
-    it = plan ? ptPlaceItem(data, plan) : item;
-  if (!SP || !SP.itemOutside || !it || !SP.itemOutside(data, it)) return null;
+  const now = PT.dateKey();
+  if (!SP || !SP.placeOpen || SP.placeOpen(data, now)) return null;
+  const it = ptOutsideItem(data, {
+    item,
+    plan
+  });
+  if (!it) return null;
   const out = SP.outsideOn(data, now),
-    free = it.type === 'cardio' && (it.kind === 'run' || it.kind === 'sand' || !(data.owned || []).includes('court')),
-    where = free ? 'dehors' : 'au terrain';
+    where = ptWhere(data, it);
   const change = () => {
-    const calendar = SP.setPlaceDay(data, now, out ? 'in' : 'out'),
-      next = {
-        ...data,
-        calendar
-      };
-    let draft = data.draft;
-    if (plan) {
-      const day = SP.weekSchedule(next, now, now).days.find(d => d.date === now),
-        planned = day?.items.find(x => x.type === it.type && (it.type === 'cardio' ? x.kind === it.kind : x.day === it.day) && x.status === 'planned');
-      const fresh = ptCalendarPlan(next, planned || {
-        ...it,
-        date: now,
-        soft: false
-      }, day);
-      if (!fresh || fresh.error) {
-        notify(fresh?.error || 'Séance indisponible pour l’instant.');
-        return;
-      }
-      draft = fresh;
+    const place = out ? 'in' : 'out',
+      r = ptPlaceAnswer(data, {
+        item: it,
+        plan
+      }, place);
+    if (r.error) {
+      notify(r.error);
+      return;
     }
     update(s => ({
       ...s,
-      calendar: SP.setPlaceDay(s, now, out ? 'in' : 'out'),
-      draft
+      calendar: SP.setPlaceDay(s, now, place),
+      draft: plan ? r.draft : s.draft
     }));
     notify(out ? 'Séance à la maison aujourd’hui : même travail, dans 2 m × 2 m.' : `Séance ${where} aujourd’hui.`);
   };
@@ -175,6 +281,76 @@ function PTPlaceNote({
     className: "text-button",
     onClick: change
   }, out ? 'Faire à la maison' : `Finalement, ${where}`));
+}
+
+// Lot 64 : « Une gêne a augmenté » touché par erreur : ça allège tout pendant 48 h et bloque les charges de cette séance.
+// La correction existait au fond de l'historique ; elle est ici en un appui. Visible 4 jours.
+const ptWorse = data => (data.sessions || []).filter(s => s && s.nextDay === 'worse' && PT.dayDiff(PT.dateKey(), s.date) >= 0 && PT.dayDiff(PT.dateKey(), s.date) <= 4);
+function PTFlareFix({
+  data,
+  update,
+  notify,
+  plan
+}) {
+  const list = ptWorse(data);
+  if (!list.length || data.draft?.status === 'active') return null;
+  const last = list.map(s => s.date).sort().pop(),
+    recent = PT.dayDiff(PT.dateKey(), last) <= 2;
+  if (plan && !recent) return null;
+  const fix = () => {
+    const clear = s => ({
+      ...s,
+      sessions: s.sessions.map(x => list.some(y => y.id === x.id) ? {
+        ...x,
+        nextDay: 'same',
+        nextDayPending: false,
+        editedAt: new Date().toISOString()
+      } : x)
+    });
+    const next = clear(data),
+      d = data.draft,
+      now = PT.dateKey();
+    let draft = d;
+    // La séance déjà préparée était la version allégée : dans l'aperçu on la refait, sur l'accueil on l'oublie (l'app la reprépare).
+    if (d && ['pathway', 'cardio'].includes(d.source) && !d.extra) {
+      draft = null;
+      if (plan) {
+        const it = d.source === 'cardio' ? {
+            type: 'cardio',
+            kind: d.cardioKind
+          } : {
+            type: 'pathway',
+            day: d.pathwayDay
+          },
+          day = SP.weekSchedule(next, now, now).days.find(x => x.date === now);
+        const item = day?.items.find(x => x.type === it.type && (it.type === 'cardio' ? x.kind === it.kind : x.day === it.day) && x.status === 'planned') || {
+            ...it,
+            date: now
+          },
+          fresh = d.mini ? ptMiniPlan(next, item, day) : ptCalendarPlan(next, item, day);
+        draft = !fresh || fresh.error ? d : {
+          ...fresh,
+          ...(d.precheck?.status === 'ok' ? {
+            precheck: d.precheck
+          } : {})
+        };
+      }
+    }
+    update(s => ({
+      ...clear(s),
+      draft
+    }));
+    notify('Corrigé : pas de gêne. Tes séances redeviennent normales.');
+  };
+  return /*#__PURE__*/React.createElement("p", {
+    className: "rain-note place-note flare-note"
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "pain",
+    size: 18
+  }), /*#__PURE__*/React.createElement("span", null, "G\xEAne not\xE9e apr\xE8s ta s\xE9ance du ", ptShortDay(last), recent ? ' : séances allégées 48 h.' : '.'), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: fix
+  }, "Je n\u2019ai pas de g\xEAne"));
 }
 
 // Lot 45 : thème de chaque séance (couleur et icône communes au planning, à « Mes thèmes » et à la légende).
@@ -1019,18 +1195,18 @@ function PTThemes({
         ...s,
         calendar: SP.setOutside(s, v)
       }));
-      notify(v ? 'Le terrain et la course dehors reviennent au planning.' : 'Tout se fait à la maison : même travail, dans 2 m × 2 m.');
+      notify(v ? 'Je te demande avant chaque séance : dehors ou à la maison.' : 'Tout se fait à la maison : même travail, dans 2 m × 2 m.');
     },
     options: [{
       value: true,
-      label: 'Oui'
+      label: 'Me demander'
     }, {
       value: false,
       label: 'Non, tout à la maison'
     }]
   }), /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Non : navettes, course et sable deviennent des s\xE9ances \xE9quivalentes, dans 2 m \xD7 2 m. Pour un seul jour, le bouton est sur la s\xE9ance."), /*#__PURE__*/React.createElement(PTChips, {
+  }, "Me demander : avant chaque s\xE9ance de terrain ou de course, tu choisis dehors ou \xE0 la maison. \xC0 la maison, c\u2019est le m\xEAme travail, dans 2 m \xD7 2 m."), /*#__PURE__*/React.createElement(PTChips, {
     value: !!data.calendar?.homeQuiet,
     onChange: v => update(s => {
       const {

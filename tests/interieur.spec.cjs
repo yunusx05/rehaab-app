@@ -13,7 +13,8 @@ test('réglage : dehors par défaut, coupé en général ou pour un seul jour, g
   expect(SP.outsideOn(s,T)).toBe(true);expect(SP.validateCalendar(s.calendar).outside).toBeUndefined();
   s.calendar=SP.setPlaceDay(s,T,'in');
   expect(SP.outsideOn(s,T)).toBe(false);expect(SP.outsideOn(s,SP.at(T,1))).toBe(true);
-  s.calendar=SP.setPlaceDay(s,T,'out');expect(s.calendar.placeDays).toBeUndefined();
+  // Lot 64 : « dehors » est une réponse, gardée comme l'autre.
+  s.calendar=SP.setPlaceDay(s,T,'out');expect(s.calendar.placeDays).toEqual({[T]:'out'});
   s.calendar=SP.setOutside(s,false);
   expect(SP.outsideOn(s,SP.at(T,9))).toBe(false);
   s.calendar=SP.setPlaceDay(s,T,'out');expect(SP.outsideOn(s,T)).toBe(true);expect(SP.outsideOn(s,SP.at(T,1))).toBe(false);
@@ -88,11 +89,16 @@ test('fiches maison : une vidéo, une source créditée, 3 consignes courtes',()
 // Semaine de test : cardio (navettes) le vendredi.
 const friday=()=>{const s=joueur();const it=SP.weekSchedule(s,F.MONDAY,F.MONDAY).days.flatMap(d=>d.items).find(x=>x.type==='cardio');
   s.basketProfile={...s.basketProfile,practiceDays:[]};const again=SP.weekSchedule(s,F.MONDAY,F.MONDAY).days.flatMap(d=>d.items).find(x=>x.type==='cardio'&&x.kind==='court'&&!x.soft);return {s,date:(again||it).date};};
-test('écran : le jour du cardio, un geste pour le faire à la maison, puis retour au terrain dans l’aperçu',async({page})=>{
+test('écran : le jour du cardio, l’app demande le lieu ; on peut changer d’avis sur l’accueil et dans l’aperçu',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const {s,date}=friday();
   await F.open(page,s,{date});
-  await expect(page.locator('.place-note')).toContainText('Se fait au terrain',{timeout:20000});
+  // Une séance manquée attend : le bouton du jour reste discret, et l'aperçu pose la question.
+  await page.getByRole('button',{name:/Préparer ma séance/}).click({timeout:20000});
+  await page.locator('.place-ask').getByRole('button',{name:'Au terrain'}).click();
+  await expect(page.locator('.place-note')).toContainText('Se fait au terrain');
+  await page.waitForTimeout(400);expect((await F.stored(page)).calendar.placeDays).toEqual({[date]:'out'});
+  await page.goto('/#today');await page.getByRole('button',{name:'Annuler la séance en cours'}).click();await page.getByRole('button',{name:'Oui, annuler la séance'}).click();
   await page.getByRole('button',{name:'Faire à la maison'}).click();
   await expect(page.locator('#today-plan-title')).toHaveText('Cardio maison · appuis et sprints sur place');
   await page.getByRole('button',{name:/Préparer ma séance/}).click();
@@ -101,7 +107,7 @@ test('écran : le jour du cardio, un geste pour le faire à la maison, puis reto
   await page.screenshot({path:'test-results/interieur-apercu.png'});
   await page.getByRole('button',{name:'Finalement, au terrain'}).click();
   await expect(page.locator('.exercise-list')).toContainText('Navettes sur le terrain');
-  await page.waitForTimeout(400);expect((await F.stored(page)).calendar.placeDays).toBeUndefined();
+  await page.waitForTimeout(400);expect((await F.stored(page)).calendar.placeDays).toEqual({[date]:'out'});
   await page.getByRole('button',{name:'Faire à la maison'}).click();
   await expect(page.locator('.exercise-list')).toContainText('Course latérale sur place');
   await page.waitForTimeout(400);expect((await F.stored(page)).draft.cardioKind).toBe('court');

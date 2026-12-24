@@ -10,11 +10,11 @@ function PTRoutinePreview({data,plan}){
   if(!r.warmup.length&&!r.cooldown.length)return plan.warmupSeconds>0?<div className="warmup"><PTIcon name="body" size={26}/><div><h3>Échauffement · {Math.round(plan.warmupSeconds/60)} min</h3><p className="fine">Des gestes faciles, avant de charger.</p></div></div>:null;
   const row=(title,hint,list)=><div className="routine-row"><div className="topline"><h3>{title} · {mins(list)} min</h3><small className="caption">{list.length} mouvements</small></div><p className="fine">{hint}</p><ul className="routine-chips">{list.map(e=><li key={e.id}>{e.name}</li>)}</ul></div>;
   // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
-  const parts=[r.warmup.length?`Échauffement ${mins(r.warmup)} min`:'',r.cooldown.length?`retour au calme ${mins(r.cooldown)} min`:''].filter(Boolean).join(' · ');
+  const parts=[r.warmup.length?`Échauffement${r.warmup.some(e=>e.hip)?' hanche':''} ${mins(r.warmup)} min`:'',r.cooldown.length?`retour au calme ${mins(r.cooldown)} min`:''].filter(Boolean).join(' · ');
   return <details className="routine-preview card disclosure" aria-label="Échauffement et retour au calme">
     <summary><span><strong>Inclus</strong> {parts}</span></summary>
     <div className="stack-sm">
-    {r.warmup.length>0&&row('Échauffement guidé','Étirements dynamiques et activation, chronométrés. Il change chaque jour.',r.warmup)}
+    {r.warmup.length>0&&row(r.warmup.some(e=>e.hip)?'Échauffement du protocole hanche':'Échauffement guidé',r.warmup.some(e=>e.hip)?'Celui de la vidéo du kiné, chronométré.':'Étirements dynamiques et activation, chronométrés. Il change chaque jour.',r.warmup)}
     {r.cooldown.length>0&&row('Retour au calme','Étirements tenus pour ce qui a travaillé, puis une minute de respiration.',r.cooldown)}
     </div>
   </details>;
@@ -195,7 +195,7 @@ function PTClubOff({data,update,go,notify}){
           <PTField label="Du" type="date" min={now} value={from} onChange={e=>{const v=e.target.value;if(v&&weeks)setTo(SPL.at(v,7*weeks-1));setFrom(v);}}/>
           <PTField label="Au (inclus)" type="date" min={from||now} value={to} onChange={e=>setTo(e.target.value)}/></>}
       {r&&(r.ok?<div className="notice stack-sm" role="status"><p><strong>{r.why}</strong></p>
-          <p className="fine">{r.rhythm?'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.':r.extra?'Tes jours de club se libèrent pour la force, et un cardio s’ajoute les semaines où au moins 2 entraînements sautent, pour garder ton souffle. Tout redevient normal à la reprise.':'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.'}</p></div>
+          <p className="fine">{r.rhythm?'Ton rythme suit : un peu plus de séances à toi tant que le club est en pause, puis retour à la normale tout seul.':r.dates.length>1?'Tes jours de club se libèrent pour la force. Pas de cardio en plus. Tout redevient normal à la reprise.':'Ce jour redevient un jour normal : le planning peut y placer une séance prévue. Aucune séance en plus.'}</p></div>
         :<p className="error" role="alert">{r.why}</p>)}
       <PTButton primary disabled={!r||!r.ok} onClick={apply}>Adapter mon programme<PTIcon name="arrow" size={18}/></PTButton></>}
   </section>;
