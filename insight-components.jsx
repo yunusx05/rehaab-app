@@ -157,6 +157,8 @@ function PTTodayPlan({data,update,go,notify}) {
     {!calPrimary&&showPathway&&<p className="fine">Étape {next.step.id} · {next.step.name} · semaine {next.status.week}{ready?` · ~${next.plan.estimatedMinutes} min, ${next.plan.exercises.length} exercices`:''}</p>}
     <PTButton primary onClick={calPrimary?runCal:run}>{calPrimary?calAction[0]:label}<PTIcon name="arrow" size={18}/></PTButton>
     {whyLine&&<p className="today-plan-why">{whyLine}</p>}
+    {/* Lot 60 : séance dehors ou au terrain : la faire à la maison, juste aujourd'hui. */}
+    {typeof PTPlaceNote==='function'&&calPrimary&&<PTPlaceNote data={data} update={update} notify={notify} item={calPrimary}/>}
     {dayItems.filter(x=>x!==calPrimary).length>0&&<ul className="today-program" aria-label="Programme du jour">{dayItems.filter(x=>x!==calPrimary).map(x=><li key={x.key} className={x.status==='done'?'is-done':''}><span className="today-program-label">{x.status==='done'&&<PTIcon name="check" size={13}/>}{x.label}{x.type==='vivacite'&&x.status!=='done'&&calPrimary?.type==='pathway'&&!(window.BasketPathway?.courtAway?.(data))?' · incluse dans ta séance':''}</span><span className="today-program-min">{x.minutes} min</span></li>)}</ul>}
     <div className="today-plan-links">
       {cardioToday&&calPrimary?.type!=='cardio'&&<button className="text-button" onClick={launchCardio}>{cardioToday.kind==='wod'?'Lancer le circuit training →':'Lancer le cardio →'}</button>}

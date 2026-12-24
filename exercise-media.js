@@ -4298,5 +4298,59 @@ window.RehaabMedia = {
     "poster": "media/videos/yt/pelvic-drop.webp",
     "credit": "YouTube · Rehab Science · Top 5 Exercises for Gluteus Medius & Minimus",
     "source": "https://www.youtube.com/watch?v=MAg3lXGGaD4&t=205s"
+  },
+  "home-lateral-run": {
+    "video": "media/videos/yt/home-lateral-run.mp4",
+    "poster": "media/videos/yt/home-lateral-run.webp",
+    "credit": "YouTube · How to Run at Home Without a Treadmill",
+    "source": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=103s"
+  },
+  "home-ladder-run": {
+    "video": "media/videos/yt/home-ladder-run.mp4",
+    "poster": "media/videos/yt/home-ladder-run.webp",
+    "credit": "YouTube · How to Run at Home Without a Treadmill",
+    "source": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=179s"
+  },
+  "home-sprint": {
+    "video": "media/videos/yt/home-sprint.mp4",
+    "poster": "media/videos/yt/home-sprint.webp",
+    "credit": "YouTube · How to Run at Home Without a Treadmill",
+    "source": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=229s"
+  },
+  "home-plot-balance": {
+    "video": "media/videos/yt/home-plot-balance.mp4",
+    "poster": "media/videos/yt/home-plot-balance.webp",
+    "credit": "YouTube · 5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+    "source": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=99s"
+  },
+  "home-front-back": {
+    "video": "media/videos/yt/home-front-back.mp4",
+    "poster": "media/videos/yt/home-front-back.webp",
+    "credit": "YouTube · 5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+    "source": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=141s"
+  },
+  "home-diag-shuffle": {
+    "video": "media/videos/yt/home-diag-shuffle.mp4",
+    "poster": "media/videos/yt/home-diag-shuffle.webp",
+    "credit": "YouTube · 5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+    "source": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=202s"
+  },
+  "home-in-out": {
+    "video": "media/videos/yt/home-in-out.mp4",
+    "poster": "media/videos/yt/home-in-out.webp",
+    "credit": "YouTube · 5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+    "source": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=261s"
+  },
+  "home-carioca": {
+    "video": "media/videos/yt/home-carioca.mp4",
+    "poster": "media/videos/yt/home-carioca.webp",
+    "credit": "YouTube · 5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+    "source": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=320s"
+  },
+  "home-c-skip": {
+    "video": "media/videos/yt/home-c-skip.mp4",
+    "poster": "media/videos/yt/home-c-skip.webp",
+    "credit": "YouTube · 20 Min At-Home Basketball Conditioning Workout - Get in Shape FAST!",
+    "source": "https://www.youtube.com/watch?v=rvPV8Kwj4YM&t=130s"
   }
 };

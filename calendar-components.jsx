@@ -51,6 +51,32 @@ function ptCalendarPlanBase(data,item,day){
   return null;
 }
 
+// Lot 60 : la séance du jour se fait dehors ou au terrain ? Un geste pour la faire à la maison, et l'inverse. Seulement aujourd'hui :
+// le réglage général est dans « Ma semaine ». item : séance du planning (accueil) ; plan : séance en aperçu, refaite sur place.
+function ptPlaceItem(data,plan){
+  if(!SP||!plan||plan.extra||plan.status==='active')return null;
+  const item=plan.source==='cardio'?{type:'cardio',kind:plan.cardioKind,soft:plan.cardioSoft}:plan.source==='pathway'&&plan.pathwayDay?{type:'pathway',day:plan.pathwayDay}:null;
+  return item&&SP.itemOutside(data,item)?item:null;
+}
+function PTPlaceNote({data,update,notify,item,plan}){
+  const now=PT.dateKey(),it=plan?ptPlaceItem(data,plan):item;
+  if(!SP||!SP.itemOutside||!it||!SP.itemOutside(data,it))return null;
+  const out=SP.outsideOn(data,now),free=it.type==='cardio'&&(it.kind==='run'||it.kind==='sand'||!(data.owned||[]).includes('court')),where=free?'dehors':'au terrain';
+  const change=()=>{
+    const calendar=SP.setPlaceDay(data,now,out?'in':'out'),next={...data,calendar};
+    let draft=data.draft;
+    if(plan){
+      const day=SP.weekSchedule(next,now,now).days.find(d=>d.date===now),planned=day?.items.find(x=>x.type===it.type&&(it.type==='cardio'?x.kind===it.kind:x.day===it.day)&&x.status==='planned');
+      const fresh=ptCalendarPlan(next,planned||{...it,date:now,soft:false},day);
+      if(!fresh||fresh.error){notify(fresh?.error||'Séance indisponible pour l’instant.');return;}
+      draft=fresh;
+    }
+    update(s=>({...s,calendar:SP.setPlaceDay(s,now,out?'in':'out'),draft}));
+    notify(out?'Séance à la maison aujourd’hui : même travail, dans 2 m × 2 m.':`Séance ${where} aujourd’hui.`);
+  };
+  return <p className="rain-note place-note"><PTIcon name={out?'court':'body'} size={18}/><span>{out?`Se fait ${where}.`:'À la maison, dans 2 m × 2 m.'}</span><button className="text-button" onClick={change}>{out?'Faire à la maison':`Finalement, ${where}`}</button></p>;
+}
+
 // Lot 45 : thème de chaque séance (couleur et icône communes au planning, à « Mes thèmes » et à la légende).
 const ptThemeOf=item=>['pathway','muscu','reset'].includes(item.type)?'muscu':item.kind==='wod'?'circuit':item.type;
 const ptThemeLabel={muscu:'Force',skills:'Skills',shooting:'Tir',vivacite:'Vivacité',cardio:'Cardio',circuit:'Circuit',care:'Soin',warmup:'Échauffement club'};
@@ -220,6 +246,11 @@ function PTThemes({data,update,go,notify}){
       <section className="stack-sm"><h2 className="section-title">Jours de repos</h2>{dayChips(isRest,toggleRest,'Jours de repos')}</section>
       <section className="stack-sm"><h2 className="section-title">Séances de force par semaine</h2><PTChips value={Math.min(total,5)} onChange={setSessions} options={[1,2,3,4,5].map(n=>({value:n,label:String(n)}))}/>{forceDays&&total>forceDays?<p className="fine">Ton étape compte {forceDays} séances de force par semaine : au-delà, rien de plus n’est ajouté.</p>:<p className="fine">Le cardio se règle juste en dessous.</p>}</section>
       {BC&&<section className="stack-sm"><h2 className="section-title">Cardio, club compris</h2><PTChips value={cardioN} onChange={setCardio} options={[1,2,3].map(n=>({value:n,label:String(n)}))}/><p className="fine">Chaque entraînement au club compte comme un cardio ; il en reste au moins un à faire toi-même.</p></section>}
+      {SP.setOutside&&<section className="stack-sm"><h2 className="section-title">Exercices en extérieur</h2>
+        <PTChips value={SP.validateCalendar(data.calendar)?.outside!==false} onChange={v=>{update(s=>({...s,calendar:SP.setOutside(s,v)}));notify(v?'Le terrain et la course dehors reviennent au planning.':'Tout se fait à la maison : même travail, dans 2 m × 2 m.');}} options={[{value:true,label:'Oui'},{value:false,label:'Non, tout à la maison'}]}/>
+        <p className="fine">Non : navettes, course et sable deviennent des séances équivalentes, dans 2 m × 2 m. Pour un seul jour, le bouton est sur la séance.</p>
+        <PTChips value={!!data.calendar?.homeQuiet} onChange={v=>update(s=>{const {homeQuiet,...cal}=SP.validateCalendar(s.calendar)||SP.blankCalendar();return {...s,calendar:v?{...cal,homeQuiet:true}:cal};})} options={[{value:false,label:'Je peux sauter'},{value:true,label:'Sans bruit'}]}/>
+        <p className="fine">Sans bruit : aucun saut dans les séances à la maison (voisins, tard le soir).</p></section>}
       <details className="disclosure"><summary>Terrain de basket</summary><div className="stack-sm"><PTChips value={!!(data.calendar&&data.calendar.courtNear)} onChange={v=>update(s=>({...s,calendar:{...(SP.validateCalendar(s.calendar)||SP.blankCalendar()),courtNear:v}}))} options={[{value:false,label:'Loin de chez moi'},{value:true,label:'À côté'}]}/><p className="fine">Loin : chaque séance se fait à un seul endroit.</p></div></details>
       <PTButton primary onClick={()=>go('calendar')}>Voir mon planning</PTButton>
     </div></>;

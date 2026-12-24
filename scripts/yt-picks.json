@@ -7136,5 +7136,105 @@
   "quality": 5,
   "size": 268159,
   "manual": true
+ },
+ "home-lateral-run": {
+  "videoId": "iN_vosLPEiM",
+  "duration": 362,
+  "title": "How to Run at Home Without a Treadmill",
+  "start": 103,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 151486,
+  "manual": true,
+  "query": "lateral run in place at home"
+ },
+ "home-ladder-run": {
+  "videoId": "iN_vosLPEiM",
+  "duration": 362,
+  "title": "How to Run at Home Without a Treadmill",
+  "start": 179,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 143980,
+  "manual": true,
+  "query": "10 step ladder run in place"
+ },
+ "home-sprint": {
+  "videoId": "iN_vosLPEiM",
+  "duration": 362,
+  "title": "How to Run at Home Without a Treadmill",
+  "start": 229,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 159652,
+  "manual": true,
+  "query": "sprint in place quick feet at home"
+ },
+ "home-plot-balance": {
+  "videoId": "o7SUtgpPoYw",
+  "duration": 400,
+  "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+  "start": 99,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 119993,
+  "manual": true,
+  "query": "side to side hop pause balance cones home"
+ },
+ "home-front-back": {
+  "videoId": "o7SUtgpPoYw",
+  "duration": 400,
+  "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+  "start": 141,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 119767,
+  "manual": true,
+  "query": "forward backward fast feet cones home"
+ },
+ "home-diag-shuffle": {
+  "videoId": "o7SUtgpPoYw",
+  "duration": 400,
+  "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+  "start": 202,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 121891,
+  "manual": true,
+  "query": "diagonal shuffle cones home fast feet"
+ },
+ "home-in-out": {
+  "videoId": "o7SUtgpPoYw",
+  "duration": 400,
+  "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+  "start": 261,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 123647,
+  "manual": true,
+  "query": "one foot in two feet out cones fast feet"
+ },
+ "home-carioca": {
+  "videoId": "o7SUtgpPoYw",
+  "duration": 400,
+  "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+  "start": 320,
+  "seen": "lot 60 : choix manuel, extrait relu image par image, homme seul en petit espace",
+  "quality": 5,
+  "size": 136440,
+  "manual": true,
+  "query": "short carioca in place cones home"
+ },
+ "home-c-skip": {
+  "videoId": "rvPV8Kwj4YM",
+  "duration": 433,
+  "title": "20 Min At-Home Basketball Conditioning Workout - Get in Shape FAST!",
+  "start": 130,
+  "seen": "lot 60 : choix manuel, extrait de 3 s recadré sur l’athlète (deux hommes)",
+  "quality": 4,
+  "size": 206129,
+  "manual": true,
+  "query": "C skip in place basketball conditioning",
+  "crop": "440:330:180:100"
  }
 }

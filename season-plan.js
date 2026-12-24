@@ -141,7 +141,10 @@
           forced:(sw.before&&Array.isArray(sw.before.forced)?sw.before.forced:[]).filter(keyOk).slice(0,20)}}:null;
     // Lot 57 : entraînements de club annulés, par périodes (un seul jour = from égal à to). Gardées après coup : l'historique reste juste.
     const clubOff=mergeRanges(v.clubOff);
-    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{})};
+    // Lot 60 : exercices en extérieur coupés (outside:false), réglage d'un seul jour (placeDays), séances maison sans bruit (homeQuiet).
+    const placeDays=Object.fromEntries(Object.entries(v.placeDays&&typeof v.placeDays==='object'&&!Array.isArray(v.placeDays)?v.placeDays:{}).filter(([d,p])=>isDay(d)&&['in','out'].includes(p)).sort((a,b)=>a[0].localeCompare(b[0])).slice(-30));
+    return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{}),
+      ...(v.outside===false?{outside:false}:{}),...(Object.keys(placeDays).length?{placeDays}:{}),...(v.homeQuiet===true?{homeQuiet:true}:{})};
   }
   function mergeRanges(list) {
     const out=[];
@@ -150,6 +153,24 @@
     return out.slice(-40);
   }
   const courtAway=state=>!(state&&state.calendar&&state.calendar.courtNear===true);
+  // Lot 60 : dehors ou à la maison ? Le réglage du jour passe devant le réglage général. Sans réglage : dehors possible, comme avant.
+  function outsideOn(state,date=today()) {
+    const c=state&&state.calendar||{},day=c.placeDays&&c.placeDays[date];
+    return day==='in'?false:day==='out'?true:c.outside!==false;
+  }
+  function setOutside(state,on) {const {outside,...cal}=validateCalendar(state.calendar)||blankCalendar();return on?cal:{...cal,outside:false};}
+  function setPlaceDay(state,date,place) {
+    const {placeDays,...cal}=validateCalendar(state.calendar)||blankCalendar(),days={...(placeDays||{})};
+    if((place==='out')===(cal.outside!==false)) delete days[date]; else days[date]=place;
+    return Object.keys(days).length?{...cal,placeDays:days}:cal;
+  }
+  // Cette séance du planning se fait-elle dehors ou au terrain ? (corde, vélo, circuit et séances de force à la maison : non)
+  function itemOutside(state,item) {
+    if(!item) return false;
+    if(item.type==='cardio') return ['court','run','sand'].includes(item.kind)&&!(item.soft&&(state.owned||[]).includes('bike'));
+    return ['pathway','muscu'].includes(item.type)&&!courtAway(state);
+  }
+  const HOME_LABEL={court:'Cardio maison · appuis et sprints sur place',run:'Cardio maison · course sur place',sand:'Cardio maison · rebonds et sauts'};
   function rainOn(state,date=today()) {const cal=validateCalendar(state.calendar);return !!(cal&&cal.rain.includes(date));}
   function setRain(state,on,date=today()) {
     const cal=validateCalendar(state.calendar)||blankCalendar(),list=cal.rain.filter(d=>d!==date);
@@ -300,7 +321,7 @@
     const mode=d.mode||'auto';
     if(!fitsMode(item,mode)) return `Jour réglé sur « ${MODES[mode]} ».`;
     // Lot 39 : terrain loin de chez toi. Ce qui demande le terrain (vivacité, navettes, sable) ne va pas un jour « Muscu » (séance à la maison).
-    if(days.courtAway&&mode==='muscu'&&(item.type==='vivacite'||item.type==='cardio'&&['court','sand'].includes(item.kind))) return 'Jour muscu à la maison : le terrain est loin, ça se fait un jour de terrain.';
+    if(days.courtAway&&!d.home&&mode==='muscu'&&(item.type==='vivacite'||item.type==='cardio'&&['court','sand'].includes(item.kind))) return 'Jour muscu à la maison : le terrain est loin, ça se fait un jour de terrain.';
     const prev=days[i-1]||{club:days.prevClub||{match:false,practice:false}},next=days[i+1]||{club:clubOfNext(days,i)};
     if(d.club.match&&item.type!=='care') return 'Jour de match : seulement l’échauffement.';
     // Lot 42 : le circuit training se fait à la maison et fatigue tout le corps.
@@ -353,7 +374,7 @@
     monday=mondayOf(monday);
     const free=freeDays(state),cal=validateCalendar(state.calendar)||blankCalendar();
     // « Auto » choisi pour un seul jour le rend disponible, même hors de tes jours habituels.
-    const days=Array.from({length:7},(_,i)=>{const date=at(monday,i),mode=dayMode(state,date);return {date,weekday:i,label:DAYS[i],club:clubOf(state,date),mode,rain:cal.rain.includes(date),free:mode==='off'?false:mode==='auto'?free.includes(i)||cal.dates[date]==='auto':true,items:[]};});
+    const days=Array.from({length:7},(_,i)=>{const date=at(monday,i),mode=dayMode(state,date);return {date,weekday:i,label:DAYS[i],club:clubOf(state,date),mode,rain:cal.rain.includes(date),...(outsideOn(state,date)?{}:{home:true}),free:mode==='off'?false:mode==='auto'?free.includes(i)||cal.dates[date]==='auto':true,items:[]};});
     days.courtAway=courtAway(state);days.nextClub=clubOf(state,at(monday,7));days.prevClub=clubOf(state,at(monday,-1));
     const built=build(state,now),all=items(state,built,monday),tgt=target(state),warnings=[];
     const ans=state.dossier&&state.dossier.answers||{};days.maxMinutes=Math.max(30,Math.round((Number(ans.maxMinutes)||75)*1.15));
@@ -422,6 +443,8 @@
       let n=0;while(n<7){const c=clubOf(state,at(x.date,-(n+1)));if(!c.match&&!c.practice)break;n++;}
       if(n>=3)Object.assign(x,{legs:'light',soft:true,label:'Cardio sans impact · vélo ou marche vive',softWhy:`${n} jours de club d’affilée : cardio sans impact.`});
     });
+    // Lot 60 : jour « à la maison » : le cardio de terrain garde sa place et sa sorte, avec son équivalent en petit espace.
+    placed.filter(x=>x.type==='cardio'&&!outsideOn(state,x.date)&&HOME_LABEL[x.kind]&&itemOutside(state,x)).forEach(x=>Object.assign(x,{place:'home',label:x.soft?'Cardio maison · sans impact':HOME_LABEL[x.kind],minutes:20}));
     // Skills le même jour qu'une séance physique : version courte (20 min au moins) pour ne pas dépasser ta durée maximale.
     // Lot 41 : tout ce qui est prévu le même jour compte (vivacité, navettes comprises) : la journée ne dépasse jamais ta durée maximale.
     placed.filter(x=>x.type==='skills').forEach(x=>{
@@ -762,5 +785,5 @@
     return state;
   }
 
-  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target};
+  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target};
 });

@@ -577,6 +577,18 @@
   ex('court-shuttle','Navettes sur le terrain','cardio','cardio',['court'],lower,['D’une ligne de fond à l’autre, allure soutenue.','Ralentis avant la ligne, pose le pied et repars.','Récupère en marchant.'],{measure:'seconds',seconds:30,rest:60,impact:true});
   // Lot 31 : cardio en intérieur, quand il pleut et qu’aucun vélo n’est disponible.
   ex('run-in-place','Course sur place · genoux hauts','cardio','cardio',['bodyweight'],lower,['Course sur place, genoux à hauteur de hanche, bras actifs.','Reste sur l’avant des pieds, réception légère.','Récupère en marchant sur place.'],{measure:'seconds',seconds:30,rest:60,impact:true});
+  // Lot 60 : séances à la maison, dans 2 m × 2 m. Fiches écrites d'après des vidéos vérifiées : Athletic Engineering (courir sur place),
+  // 7mlc (appuis entre deux repères au sol) et Breakthrough Basketball (C-skip sur place).
+  const home=(o={})=>({measure:'seconds',seconds:25,rest:30,impact:true,load:L('low','moderate','moderate'),...o});
+  ex('home-sprint','Sprint sur place','cardio','cardio',['bodyweight'],lower,['Sur l’avant des pieds, genoux souples, buste un peu penché.','Lève les pieds juste assez, le plus vite possible.','Dix secondes à fond, puis souffle en marchant.'],home({seconds:10,rest:40,transfer:'La vitesse d’appuis d’un départ, sans avoir besoin de courir.',cues:['Contacts courts','Bras rapides'],qualities:['firststep','speed','endurance']}));
+  ex('home-lateral-run','Course latérale sur place','cardio','cardio',['bodyweight'],lower,['Imagine une ligne au sol entre tes pieds.','Un pied dessus, puis l’autre : tout ton poids passe.','Reste léger et relâché, puis accélère.'],home({transfer:'Passer le poids d’un côté à l’autre, comme en défense.',cues:['Le corps suit le pied','Léger'],qualities:['lateral','endurance']}));
+  ex('home-ladder-run','Échelle de 1 à 5 sur place','cardio','cardio',['bodyweight'],lower,['Cours sur place : 1 appui par jambe, puis 2.','Monte jusqu’à 5 appuis, puis redescends à 1.','Garde le rythme quand tu changes de jambe.'],home({seconds:30,transfer:'Changer de rythme sans perdre l’équilibre, comme sur une hésitation.',cues:['Compte à voix haute','Épaules relâchées'],qualities:['endurance','reactive']}));
+  ex('home-plot-balance','Appui rapide au centre, équilibre au bord','cardio','footwork',['bodyweight'],lower,['Deux repères au sol, espacés d’un grand pas.','Appui rapide au milieu, puis saute de l’autre côté.','Tiens une seconde sur une jambe, repars.'],home({transfer:'Freiner sur un pied et rester stable avant de repartir.',cues:['Une vraie pause','Genou au-dessus du pied'],qualities:['decel','ankle','unilateral']}));
+  ex('home-front-back','Pas rapides avant-arrière','cardio','footwork',['bodyweight'],lower,['Deux repères au sol, espacés d’un grand pas.','Passe devant l’un, puis derrière l’autre, sans arrêt.','Petits pas rapides, bras en rythme avec les pieds.'],home({transfer:'Des pieds vifs pour rester devant ton attaquant.',cues:['Petits pas','Bras actifs'],qualities:['firststep','reactive']}));
+  ex('home-diag-shuffle','Pas chassés en diagonale, deux appuis','cardio','footwork',['bodyweight'],lower,['Position basse, deux repères espacés d’un grand pas.','Deux pas chassés en diagonale vers l’avant, freine.','Reviens en diagonale vers l’arrière, toujours bas.'],home({transfer:'Le glissement défensif et le freinage, sur deux appuis.',cues:['Hanches basses','Ne croise pas les pieds'],qualities:['lateral','decel','firststep']}));
+  ex('home-in-out','Un pied dedans, deux pieds dehors','cardio','footwork',['bodyweight'],lower,['Un pied entre les repères, puis écarte les deux.','Reviens au centre avec l’autre pied, sans pause.','Commence lentement, accélère quand le rythme est là.'],home({transfer:'La coordination des appuis avant un changement de direction.',cues:['Rythme régulier','Pointe des pieds'],qualities:['reactive','lateral']}));
+  ex('home-carioca','Pas croisés courts','cardio','footwork',['bodyweight'],lower,['Un pied croise derrière, l’autre s’ouvre, puis devant.','Va d’un repère à l’autre, reviens sans t’arrêter.','Le bassin tourne, les épaules restent de face.'],home({transfer:'Des hanches libres pour te retourner et suivre un joueur.',cues:['Hanches qui tournent','Bras ouverts'],qualities:['hip','lateral']}));
+  ex('home-c-skip','C-skip sur place','cardio','footwork',['bodyweight'],lower,['Petit rebond, genou droit levé devant toi.','Rebond suivant : ouvre le même genou sur le côté.','15 secondes, puis change de jambe.'],home({seconds:15,unilateral:true,transfer:'Ouvrir la hanche en rythme, comme sur un départ croisé.',cues:['Buste droit','Genou haut'],qualities:['hip','ankle']}));
   // Lot 43 : isométries et explosivité d'après deux vidéos de Joey Bergles (« 12 Isometric Exercises For Athletes »,
   // « Explosive Athlete Training »). Isométrie qui « pousse » (contre une barre bloquée) : force maximale ; qui « tient » : tendons.
   ex('iso-split-pull','Tirage isométrique en fente, barre bloquée','strength','squat',['barbell'],lower,['Barre sur les sécurités, à mi-cuisse, pieds en fente.','Tire la barre vers le haut de toutes tes forces.','Cinq secondes, relâche, change de jambe.'],{level:2,unilateral:true,measure:'seconds',seconds:5,sets:3,rest:60,cues:['Pousse le sol','Buste grand'],transfer:'Plus de force dans le sol : sprint et saut plus puissants.',qualities:['strength','vertical'],load:L('moderate','low','moderate')});
@@ -778,8 +790,13 @@
   // seuls la course dehors (piste, parcours extérieur) et le sable sortent de la séance.
   const OUTDOOR=['outdoor','sand'];
   function rainOn(state,date) {const r=state&&state.calendar&&state.calendar.rain;return Array.isArray(r)&&r.includes(date||dateKey());}
+  // Lot 60 : séance à la maison (check.home), dans 2 m × 2 m. Le terrain, le dehors et les gestes qui ont besoin de longueur sortent.
+  const OUTSIDE=['court','outdoor','sand','hoop'];
+  const NEEDS_ROOM=['jog-court','lateral-shuffle','carioca','backpedal','skip-a','reverse-walk','pogo-forward','defensive-slide'];
+  const fitsHome=e=>!!e&&!NEEDS_ROOM.includes(e.id)&&!(e.needs||[]).some(n=>OUTSIDE.includes(n));
   function allowed(exercise,state,check=state.checkIn,ctx=context(state,check)) {
     if(ctx.active.blocked) return false;
+    if(check&&check.home&&!fitsHome(exercise)) return false;
     if(!exercise.needs.every(id=>id==='bodyweight'||check.equipment.includes(id))) return false;
     // Pluie : pas de course dehors ni de sable (le terrain couvert reste disponible).
     if(rainOn(state,check&&check.date)&&exercise.needs.some(id=>OUTDOOR.includes(id))) return false;
@@ -1113,5 +1130,5 @@
     return next;
   }
   function importBundle(raw) {const bundle=JSON.parse(raw);assert(bundle.app==='Rehaab','Ce fichier n’est pas une sauvegarde Rehaab récente.');return {state:validateState(bundle.state),legacy:bundle.legacy && typeof bundle.legacy==='object'?bundle.legacy:{}};}
-  return {VERSION,STORAGE_KEY,OUTDOOR,rainOn,equipment,regions,patterns,patternWhy,courtWhy,formats,catalog,clone,uid,dateKey,dayDiff,bounded,isoDay,initialState,validateState,resetProfile,validateRow,allExercises,activeSymptoms,safety,context,allowed,exposure,generate,zoneSession,alternatives,fromProgram,loadAdvice,schedule,newRows,startDraft,finishDraft,weeklySummary,trainingLoad,loadZones,liftHistory,trackedLifts,todayPlan,exportBundle,importBundle,estimateSeconds,makePrescription};
+  return {VERSION,STORAGE_KEY,OUTDOOR,OUTSIDE,NEEDS_ROOM,fitsHome,rainOn,equipment,regions,patterns,patternWhy,courtWhy,formats,catalog,clone,uid,dateKey,dayDiff,bounded,isoDay,initialState,validateState,resetProfile,validateRow,allExercises,activeSymptoms,safety,context,allowed,exposure,generate,zoneSession,alternatives,fromProgram,loadAdvice,schedule,newRows,startDraft,finishDraft,weeklySummary,trainingLoad,loadZones,liftHistory,trackedLifts,todayPlan,exportBundle,importBundle,estimateSeconds,makePrescription};
 });

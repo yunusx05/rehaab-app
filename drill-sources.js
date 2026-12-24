@@ -632,6 +632,69 @@ window.RehaabSources = {
    "url": "https://www.youtube.com/watch?v=rbiy887jcGQ&t=671s"
   }
  ],
+ "home-c-skip": [
+  {
+   "creator": "BreakthroughBBall",
+   "title": "20 Min At-Home Basketball Conditioning Workout - Get in Shape FAST!",
+   "url": "https://www.youtube.com/watch?v=rvPV8Kwj4YM&t=130s"
+  }
+ ],
+ "home-carioca": [
+  {
+   "creator": "7mlc",
+   "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+   "url": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=320s"
+  }
+ ],
+ "home-diag-shuffle": [
+  {
+   "creator": "7mlc",
+   "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+   "url": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=202s"
+  }
+ ],
+ "home-front-back": [
+  {
+   "creator": "7mlc",
+   "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+   "url": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=141s"
+  }
+ ],
+ "home-in-out": [
+  {
+   "creator": "7mlc",
+   "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+   "url": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=261s"
+  }
+ ],
+ "home-ladder-run": [
+  {
+   "creator": "Athletic Engineering",
+   "title": "How to Run at Home Without a Treadmill",
+   "url": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=179s"
+  }
+ ],
+ "home-lateral-run": [
+  {
+   "creator": "Athletic Engineering",
+   "title": "How to Run at Home Without a Treadmill",
+   "url": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=103s"
+  }
+ ],
+ "home-plot-balance": [
+  {
+   "creator": "7mlc",
+   "title": "5 Fast Feet Exercises To Improve Foot Speed | Home Fast Feet & Coordination Training Session",
+   "url": "https://www.youtube.com/watch?v=o7SUtgpPoYw&t=98s"
+  }
+ ],
+ "home-sprint": [
+  {
+   "creator": "Athletic Engineering",
+   "title": "How to Run at Home Without a Treadmill",
+   "url": "https://www.youtube.com/watch?v=iN_vosLPEiM&t=229s"
+  }
+ ],
  "hurdle-hops": [
   {
    "creator": "KP Sports Performance",

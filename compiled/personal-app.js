@@ -1035,7 +1035,12 @@ function PTPreview({
     plan: plan
   }), plan.creditApplied && /*#__PURE__*/React.createElement("p", {
     className: "notice"
-  }, "Ajust\xE9e : ", plan.creditApplied.saved, " min retir\xE9es, d\xE9j\xE0 faites aujourd\u2019hui (", plan.creditApplied.labels.join(' + '), ")."), plan.dayAdjust && /*#__PURE__*/React.createElement("div", {
+  }, "Ajust\xE9e : ", plan.creditApplied.saved, " min retir\xE9es, d\xE9j\xE0 faites aujourd\u2019hui (", plan.creditApplied.labels.join(' + '), ")."), typeof PTPlaceNote === 'function' && /*#__PURE__*/React.createElement(PTPlaceNote, {
+    data: data,
+    update: update,
+    notify: notify,
+    plan: plan
+  }), plan.dayAdjust && /*#__PURE__*/React.createElement("div", {
     className: "notice day-adjust"
   }, /*#__PURE__*/React.createElement("strong", null, plan.dayAdjust.why), plan.dayAdjust.notes?.length > 0 && /*#__PURE__*/React.createElement("span", {
     className: "fine"
