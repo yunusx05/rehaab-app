@@ -709,7 +709,7 @@
     if(s.programArchive!==undefined && s.programArchive!==null) assert(Array.isArray(s.programArchive) && s.programArchive.length<200,'Archive de programmes invalide.');
     else s.programArchive=[];
     // Bilans du coach : simple journal, tronqué et nettoyé plutôt que rejeté.
-    s.coachLog=Array.isArray(s.coachLog)?s.coachLog.filter(x=>x && typeof x==='object' && typeof x.id==='string' && isoDay(x.date) && x.plan && typeof x.plan==='object' && Array.isArray(x.messages)).slice(-60):[];
+    s.coachLog=Array.isArray(s.coachLog)?s.coachLog.filter(x=>x && typeof x==='object' && typeof x.id==='string' && isoDay(x.date) && x.plan && typeof x.plan==='object' && Array.isArray(x.messages)).slice(-60).map(x=>{const {sleep,...checkin}=x.checkin||{};return {...x,...(x.checkin?{checkin}:{}),messages:x.messages.map(m=>m&&typeof m.text==='string'?{...m,text:m.text.replace(/ ; sommeil [^;]*(?= ;)/,'')}:m)};}):[];
     // Lot 51 : ressenti du club (léger, normal, intense), noté le lendemain. Absent des anciennes sauvegardes : liste vide.
     // Lot 55 : consignes du professionnel de santé (pas de sauts, pas de charge lourde sur les jambes, jusqu'à une date, note).
     s.restrictions=s.restrictions&&typeof s.restrictions==='object'&&!Array.isArray(s.restrictions)?{noImpact:!!s.restrictions.noImpact,noHeavyLegs:!!s.restrictions.noHeavyLegs,until:isoDay(s.restrictions.until)?s.restrictions.until:null,note:typeof s.restrictions.note==='string'?s.restrictions.note.slice(0,400):'',date:isoDay(s.restrictions.date)?s.restrictions.date:null}:null;
@@ -1007,34 +1007,58 @@
   function recordsFor(state,exercise) {
     return state.sessions.filter(s=>s.format==='classic'||s.format==='superset').map(s=>({session:s,ex:s.exercises.find(e=>e.id===exercise.id),rows:(s.entries[exercise.id]||[]).filter(r=>r.done)})).filter(x=>x.ex && x.rows.length).sort((a,b)=>b.session.date.localeCompare(a.session.date)||String(b.session.completedAt).localeCompare(String(a.session.completedAt)));
   }
+  // Lot 63 : charges à choisir d'un doigt. Paliers déclarés (« Moi »), sinon paliers courants de chaque matériel.
+  const LOAD_GRID={barbell:[10,2.5,200],trapbar:[20,2.5,250],landmine:[2.5,2.5,100],cable:[2.5,2.5,120],legpress:[10,5,400],legcurl:[2.5,2.5,120],legextension:[2.5,2.5,150],vest:[1,1,30],
+    dumbbells:[1,1,10,2.5,60],kettlebell:[4,2,20,4,48]};
+  function loadLevels(exercise,state,last=null) {
+    const own=(state.loads&&state.loads[exercise.weighted]||[]).map(Number).filter(n=>n>0),out=[];
+    if(own.length) out.push(...own);
+    else {
+      const [from,step,to,step2,to2]=LOAD_GRID[exercise.weighted]||[2.5,2.5,100];
+      for(let n=from;n<=to;n+=step) out.push(n);
+      if(step2) for(let n=to+step2;n<=to2;n+=step2) out.push(n);
+    }
+    if(last>0) out.push(last);
+    return [...new Set(out)].sort((a,b)=>a-b);
+  }
+  // Une charge notée une seule fois vaut pour les séries suivantes du même exercice (avant le lot 63, seule la première était notée).
+  function carryLoads(rows) {let prev='';return rows.map(r=>{if(r.weight!==''&&r.weight!=null)prev=r.weight;return prev!==''&&!r.weight?{...r,weight:prev}:r;});}
+  // Dernière charge réellement utilisée, tous formats confondus : sert à centrer le choix.
+  function lastLoad(exercise,state) {
+    const past=(state.sessions||[]).filter(s=>s.entries&&(s.entries[exercise.id]||[]).some(r=>r.done&&bounded(r.weight,.1,1500))).sort((a,b)=>b.date.localeCompare(a.date)||String(b.completedAt).localeCompare(String(a.completedAt)))[0];
+    if(!past) return null;
+    const rows=past.entries[exercise.id].filter(r=>r.done&&bounded(r.weight,.1,1500));return Number(rows[rows.length-1].weight);
+  }
+  // Proposition : « pareil » ou « un palier de plus ». value = charge présélectionnée ; null = à toi de choisir (première fois, douleur).
+  // Hausse : deux séances de suite réussies à la même charge (trois si le palier dépasse 10 % et 2,5 kg), sans douleur, effort 8/10 au plus.
+  // Jamais de hausse un jour de fatigue, de reprise ou de gêne. Plus de 3 semaines sans l'exercice : on repart environ 10 % plus bas.
   function loadAdvice(exercise,state,check=state.checkIn,now=dateKey()) {
-    if(!exercise.weighted || exercise.measure!=='reps' || !['classic','superset'].includes(exercise.format||'classic')) return null;
-    const ctx=context(state,check,now), records=recordsFor(state,exercise);
+    if(!exercise.weighted || !['reps','seconds'].includes(exercise.measure) || !['classic','superset'].includes(exercise.format||'classic')) return null;
+    const ctx=context(state,check,now), records=recordsFor(state,exercise).map(x=>({...x,rows:carryLoads(x.rows)}));
     if(!allowed(exercise,state,check,ctx)) return {action:'blocked',value:null,text:'Mouvement écarté avec les contraintes actuelles.'};
-    const latest=records[0];
-    if(!latest) return {action:'calibrate',value:null,text:'Première référence : choisis une charge maîtrisée, puis renseigne tes répétitions et ta marge.'};
-    const loaded=latest.rows.filter(r=>bounded(r.weight,.1,1500));
-    if(!loaded.length) return {action:'calibrate',value:null,text:'Aucune charge réellement enregistrée sur cet exercice.'};
-    const last=Number(loaded[loaded.length-1].weight),levels=[...new Set((state.loads[exercise.weighted]||[]).map(Number))].sort((a,b)=>a-b);
-    if(latest.rows.some(r=>r.pain) || latest.session.nextDay==='worse') return {action:'review',value:null,text:'Douleur ou aggravation signalée : pas de progression. Réévalue le mouvement avant de le reprendre.'};
-    if(ctx.low || dayDiff(now,latest.session.date)>14) return {action:'recheck',value:null,text:`Ancien repère : ${last} kg. Reprise ou fatigue : réévalue une charge maîtrisée à l’échauffement.`};
-    const missed=latest.rows.some(r=>r.result==='missed');
-    if(missed) {
-      const failedStrength=latest.rows.filter(r=>r.result==='missed').every(r=>r.reason==='strength');
-      if(failedStrength && records[1] && records[1].rows.some(r=>r.result==='missed' && r.reason==='strength')) {
-        const lower=levels.filter(n=>n<last).pop();
-        return {action:'reduce',value:lower??null,text:lower?`Difficulté de force répétée : proposition à ${lower} kg, à confirmer à l’échauffement.`:'Difficulté répétée : choisis un palier inférieur maîtrisé ; renseigne tes charges disponibles.'};
+    const latest=records.find(x=>x.rows.some(r=>bounded(r.weight,.1,1500)));
+    if(!latest) return {action:'calibrate',value:null,text:'Première fois : choisis une charge que tu maîtrises.'};
+    const loaded=latest.rows.filter(r=>bounded(r.weight,.1,1500)),last=Number(loaded[loaded.length-1].weight),levels=loadLevels(exercise,state,last);
+    const lower=max=>levels.filter(n=>n<last&&n<=max).pop()??null,next=levels.find(n=>n>last)??null;
+    const hold=text=>({action:'hold',value:last,last,text});
+    if(latest.rows.some(r=>r.pain)) return {action:'review',value:null,last,text:'Douleur signalée la dernière fois : choisis plus léger, sans douleur.'};
+    if(dayDiff(now,latest.session.date)>21) {const v=lower(last*.9)??last;return {action:'recheck',value:v,last,text:`Plus de 3 semaines sans cet exercice : repars à ${v} kg.`};}
+    if(exercise.measure==='seconds') return hold('Même charge que la dernière fois.');
+    if(latest.rows.some(r=>r.result==='missed')) {
+      const failedStrength=latest.rows.filter(r=>r.result==='missed').every(r=>r.reason==='strength'),before=records[records.indexOf(latest)+1];
+      if(failedStrength && before && before.rows.some(r=>r.result==='missed' && r.reason==='strength')) {
+        const v=lower(last);
+        return {action:'reduce',value:v??last,last,text:`Trop lourd deux fois de suite : essaie ${v??last} kg.`};
       }
-      return {action:'hold',value:last,text:'Objectif incomplet : conserve le repère et vérifie repos, fatigue et technique avant de changer la charge.'};
+      return hold('Objectif incomplet la dernière fois : garde cette charge.');
     }
-    const successful=x=>x && !x.session.partial && !x.session.nextDayPending && x.session.nextDay!=='worse' && x.rows.length>=(x.ex.sets||1) && x.rows.every(r=>!r.pain && r.result==='passed' && r.rir!=='' && r.rir!=null && Number(r.rir)>=2 && Number(r.weight)===last && (x.ex.unilateral?Math.min(Number(r.left),Number(r.right)):Number(r.reps))>=(exercise.targetMax||exercise.max));
-    const targetSame=x=>x && (x.ex.targetMin||x.ex.min)===(exercise.targetMin||exercise.min) && (x.ex.targetMax||x.ex.max)===(exercise.targetMax||exercise.max) && x.ex.sets===exercise.sets;
-    if(targetSame(latest) && targetSame(records[1]) && successful(latest) && successful(records[1])) {
-      const next=levels.find(n=>n>last);
-      if(next && (next-last)/last<=.1) return {action:'increase',value:next,text:`Deux séances au haut de la fourchette, avec de la marge : essaie ${next} kg à la prochaine séance, si l’échauffement le confirme.`};
-      return {action:'hold',value:last,text:next?'Le prochain palier est trop grand pour une petite hausse : consolide cette charge.':'Objectif maîtrisé. Ajoute tes paliers disponibles pour proposer une hausse réaliste.'};
-    }
-    return {action:'hold',value:last,text:'Consolide les répétitions avec une technique maîtrisée. Une case cochée ne suffit pas pour augmenter.'};
+    const low=ctx.low||latest.session.nextDay==='worse';
+    if(low) return hold('Fatigue, reprise ou gêne récente : garde cette charge aujourd’hui.');
+    const top=exercise.targetMax||exercise.max;
+    const successful=x=>x && !x.session.partial && x.session.nextDay!=='worse' && !(Number(x.session.effort)>8) && x.rows.length>=(x.ex.sets||1) && x.rows.every(r=>!r.pain && r.result==='passed' && !(r.rir!=='' && r.rir!=null && Number(r.rir)<2) && Number(r.weight)===last && (x.ex.unilateral?Math.min(Number(r.left),Number(r.right)):Number(r.reps))>=top);
+    const streak=records.slice(records.indexOf(latest)).findIndex(x=>!successful(x)),wins=streak<0?records.length-records.indexOf(latest):streak;
+    if(next && wins>=(next-last<=Math.max(2.5,last*.1)?2:3)) return {action:'increase',value:next,last,text:`Réussi ${wins} fois à ${last} kg : essaie ${next} kg.`};
+    return hold(wins?'Réussi : encore une fois à cette charge avant de monter.':'Garde cette charge.');
   }
   function schedule(exercises,format) {
     const out=[];
@@ -1053,7 +1077,8 @@
     if(row.pain) return '';
     if(e.measure==='reps'||e.measure==='contacts') {
       if(e.unilateral ? !bounded(row.left,1,1000)||!bounded(row.right,1,1000) : !bounded(row.reps,1,1000)) return 'Renseigne les répétitions réellement faites.';
-      if(e.weighted && !bounded(row.weight,.1,1500)) return 'Renseigne la charge utilisée.';
+      // « 0 » : exercice fait volontairement sans charge.
+      if(e.weighted && String(row.weight)!=='0' && !bounded(row.weight,.1,1500)) return 'Renseigne la charge utilisée.';
       if(!row.result) return 'Indique si l’objectif est passé.';
       if(row.result==='missed' && !row.reason) return 'Indique ce qui a limité la série.';
     }
@@ -1092,14 +1117,15 @@
       return {acute,chronic,ratio:null,zone:jump?'rising':'calibration',history,weeks,estimated};
     }
     const ratio=Math.round(acute/chronic*100)/100;
-    return {acute,chronic,ratio,zone:ratio>1.5?'spike':ratio>1.3?'rising':ratio<.8?'low':'stable',history,weeks,estimated};
+    // Lot 63 : après une coupure, une seule séance suffisait à afficher un « pic ». Il faut au moins trois séances en 7 jours.
+    return {acute,chronic,ratio,zone:ratio>1.5&&past.filter(s=>dayDiff(now,s.date)<7).length>=3?'spike':ratio>1.3?'rising':ratio<.8?'low':'stable',history,weeks,estimated};
   }
   const loadZones={calibration:'Calibration',low:'Sous ta moyenne',stable:'Zone stable',rising:'En hausse',spike:'Pic de charge'};
   // Séries d'un mouvement dans le temps : meilleure série par séance (charge, reps, charge × reps, 1RM estimée par Epley).
   function liftHistory(state,exerciseId) {
     return state.sessions.filter(s=>(s.entries[exerciseId]||[]).some(r=>r.done && !r.pain)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.completedAt).localeCompare(String(b.completedAt))).map(s=>{
       const e=s.exercises.find(x=>x.id===exerciseId)||{};
-      const rows=s.entries[exerciseId].filter(r=>r.done && !r.pain).map(r=>{const reps=e.unilateral?Math.min(Number(r.left)||0,Number(r.right)||0):Number(r.reps)||0,weight=Number(r.weight)||0;return {reps,weight,volume:Math.round(reps*weight*10)/10,e1rm:weight&&reps?Math.round(weight*(1+Math.min(reps,12)/30)*10)/10:0};});
+      const rows=carryLoads(s.entries[exerciseId].filter(r=>r.done && !r.pain)).map(r=>{const reps=e.unilateral?Math.min(Number(r.left)||0,Number(r.right)||0):Number(r.reps)||0,weight=Number(r.weight)||0;return {reps,weight,volume:Math.round(reps*weight*10)/10,e1rm:weight&&reps?Math.round(weight*(1+Math.min(reps,12)/30)*10)/10:0};});
       const best=rows.reduce((b,r)=>r.e1rm>b.e1rm||r.e1rm===b.e1rm && r.reps>b.reps?r:b,rows[0]);
       return {date:s.date,sessionId:s.id,...best,sets:rows.length,total:Math.round(rows.reduce((n,r)=>n+r.volume,0))};
     });
@@ -1133,6 +1159,8 @@
     if(todays.length&&tl&&tl.primary==='muscu'&&tl.pathwayToday) return {kind:'light',title:'Complément muscu : haut du corps.',why:[...tl.notes,...careWhy],action:'program',load};
     if(todays.length) return {kind:'rest',title:'C’est fait pour aujourd’hui.',why:[`${todays.length>1?`${todays.length} activités`:'Une activité'} déjà enregistrée${todays.length>1?'s':''} aujourd’hui. La progression se fait aussi pendant la récupération.`],action:'mobility',load};
     if(load.zone==='spike') return {kind:'rest',title:'Récupération active.',why:[`Ta charge des 7 derniers jours est ${String(load.ratio).replace('.',',')} fois ta moyenne : on laisse le corps absorber.`,'10 min de mobilité, pas d’intensité.'],action:'mobility',load};
+    // Lot 63 : avec un parcours, la séance prévue reste, allégée (TrainingLoad.recovery) ; l'accueil ne dit plus « repos » à côté d'une séance entière.
+    if(worse&&pathway) return {kind:'light',title:'Une séance allégée.',why:['Une gêne a augmenté après une séance récente : séries réduites, sans saut, pendant 48 h.',...careWhy],action:'pathway',load};
     if(worse) return {kind:'rest',title:'Récupération active.',why:['Une gêne a augmenté après une séance récente : on lève le pied 48 h.'],action:'mobility',load};
     if(yesterdayHard) return {kind:'light',title:'Une séance légère.',why:['Effort élevé hier : volume réduit et pas d’impacts aujourd’hui.'],action:'session',load};
     if(eventsOn(tomorrow).length||tl&&tl.club.tomorrow.match) return {kind:'light',title:'Veille de match : haut du corps et gainage.',why:[`${eventsOn(tomorrow)[0]?eventsOn(tomorrow)[0].title:'Match'} demain : les jambes restent fraîches.`,...careWhy],action:program?'program':'session',load};
@@ -1156,5 +1184,5 @@
     return next;
   }
   function importBundle(raw) {const bundle=JSON.parse(raw);assert(bundle.app==='Rehaab','Ce fichier n’est pas une sauvegarde Rehaab récente.');return {state:validateState(bundle.state),legacy:bundle.legacy && typeof bundle.legacy==='object'?bundle.legacy:{}};}
-  return {VERSION,STORAGE_KEY,OUTDOOR,OUTSIDE,NEEDS_ROOM,fitsHome,rainOn,equipment,regions,patterns,patternWhy,courtWhy,formats,catalog,clone,uid,dateKey,dayDiff,bounded,isoDay,initialState,validateState,resetProfile,validateRow,allExercises,activeSymptoms,safety,context,allowed,exposure,generate,zoneSession,alternatives,fromProgram,loadAdvice,schedule,newRows,startDraft,finishDraft,weeklySummary,trainingLoad,loadZones,liftHistory,trackedLifts,todayPlan,exportBundle,importBundle,estimateSeconds,makePrescription};
+  return {VERSION,STORAGE_KEY,OUTDOOR,OUTSIDE,NEEDS_ROOM,fitsHome,rainOn,equipment,regions,patterns,patternWhy,courtWhy,formats,catalog,clone,uid,dateKey,dayDiff,bounded,isoDay,initialState,validateState,resetProfile,validateRow,allExercises,activeSymptoms,safety,context,allowed,exposure,generate,zoneSession,alternatives,fromProgram,loadAdvice,loadLevels,lastLoad,schedule,newRows,startDraft,finishDraft,weeklySummary,trainingLoad,loadZones,liftHistory,trackedLifts,todayPlan,exportBundle,importBundle,estimateSeconds,makePrescription};
 });

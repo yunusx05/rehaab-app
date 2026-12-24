@@ -8,7 +8,7 @@ const ptCoachRegion=id=>COACH_ZONES.find(z=>z.id===id)?.region||id;
 const COACH_PROTOCOL={calf:'achilles',hamstring:'hamstring',quad:'knee-pfp',arm:'elbow'};
 const ptCoachPains=(c,plan)=>c.zones.map(z=>{const region=ptCoachRegion(z),RW=window.RehabWarmup,chosen=plan?.rehabProtocol&&RW?.byId(plan.rehabProtocol);return {region,severity:c.painLevel,protocol:chosen&&RW.zoneOfRegion[region]===chosen.zone?chosen.id:COACH_PROTOCOL[z]||''};});
 const ptCoachLabel=(list,v)=>list.find(o=>o.value===v)?.label||'';
-const ptCoachBlank=()=>({form:null,sleep:null,soreness:null,pain:null,zones:[],painLevel:3,redFlags:false,basketYesterday:null,basketIntensity:null,basketSoon:null,minutes:30,note:''});
+const ptCoachBlank=()=>({form:null,soreness:null,pain:null,zones:[],painLevel:3,redFlags:false,basketYesterday:null,basketIntensity:null,basketSoon:null,minutes:30,note:''});
 // Une entrée enregistrée par une version précédente peut manquer de champs : on la complète avant tout affichage.
 const ptCoachPlan=p=>({decision:'light',intensity:'reduced',setsFactor:1,restFactor:1,minutes:null,avoidImpact:false,rehabRegion:'',why:'',...(p||{}),avoidRegions:Array.isArray(p?.avoidRegions)?p.avoidRegions:[]});
 const ptCoachEntry=x=>x&&({...x,plan:ptCoachPlan(x.plan),checkin:{...ptCoachBlank(),...(x.checkin||{}),zones:Array.isArray(x.checkin?.zones)?x.checkin.zones:[]},messages:(Array.isArray(x.messages)?x.messages:[]).filter(m=>m&&typeof m.text==='string').map(m=>({...m,questions:Array.isArray(m.questions)?m.questions:[]}))});
@@ -16,11 +16,11 @@ const ptCoachToday=data=>ptCoachEntry([...(data.coachLog||[])].reverse().find(x=
 
 // Bilan en une phrase lisible : c'est aussi le premier message envoyé au coach.
 function ptCoachSummary(c){
-  const sleep={bad:'mauvais',mid:'moyen',good:'bon'}[c.sleep],sore={none:'aucune',light:'légères',strong:'fortes'}[c.soreness];
+  const sore={none:'aucune',light:'légères',strong:'fortes'}[c.soreness];
   const yesterday=c.basketYesterday==='none'?'non':`${c.basketYesterday==='match'?'match':'entraînement'}${c.basketIntensity?`, ${{light:'léger',medium:'moyen',hard:'dur'}[c.basketIntensity]}`:''}`;
   const soon={none:'non',today:'aujourd’hui',tomorrow:'demain'}[c.basketSoon];
   const pain=c.pain==='yes'?`${c.zones.map(z=>COACH_ZONES.find(x=>x.id===z)?.label.toLowerCase()).join(', ')||'zone non précisée'} à ${c.painLevel}/10${c.redFlags?', avec gonflement, douleur la nuit, instabilité ou fourmillements':''}`:'aucune';
-  return `Bilan du jour : forme ${c.form}/5 (${ptCoachLabel(COACH_FORM,c.form)}) ; sommeil ${sleep} ; courbatures ${sore} ; douleur : ${pain} ; basket hier : ${yesterday} ; basket prévu : ${soon} ; temps dispo ${c.minutes} min.${c.note.trim()?` Note : ${c.note.trim()}`:''}`;
+  return `Bilan du jour : forme ${c.form}/5 (${ptCoachLabel(COACH_FORM,c.form)}) ; courbatures ${sore} ; douleur : ${pain} ; basket hier : ${yesterday} ; basket prévu : ${soon} ; temps dispo ${c.minutes} min.${c.note.trim()?` Note : ${c.note.trim()}`:''}`;
 }
 
 // Semaine commune (club déclaré, séances de l'app) et conseil du jour calculé par l'app.
@@ -84,7 +84,7 @@ function ptCoachLocal(c,data){
   const day=data&&window.TrainingLoad?window.TrainingLoad.day(data):null,hasMuscu=data?.program?.status==='active';
   const target=hasMuscu&&(day?.primary==='muscu'||c.basketSoon!=='none')?'muscu':'pathway';
   const plan={decision:'normal',intensity:'normal',setsFactor:1,restFactor:1,minutes:c.minutes,avoidRegions:regions,avoidImpact:false,rehabRegion:'',rehabProtocol:'',target,why:''};
-  const tired=c.form<=2||c.sleep==='bad'||c.soreness==='strong'||(c.basketYesterday!=='none'&&c.basketIntensity==='hard');
+  const tired=c.form<=2||c.soreness==='strong'||(c.basketYesterday!=='none'&&c.basketIntensity==='hard');
   if(c.pain==='yes'&&(c.painLevel>=7||c.redFlags))Object.assign(plan,{decision:'rest',why:'Douleur forte ou signe inhabituel.'});
   else if(c.pain==='yes'&&c.painLevel>=4)Object.assign(plan,{decision:'rehab',rehabRegion:regions[0]||'',why:'Douleur modérée : le soin passe avant.'});
   else if(c.form===1)Object.assign(plan,{decision:'mobility',intensity:'reduced',setsFactor:.6,why:'Très fatigué : on récupère.'});
@@ -120,7 +120,7 @@ async function ptCoachAsk(data,messages){
 function ptCoachApply({data,update,go,notify},entry){
   const c=entry.checkin,plan=entry.plan,today=PT.dateKey();
   if(data.draft?.status==='active'){notify('Une séance est déjà en cours : termine-la avant d’appliquer le coach.');go('session');return;}
-  const check={...data.checkIn,date:today,equipment:data.owned,minutes:plan.minutes||c.minutes,energy:c.form<=2||c.sleep==='bad'?'low':'normal',motivation:c.form<=2?'low':'normal'};
+  const check={...data.checkIn,date:today,equipment:data.owned,minutes:plan.minutes||c.minutes,energy:c.form<=2?'low':'normal',motivation:c.form<=2?'low':'normal'};
   const state={...data,checkIn:check};
   const mark=()=>update(s=>({...s,checkIn:check,coachLog:(s.coachLog||[]).map(x=>x.id===entry.id?{...x,applied:true}:x)}));
   if(plan.decision==='rest'){mark();notify('Repos aujourd’hui. Ton bilan est enregistré.');go('today');return;}
@@ -200,7 +200,7 @@ function ptPreCheckClub(data){
   return {basketYesterday:y.match?'match':y.practice?'practice':'none',basketIntensity:said||(y.match?'hard':y.practice?'medium':null),basketSoon:t.match||t.practice?'today':n.match||n.practice?'tomorrow':'none'};
 }
 // Réponses du bilan → questions de forme du programme de muscu (mêmes trois axes).
-const ptPreCheckReadiness=c=>({energy:c.form<=2?0:c.form===3?1:2,sleep:{bad:0,mid:1,good:2}[c.sleep],soreness:{strong:0,light:1,none:2}[c.soreness]});
+const ptPreCheckReadiness=c=>({energy:c.form<=2?0:c.form===3?1:2,soreness:{strong:0,light:1,none:2}[c.soreness]});
 
 function PTPreCheck({data,update,go,notify,plan}){
   const [open,setOpen]=usePTState(false),[busy,setBusy]=usePTState(false),[error,setError]=usePTState(''),[result,setResult]=usePTState(null);
@@ -217,14 +217,14 @@ function PTPreCheck({data,update,go,notify,plan}){
   const setDraft=fn=>update(s=>({...s,draft:fn(s.draft)}));
   const log=item=>update(s=>({...s,coachLog:[...(s.coachLog||[]).filter(x=>x.date!==item.date),item].slice(-60)}));
   const fine=()=>{
-    log({id:PT.uid(),date:PT.dateKey(),checkin:{...c,form:4,sleep:'good',soreness:'none',pain:'no'},plan:ptCoachPlan({decision:'normal',intensity:'normal',why:'Rien à signaler : séance prévue.'}),messages:[],applied:true,quick:true});
+    log({id:PT.uid(),date:PT.dateKey(),checkin:{...c,form:4,soreness:'none',pain:'no'},plan:ptCoachPlan({decision:'normal',intensity:'normal',why:'Rien à signaler : séance prévue.'}),messages:[],applied:true,quick:true});
     setDraft(d=>({...d,precheck:{date:PT.dateKey(),status:'ok'}}));
   };
-  const missing=c.form==null||!c.sleep||!c.soreness||!c.pain||(c.pain==='yes'&&!c.zones.length);
+  const missing=c.form==null||!c.soreness||!c.pain||(c.pain==='yes'&&!c.zones.length);
   // Applique la décision à la séance prévue. Repos et soin vif : on propose, l'utilisateur choisit.
   const apply=(entry)=>{
     const p=entry.plan,today=PT.dateKey();
-    const check={...(plan.check||data.checkIn),date:today,minutes,energy:c.form<=2||c.sleep==='bad'?'low':'normal',motivation:c.form<=2?'low':'normal'};
+    const check={...(plan.check||data.checkIn),date:today,minutes,energy:c.form<=2?'low':'normal',motivation:c.form<=2?'low':'normal'};
     const state={...data,checkIn:check};
     if(p.decision==='rest'||(p.decision==='rehab'&&!(c.pain==='yes'&&c.painLevel<4))){setResult(entry);return;}
     let base=plan,adaptPlan=p;
@@ -269,7 +269,6 @@ function PTPreCheck({data,update,go,notify,plan}){
     {!open?<div className="button-row"><PTButton primary onClick={fine}>Rien à signaler</PTButton><PTButton quiet onClick={()=>setOpen(true)}>Quelque chose ne va pas</PTButton></div>
     :<div className="stack coach-form">
       <PTCoachQ title="Ta forme"><PTChips options={COACH_FORM} value={c.form} onChange={v=>set('form',v)}/></PTCoachQ>
-      <PTCoachQ title="Ta nuit"><PTChips options={[{value:'bad',label:'Mauvaise'},{value:'mid',label:'Moyenne'},{value:'good',label:'Bonne'}]} value={c.sleep} onChange={v=>set('sleep',v)}/></PTCoachQ>
       <PTCoachQ title="Courbatures"><PTChips options={[{value:'none',label:'Aucune'},{value:'light',label:'Légères'},{value:'strong',label:'Fortes'}]} value={c.soreness} onChange={v=>set('soreness',v)}/></PTCoachQ>
       {c.basketYesterday!=='none'&&<PTCoachQ title={c.basketYesterday==='match'?'Le match d’hier':'Le club d’hier'}><PTChips options={[{value:'light',label:'Léger'},{value:'medium',label:'Normal'},{value:'hard',label:'Intense'}]} value={c.basketIntensity} onChange={v=>{set('basketIntensity',v);const TL=window.TrainingLoad;if(TL?.setClubFeel)update(s=>({...s,clubLog:TL.setClubFeel(s,window.SeasonPlan.at(PT.dateKey(),-1),{light:'light',medium:'normal',hard:'hard'}[v])}));}}/></PTCoachQ>}
       <PTCoachQ title="Une douleur ?"><PTChips options={[{value:'no',label:'Non'},{value:'yes',label:'Oui'}]} value={c.pain} onChange={v=>set('pain',v)}/>
@@ -289,7 +288,7 @@ function PTCoach({data,update,go,notify}){
   const [c,setC]=usePTState(()=>existing?.checkin||ptCoachBlank()),[busy,setBusy]=usePTState(false),[error,setError]=usePTState(''),[draft,setDraft]=usePTState(''),[redo,setRedo]=usePTState(false);
   const entry=redo?null:existing;
   const set=(k,v)=>setC(x=>({...x,[k]:v}));
-  const missing=c.form==null||!c.sleep||!c.soreness||!c.pain||!c.basketYesterday||!c.basketSoon||(c.pain==='yes'&&!c.zones.length)||(c.basketYesterday!=='none'&&!c.basketIntensity);
+  const missing=c.form==null||!c.soreness||!c.pain||!c.basketYesterday||!c.basketSoon||(c.pain==='yes'&&!c.zones.length)||(c.basketYesterday!=='none'&&!c.basketIntensity);
   const save=(fn)=>update(s=>({...s,coachLog:fn(s.coachLog||[]).slice(-60)}));
   const send=async()=>{
     if(missing){setError('Réponds à chaque question pour que le coach ait le tableau complet.');return;}
@@ -328,7 +327,6 @@ function PTCoach({data,update,go,notify}){
   }
   return <><PTPageHead eyebrow="Coach · bilan du jour" title="Comment tu te sens ?">Réponds en quelques touches. Le coach sait déjà ce que tu as fait dans l’app.</PTPageHead><div className="stack-lg coach-form">
     <PTCoachQ title="Ta forme aujourd’hui"><PTChips options={COACH_FORM} value={c.form} onChange={v=>set('form',v)}/></PTCoachQ>
-    <PTCoachQ title="Ta nuit"><PTChips options={[{value:'bad',label:'Mauvaise'},{value:'mid',label:'Moyenne'},{value:'good',label:'Bonne'}]} value={c.sleep} onChange={v=>set('sleep',v)}/></PTCoachQ>
     <PTCoachQ title="Courbatures"><PTChips options={[{value:'none',label:'Aucune'},{value:'light',label:'Légères'},{value:'strong',label:'Fortes'}]} value={c.soreness} onChange={v=>set('soreness',v)}/></PTCoachQ>
     <PTCoachQ title="Une douleur ?"><PTChips options={[{value:'no',label:'Non'},{value:'yes',label:'Oui'}]} value={c.pain} onChange={v=>set('pain',v)}/>
       {c.pain==='yes'&&<div className="stack-sm"><p className="fine">Où ? (plusieurs choix possibles)</p><PTChips multi options={COACH_ZONES.map(z=>({value:z.id,label:z.label}))} value={c.zones} onChange={v=>set('zones',v)}/>

@@ -31,6 +31,8 @@ test('séance : action fixe, résultats validés, repos, pause persistée, bilan
   // Série en répétitions : l'objectif s'affiche en grand, pas un chrono qui monte.
   await expect(page.locator('.live-target')).toContainText('répétitions');
   await expect(page.locator('.bottom-nav')).toBeHidden();
+  // Lot 63 : première fois sur cet exercice : la charge se choisit d'un appui, puis « Fait » apparaît.
+  await page.getByRole('button',{name:'8 kg',exact:true}).click();
   const primary=page.getByRole('button',{name:'Fait',exact:true});
   const box=await primary.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(844);
   await page.screenshot({path:'test-results/seance-mobile.png'});

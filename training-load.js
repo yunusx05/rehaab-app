@@ -124,11 +124,14 @@
     const reasons=[];let level='normal',avoidImpact=false,setsFactor=1,restFactor=1;
     const med=restrictions(state,now);
     if(med){avoidImpact=avoidImpact||med.noImpact;reasons.push(med.why);}
+    // Lot 63 : « Une gêne a augmenté » après une séance : 48 h avec un tiers de séries en moins, sans saut, et sans les flexions profondes sur une jambe.
+    const flare=(state.sessions||[]).some(s=>s&&s.nextDay==='worse'&&diff(now,s.date)>=0&&diff(now,s.date)<=2);
+    if(flare){level='reduced';avoidImpact=true;setsFactor=.67;restFactor=1.1;reasons.push('Une gêne a augmenté après ta dernière séance : version allégée, sans saut, pendant 48 h.');}
     const what=yc.match?'Match':'Club';
-    if(yc.any&&feel==='hard'){level='reduced';avoidImpact=true;setsFactor=.7;restFactor=1.2;reasons.push(`${what} intense hier : séance allégée (30 % de séries en moins, sans sauts).`);}
+    if(yc.any&&feel==='hard'){level='reduced';avoidImpact=true;setsFactor=Math.min(setsFactor,.7);restFactor=1.2;reasons.push(`${what} intense hier : séance allégée (30 % de séries en moins, sans sauts).`);}
     if(streak>=3&&feel!=='light'){avoidImpact=true;if(level==='normal')reasons.push(`${streak} jours de club d’affilée : pas de sauts ni de sprints aujourd’hui.`);}
     if(yc.any&&feel==='light'&&!reasons.length)reasons.push(`${what} léger hier : séance prévue, sans changement.`);
-    return {date:now,level,avoidImpact,setsFactor,restFactor,reasons,streak,yesterday:yc,feel,ask:yc.any&&!feel?y:null,medical:med,avoidHeavyLegs:!!(med&&med.noHeavyLegs)};
+    return {date:now,level,avoidImpact,setsFactor,restFactor,reasons,flare,streak,yesterday:yc,feel,ask:yc.any&&!feel?y:null,medical:med,avoidHeavyLegs:!!(med&&med.noHeavyLegs)};
   }
 
   // Applique l'ajustement à une séance prête (parcours, programme). Le soin et les exercices épinglés ne bougent pas.
@@ -144,6 +147,11 @@
     const fixed=e=>e.pathwayRole==='soin'||e.pinned;
     let removed=rec.avoidImpact?plan.exercises.filter(e=>!fixed(e)&&impact(e)):[];
     if(plan.exercises.filter(e=>!fixed(e)&&!removed.includes(e)).length<2) removed=[];
+    // Gêne récente : le travail de jambes en plus (une jambe, point faible, jambe faible) saute, les mouvements principaux restent.
+    if(rec.flare){
+      const extra=plan.exercises.filter(e=>!fixed(e)&&!removed.includes(e)&&['squat','lunge'].includes(e.pattern)&&['unilatéral','point faible','jambe faible'].includes(e.pathwayRole));
+      if(plan.exercises.filter(e=>!fixed(e)&&!removed.includes(e)&&!extra.includes(e)).length>=2) removed=[...removed,...extra];
+    }
     removed=[...new Set([...removed,...plan.exercises.filter(banned)])];
     if(med&&!plan.exercises.some(e=>!removed.includes(e))) return {error:'Avec la consigne de ton professionnel de santé, cette séance n’a plus d’exercice adapté : fais le soin de ta zone ou une mobilité douce (Extra).'};
     if(!removed.length&&rec.setsFactor>=1) return plan;

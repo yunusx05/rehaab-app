@@ -155,6 +155,7 @@ const ptSetLine = e => `${e.sets} × ${e.measure === 'seconds' ? `${e.seconds} s
 // Lot 58 : tout ce qui n'est pas indispensable pendant l'effort (consignes, utilité, charges, liste de la séance) vit dans cette feuille.
 function PTLiveGuide({
   title,
+  label,
   onClose,
   children
 }) {
@@ -167,7 +168,7 @@ function PTLiveGuide({
   return /*#__PURE__*/React.createElement("dialog", {
     className: "set-sheet live-guide",
     ref: dialog,
-    "aria-label": `Consignes : ${title}`,
+    "aria-label": label || `Consignes : ${title}`,
     onCancel: e => {
       e.preventDefault();
       onClose();
@@ -179,11 +180,96 @@ function PTLiveGuide({
     className: "topline"
   }, /*#__PURE__*/React.createElement("h2", null, title), /*#__PURE__*/React.createElement("button", {
     className: "icon-button",
-    "aria-label": "Fermer les consignes",
+    "aria-label": label ? 'Fermer la liste' : 'Fermer les consignes',
     onClick: onClose
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "close"
   }))), children);
+}
+// Lot 63 : la charge se choisit d'un doigt, sans texte à lire. Une bande de paliers, centrée sur la proposition :
+// « = » : comme la dernière fois ; « ↑ » : un palier de plus, proposé après deux séances réussies.
+const ptKg = n => String(n).replace('.', ',');
+function PTLoadStrip({
+  exercise,
+  levels,
+  value,
+  last,
+  up,
+  ask,
+  onPick
+}) {
+  const box = usePTRef(null),
+    target = value !== '' && value != null ? Number(value) : last || (exercise.weighted === 'barbell' || exercise.weighted === 'trapbar' ? 20 : exercise.weighted === 'legpress' ? 40 : 10);
+  usePTEffect(() => {
+    const el = box.current,
+      b = el && [...el.querySelectorAll('button')].reduce((m, x) => !m || Math.abs(x.dataset.kg - target) < Math.abs(m.dataset.kg - target) ? x : m, null);
+    if (b) el.scrollLeft = b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
+  }, [exercise.id, target]);
+  return /*#__PURE__*/React.createElement("div", {
+    className: `load-strip${ask ? ' is-asking' : ''}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "load-unit",
+    "aria-hidden": "true"
+  }, "kg", exercise.weighted === 'dumbbells' && !exercise.singleLoad ? /*#__PURE__*/React.createElement("small", null, "par halt\xE8re") : exercise.weighted === 'barbell' || exercise.weighted === 'trapbar' ? /*#__PURE__*/React.createElement("small", null, "barre comprise") : null), /*#__PURE__*/React.createElement("div", {
+    className: "load-options",
+    ref: box,
+    role: "group",
+    "aria-label": `Ta charge (${loadUnit(exercise)})`
+  }, [0, ...levels].map(n => {
+    const mark = n === up ? '↑' : n && n === last ? '=' : '';
+    return /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      key: n,
+      "data-kg": n,
+      className: n === up ? 'is-up' : '',
+      "aria-pressed": value !== '' && value != null && Number(value) === n,
+      "aria-label": n ? `${ptKg(n)} kg${n === up ? ', un palier de plus, proposé' : n === last ? ', comme la dernière fois' : ''}` : 'Sans charge',
+      onClick: () => onPick(n)
+    }, n ? ptKg(n) : 'Sans', mark && /*#__PURE__*/React.createElement("i", {
+      "aria-hidden": "true"
+    }, mark));
+  })));
+}
+// Lot 63 : la séance complète, à un appui, à tout moment. Toucher un exercice y va directement.
+function PTSessionList({
+  draft,
+  current,
+  setIndex,
+  onPick
+}) {
+  const names = list => (list || []).map(e => e.name).join(' · ');
+  return /*#__PURE__*/React.createElement("section", {
+    className: "session-list",
+    "aria-label": "Ta s\xE9ance"
+  }, draft.warmupMoves?.length > 0 && /*#__PURE__*/React.createElement("p", {
+    className: "session-list-side"
+  }, /*#__PURE__*/React.createElement("strong", null, "\xC9chauffement"), names(draft.warmupMoves)), /*#__PURE__*/React.createElement("ol", null, draft.exercises.map((e, i) => {
+    const rows = draft.entries[e.id] || [],
+      done = rows.length > 0 && rows.every(r => r.done || r.pain),
+      now = i === current && !done,
+      kg = rows.map(r => r.weight).filter(w => Number(w) > 0).pop();
+    const body = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      className: "session-list-n"
+    }, i + 1), /*#__PURE__*/React.createElement("span", {
+      className: "session-list-name"
+    }, /*#__PURE__*/React.createElement("strong", null, e.name), /*#__PURE__*/React.createElement("small", null, now ? `Série ${setIndex + 1} sur ${e.sets} · ` : '', ptSetLine(e), e.unilateral ? ' par côté' : '', kg ? ` · ${ptKg(kg)} kg` : '')), done ? /*#__PURE__*/React.createElement(PTIcon, {
+      name: "check",
+      size: 20
+    }) : /*#__PURE__*/React.createElement("span", {
+      className: "session-list-sets"
+    }, rows.filter(r => r.done).length, "/", rows.length));
+    return /*#__PURE__*/React.createElement("li", {
+      key: e.id,
+      className: now ? 'is-current' : done ? 'is-done' : '',
+      "aria-current": now ? 'step' : undefined
+    }, onPick && !done && !now ? /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      "aria-label": `Aller à ${e.name}`,
+      onClick: () => onPick(e.id)
+    }, body) : body);
+  })), draft.cooldownMoves?.length > 0 && /*#__PURE__*/React.createElement("p", {
+    className: "session-list-side"
+  }, /*#__PURE__*/React.createElement("strong", null, "Retour au calme"), names(draft.cooldownMoves)));
 }
 function PTSession({
   data,
@@ -206,6 +292,8 @@ function PTSession({
     [menu, setMenu] = usePTState(false);
   // Lot 56 : déclaré ici, avant tout retour anticipé (écran « Prêt ? ») : React exige le même nombre de hooks à chaque rendu.
   const [swapOpen, setSwapOpen] = usePTState(false);
+  const [askLoad, setAskLoad] = usePTState(false),
+    [listOpen, setListOpen] = usePTState(false);
   // Lot 58 : feuille « Consignes » (comment faire, liste de la séance), ouverte à la demande.
   const [guide, setGuide] = usePTState(false);
   const wake = usePTRef(null),
@@ -398,7 +486,11 @@ function PTSession({
       className: "next-up"
     }, /*#__PURE__*/React.createElement(PTThumbnail, {
       exercise: first || draft.exercises[0]
-    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("small", null, "Pour commencer"), /*#__PURE__*/React.createElement("strong", null, (first || draft.exercises[0]).name), /*#__PURE__*/React.createElement("small", null, first ? 'Échauffement guidé' : ptRepsGoal(draft.exercises[0])))), /*#__PURE__*/React.createElement("p", {
+    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("small", null, "Pour commencer"), /*#__PURE__*/React.createElement("strong", null, (first || draft.exercises[0]).name), /*#__PURE__*/React.createElement("small", null, first ? 'Échauffement guidé' : ptRepsGoal(draft.exercises[0])))), /*#__PURE__*/React.createElement(PTSessionList, {
+      draft: draft,
+      current: -1,
+      setIndex: 0
+    }), /*#__PURE__*/React.createElement("p", {
       className: "fine"
     }, "Le chrono part apr\xE8s 5 secondes de pr\xE9paration. Tu peux mettre en pause \xE0 tout moment.")), /*#__PURE__*/React.createElement("footer", {
       className: "live-dock"
@@ -576,6 +668,25 @@ function PTSession({
     ...r,
     weight: '1'
   } : r, exercise);
+  // Lot 63 : charge à choisir. La proposition est déjà sélectionnée ; sans repère (première fois, douleur), « Fait » attend ton choix.
+  const weighted = !!exercise?.weighted && ['reps', 'seconds'].includes(exercise.measure) && !['warmup', 'cooldown'].includes(phase);
+  const timedFormat = !['classic', 'superset'].includes(draft.format || 'classic');
+  const needLoad = phase === 'work' && weighted && exercise.measure === 'reps' && !timedFormat && !row.done && (row.weight === '' || row.weight == null);
+  const loadHint = weighted ? PT.loadAdvice(exercise, data, draft.check) : null,
+    lastKg = weighted ? loadHint?.last || PT.lastLoad(exercise, data) : null;
+  const pickLoad = n => {
+    setAskLoad(false);
+    setDraft(d => ({
+      ...d,
+      entries: {
+        ...d.entries,
+        [exercise.id]: d.entries[exercise.id].map(r => r.done || r.pain ? r : {
+          ...r,
+          weight: String(n)
+        })
+      }
+    }));
+  };
   const advance = (override, quick = false) => {
     const current = override || row;
     const problem = quick ? quickProblem(current) : PT.validateRow(current, exercise);
@@ -590,7 +701,10 @@ function PTSession({
       [exercise.id]: draft.entries[exercise.id].map((r, i) => i === step.set ? {
         ...current,
         done: true
-      } : r)
+      } : r.done || r.pain || !current.weight ? r : {
+        ...r,
+        weight: current.weight
+      })
     };
     // Revisited/edited sets must never hide uncompleted steps earlier in the schedule.
     let next = steps.findIndex((s, i) => i > cursor && !entries[s.id][s.set].done && !entries[s.id][s.set].pain);
@@ -669,7 +783,7 @@ function PTSession({
       } : {
         reps: row.reps || target
       }),
-      weight: row.weight || String(PT.loadAdvice(exercise, data, draft.check)?.value ?? ''),
+      weight: row.weight ?? '',
       result: 'passed',
       rir: ''
     };
@@ -996,6 +1110,11 @@ function PTSession({
       }
       return;
     }
+    if (needLoad) {
+      setAskLoad(false);
+      setTimeout(() => setAskLoad(true), 0);
+      return;
+    }
     if (draft.timer?.kind === 'work' && draft.timer.side === 1) {
       fired.current.add(`${draft.timer.id}-next`);
       segmentEnd.current?.(draft.timer.id);
@@ -1141,7 +1260,7 @@ function PTSession({
     }
     validateNext();
   };
-  const actionLabel = paused ? 'Reprendre la séance' : countdown ? 'C’est parti' : phase === 'cooldown' ? lastMove ? 'Terminer la séance' : 'Étirement suivant' : blocked || !permitted ? 'Voir mes douleurs' : phase === 'warmup' ? guided && !lastMove ? 'Mouvement suivant' : 'Échauffement effectué' : phase === 'rest' ? timerLeft > 0 ? 'Passer le repos' : 'Commencer la série' : allDone ? 'Terminer la séance' : repsSides && draft.side !== 2 && !row.done ? 'Fait · côté gauche' : 'Fait';
+  const actionLabel = paused ? 'Reprendre la séance' : countdown ? 'C’est parti' : phase === 'cooldown' ? lastMove ? 'Terminer la séance' : 'Étirement suivant' : blocked || !permitted ? 'Voir mes douleurs' : phase === 'warmup' ? guided && !lastMove ? 'Mouvement suivant' : 'Échauffement effectué' : phase === 'rest' ? timerLeft > 0 ? 'Passer le repos' : 'Commencer la série' : allDone ? 'Terminer la séance' : needLoad ? 'Choisis ta charge' : repsSides && draft.side !== 2 && !row.done ? 'Fait · côté gauche' : 'Fait';
   const upcoming = guided && !lastMove ? {
     exercise: moves[moveIndex + 1],
     label: phase === 'warmup' ? 'Mouvement suivant' : 'Étirement suivant'
@@ -1184,8 +1303,8 @@ function PTSession({
     meta: upcoming.step ? `série 1/${upcoming.exercise.sets}` : upcoming.exercise.unilateral ? `${ptSideSeconds(upcoming.exercise)} s par côté` : `${ptMoveSeconds(upcoming.exercise)} s`
   } : null;
   const shown = guided ? move : phase === 'warmup' ? null : exercise;
-  const advice = phase !== 'warmup' && phase !== 'cooldown' ? PT.loadAdvice(exercise, data, draft.check) : null,
-    load = advice && Number(advice.value) > 0 ? `${String(advice.value).replace('.', ',')} kg` : '';
+  const advice = loadHint;
+  const showLoads = weighted && !blocked && permitted && !allDone && !row.done;
   const goal = exercise.measure === 'seconds' ? `${exercise.seconds} s${exercise.unilateral ? ' par côté' : ''}` : ptRepsGoal(exercise);
   // Équilibre gauche / droite : la consigne de côté passe avant la consigne générale, elle change ce qu'il faut faire.
   const cue = phase === 'work' && !countdown && !paused && !allDone && exercise.sideNote ? exercise.sideNote : coach;
@@ -1362,13 +1481,21 @@ function PTSession({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "body",
     size: 80
-  }), /*#__PURE__*/React.createElement("span", null, "On r\xE9veille le corps."))), /*#__PURE__*/React.createElement("section", {
+  }), /*#__PURE__*/React.createElement("span", null, "On r\xE9veille le corps.")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "live-list-button",
+    "aria-label": "Voir toute la s\xE9ance",
+    onClick: () => setListOpen(true)
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "list",
+    size: 18
+  }), "Ma s\xE9ance")), /*#__PURE__*/React.createElement("section", {
     className: `live-command${phase === 'rest' ? ' rest-screen' : ''}`
   }, /*#__PURE__*/React.createElement("div", {
     className: `live-heading${phase === 'rest' ? ' rest-next' : ''}`
   }, phase === 'rest' ? /*#__PURE__*/React.createElement("small", {
     className: "live-sub"
-  }, "Ensuite \xB7 S\xE9rie ", step.set + 1, " sur ", exercise.sets, " \xB7 ", goal, load ? ` · ${load}` : '') : sideLabel && /*#__PURE__*/React.createElement("span", {
+  }, "Ensuite \xB7 S\xE9rie ", step.set + 1, " sur ", exercise.sets, " \xB7 ", goal) : sideLabel && /*#__PURE__*/React.createElement("span", {
     className: "side-badge"
   }, sideLabel), /*#__PURE__*/React.createElement("h1", null, guided ? move.name : phase === 'warmup' ? 'On y va doucement.' : exercise.name)), phase !== 'cooldown' && (blocked || !permitted) ? /*#__PURE__*/React.createElement("div", {
     className: "notice warning"
@@ -1393,8 +1520,8 @@ function PTSession({
     value: Math.max(0, shownTime)
   })), /*#__PURE__*/React.createElement("small", null, countdown === 'switch' ? 'Change de côté' : 'Prépare-toi', phase === 'work' ? ` · ${goal}` : '')) : phase === 'work' && !activeTimer && exercise.measure !== 'seconds' ? /*#__PURE__*/React.createElement("div", {
     className: "live-target score",
-    "aria-label": `Objectif : ${ptRepsGoal(exercise)}${load ? `, ${load}` : ''}`
-  }, /*#__PURE__*/React.createElement("strong", null, ptRepsGoal(exercise).split(' ')[0]), /*#__PURE__*/React.createElement("span", null, ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté', repsSides ? ' de ce côté' : ''), load ? ` · ${load}` : '')) : /*#__PURE__*/React.createElement("div", {
+    "aria-label": `Objectif : ${ptRepsGoal(exercise)}`
+  }, /*#__PURE__*/React.createElement("strong", null, ptRepsGoal(exercise).split(' ')[0]), /*#__PURE__*/React.createElement("span", null, ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté', repsSides ? ' de ce côté' : ''))) : /*#__PURE__*/React.createElement("div", {
     className: `live-timer score${paused ? ' paused' : ''}`,
     role: "timer",
     "aria-label": `${timerName} : ${timeLabel(shownTime)}`
@@ -1405,7 +1532,15 @@ function PTSession({
     style: {
       transform: `scaleX(${Math.min(1, shownTime / (activeTimer.duration || 1))})`
     }
-  })))), /*#__PURE__*/React.createElement("div", {
+  })))), showLoads && /*#__PURE__*/React.createElement(PTLoadStrip, {
+    exercise: exercise,
+    levels: PT.loadLevels(exercise, data, lastKg),
+    value: row.weight,
+    last: lastKg,
+    up: loadHint?.action === 'increase' ? loadHint.value : null,
+    ask: askLoad && needLoad,
+    onPick: pickLoad
+  }), /*#__PURE__*/React.createElement("div", {
     className: "live-cues"
   }, phase !== 'rest' && (phase === 'cooldown' || !blocked && permitted) && /*#__PURE__*/React.createElement("p", {
     className: "live-coach",
@@ -1522,7 +1657,20 @@ function PTSession({
   }, "Autre exercice"), /*#__PURE__*/React.createElement("button", {
     className: "dock-chip pain",
     onClick: reportPain
-  }, "Une douleur ?"))), guide && shown && /*#__PURE__*/React.createElement(PTLiveGuide, {
+  }, "Une douleur ?"))), listOpen && /*#__PURE__*/React.createElement(PTLiveGuide, {
+    title: "Ta s\xE9ance",
+    label: "Ta s\xE9ance",
+    onClose: () => setListOpen(false)
+  }, /*#__PURE__*/React.createElement(PTSessionList, {
+    draft: draft,
+    current: phase === 'work' || phase === 'rest' ? exerciseIndex : -1,
+    setIndex: step.set,
+    onPick: phase === 'work' || phase === 'rest' ? id => {
+      const i = steps.findIndex(x => x.id === id && !draft.entries[x.id][x.set].done && !draft.entries[x.id][x.set].pain);
+      setListOpen(false);
+      if (i >= 0) jump(i);
+    } : null
+  })), guide && shown && /*#__PURE__*/React.createElement(PTLiveGuide, {
     title: shown.name,
     onClose: () => setGuide(false)
   }, /*#__PURE__*/React.createElement("ol", {
@@ -1540,30 +1688,7 @@ function PTSession({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "basket",
     size: 15
-  }), /*#__PURE__*/React.createElement("span", null, ptWhy(shown))), (phase === 'work' || phase === 'rest') && /*#__PURE__*/React.createElement("section", {
-    className: "session-list",
-    "aria-label": "Ta s\xE9ance"
-  }, /*#__PURE__*/React.createElement("h3", null, "Ta s\xE9ance"), /*#__PURE__*/React.createElement("ol", null, exerciseSets.map(({
-    e,
-    rows
-  }, i) => {
-    const done = rows.length > 0 && rows.every(r => r.done || r.pain),
-      current = i === exerciseIndex && !done;
-    return /*#__PURE__*/React.createElement("li", {
-      key: e.id,
-      className: current ? 'is-current' : done ? 'is-done' : '',
-      "aria-current": current ? 'step' : undefined
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "session-list-n"
-    }, i + 1), /*#__PURE__*/React.createElement("span", {
-      className: "session-list-name"
-    }, /*#__PURE__*/React.createElement("strong", null, e.name), /*#__PURE__*/React.createElement("small", null, current ? `Série ${step.set + 1} sur ${e.sets}` : ptSetLine(e))), done ? /*#__PURE__*/React.createElement(PTIcon, {
-      name: "check",
-      size: 20
-    }) : /*#__PURE__*/React.createElement("span", {
-      className: "session-list-sets"
-    }, rows.filter(r => r.done).length, "/", rows.length));
-  })))), logging && /*#__PURE__*/React.createElement(PTSetSheet, {
+  }), /*#__PURE__*/React.createElement("span", null, ptWhy(shown)))), logging && /*#__PURE__*/React.createElement(PTSetSheet, {
     exercise: exercise,
     row: row,
     onChange: updateRow,

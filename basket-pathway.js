@@ -444,7 +444,8 @@
       const items=AP.kineBlock(state,{step:step.id,day:day.key,date:check.date,pains:cared?[]:carePains,count:AP.kineCount(state,minutes),available:id=>usable(find(id))&&!exercises.some(x=>x.id===id)&&!(cared&&[...care.head,...care.tail].some(x=>x.id===id)),present:id=>exercises.some(x=>x.id===id)});
       // Lot 26 : l'alignement du genou est gardé même quand la séance est raccourcie, et commence par le côté qui part.
       items.slice().reverse().forEach(x=>exercises.unshift({...PT.makePrescription(find(x.id),'classic',check.minutes,ctx),sets:x.source==='mobility'?2:3,pathwayRole:'kiné',kineSource:x.source,key:x.source==='pain'||x.source==='alignment'||x===items[0],...alignSide(find(x.id),x)}));
-      if(items.length) kineNote=`Bloc kiné (${items.length} mouvement${items.length>1?'s':''}) : ${[...new Set(items.map(x=>x.why))].join(', ')}. Il ne remplace pas l’avis d’un kiné.`;
+      // Écrit à la fin, avec les mouvements réellement gardés dans la séance.
+      if(items.length) kineNote=()=>{const left=items.filter(x=>exercises.some(e=>e.pathwayRole==='kiné'&&e.id===x.id));return left.length?`Bloc kiné (${left.length} mouvement${left.length>1?'s':''}) : ${[...new Set(left.map(x=>x.why))].join(', ')}. Il ne remplace pas l’avis d’un kiné.`:null;};
     } else if(PP&&carePains.length&&!cared){
       const rehabIds=PP.rehabBlock(carePains,id=>usable(find(id))&&!exercises.some(x=>x.id===id),1);
       rehabIds.forEach(id=>{exercises.unshift({...PT.makePrescription(find(id),'classic',check.minutes,ctx),pathwayRole:'kiné',kineSource:'pain',key:true});changes.unshift(`${find(id).name} ajouté pour la zone signalée.`);});
@@ -478,13 +479,13 @@
     if(deload) reasons.push('Semaine allégée : moins de séries pour assimiler le travail.');
     if(player.position) reasons.push(`Variantes choisies pour ton poste (${PP?PP.positions[player.position]?.label:player.position}).`);
     if(cared&&exercises.some(e=>e.pathwayRole==='soin')) reasons.push(care.note);
-    if(kineNote&&exercises.some(e=>e.pathwayRole==='kiné')) reasons.push(kineNote);
+    const kineText=typeof kineNote==='function'?kineNote():kineNote;if(kineText&&exercises.some(e=>e.pathwayRole==='kiné')) reasons.push(kineText);
     if(heavy){exercises.forEach(e=>{if((e.pattern==='jump'||e.impact)&&e.sets>3)e.sets=3;});reasons.push('Au-dessus de ton poids de jeu : sauts limités à 3 séries, souffle au vélo plutôt qu’en course, pour ménager les genoux.');}
     if(hipNote) reasons.push(hipNote());
     if(focusNote&&exercises.some(e=>['point faible','priorité'].includes(e.pathwayRole))) reasons.push(focusNote);
     if(legNote) reasons.push(legNote);
     if(pains.some(x=>!x.gene)) reasons.push('Zones signalées : seuls les mouvements qu’elles tolèrent sont gardés.');
-    reasons.push(...step.rules);
+    reasons.push(...step.rules.filter(r=>deload||!/^Semaine 4/.test(r)));
     // Lot 31 : finisher abdos en fin de séance (sangle abdominale, point faible), sauf version courte.
     const CORE=(typeof globalThis!=='undefined'&&globalThis.BasketCore)||(()=>{try{return typeof require==='function'?require('./basket-core.js'):null;}catch(e){return null;}})();
     const withCore=out=>CORE&&(!minutes||minutes>=45)?CORE.withFinisher(PT,state,out,{date:check.date}):out;

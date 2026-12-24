@@ -44,13 +44,39 @@ function PTRoll({value}){return <span className="roll"><span key={value} classNa
 // Objectif d'une série en une ligne courte : « 3 × 8–12 », « 3 × 40 s ».
 const ptSetLine=e=>`${e.sets} × ${e.measure==='seconds'?`${e.seconds} s`:ptRepsGoal(e).split(' ')[0]}`;
 // Lot 58 : tout ce qui n'est pas indispensable pendant l'effort (consignes, utilité, charges, liste de la séance) vit dans cette feuille.
-function PTLiveGuide({title,onClose,children}) {
+function PTLiveGuide({title,label,onClose,children}) {
   const dialog=usePTRef(null);
   usePTEffect(()=>{const el=dialog.current;el.showModal();return()=>el.close();},[]);
-  return <dialog className="set-sheet live-guide" ref={dialog} aria-label={`Consignes : ${title}`} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
-    <div className="topline"><h2>{title}</h2><button className="icon-button" aria-label="Fermer les consignes" onClick={onClose}><PTIcon name="close"/></button></div>
+  return <dialog className="set-sheet live-guide" ref={dialog} aria-label={label||`Consignes : ${title}`} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="topline"><h2>{title}</h2><button className="icon-button" aria-label={label?'Fermer la liste':'Fermer les consignes'} onClick={onClose}><PTIcon name="close"/></button></div>
     {children}
   </dialog>;
+}
+// Lot 63 : la charge se choisit d'un doigt, sans texte à lire. Une bande de paliers, centrée sur la proposition :
+// « = » : comme la dernière fois ; « ↑ » : un palier de plus, proposé après deux séances réussies.
+const ptKg=n=>String(n).replace('.',',');
+function PTLoadStrip({exercise,levels,value,last,up,ask,onPick}) {
+  const box=usePTRef(null),target=value!==''&&value!=null?Number(value):last||(exercise.weighted==='barbell'||exercise.weighted==='trapbar'?20:exercise.weighted==='legpress'?40:10);
+  usePTEffect(()=>{const el=box.current,b=el&&[...el.querySelectorAll('button')].reduce((m,x)=>!m||Math.abs(x.dataset.kg-target)<Math.abs(m.dataset.kg-target)?x:m,null);if(b)el.scrollLeft=b.offsetLeft-(el.clientWidth-b.offsetWidth)/2;},[exercise.id,target]);
+  return <div className={`load-strip${ask?' is-asking':''}`}>
+    <span className="load-unit" aria-hidden="true">kg{exercise.weighted==='dumbbells'&&!exercise.singleLoad?<small>par haltère</small>:exercise.weighted==='barbell'||exercise.weighted==='trapbar'?<small>barre comprise</small>:null}</span>
+    <div className="load-options" ref={box} role="group" aria-label={`Ta charge (${loadUnit(exercise)})`}>
+      {[0,...levels].map(n=>{const mark=n===up?'↑':n&&n===last?'=':'';return <button type="button" key={n} data-kg={n} className={n===up?'is-up':''} aria-pressed={value!==''&&value!=null&&Number(value)===n} aria-label={n?`${ptKg(n)} kg${n===up?', un palier de plus, proposé':n===last?', comme la dernière fois':''}`:'Sans charge'} onClick={()=>onPick(n)}>{n?ptKg(n):'Sans'}{mark&&<i aria-hidden="true">{mark}</i>}</button>;})}
+    </div>
+  </div>;
+}
+// Lot 63 : la séance complète, à un appui, à tout moment. Toucher un exercice y va directement.
+function PTSessionList({draft,current,setIndex,onPick}) {
+  const names=list=>(list||[]).map(e=>e.name).join(' · ');
+  return <section className="session-list" aria-label="Ta séance">
+    {draft.warmupMoves?.length>0&&<p className="session-list-side"><strong>Échauffement</strong>{names(draft.warmupMoves)}</p>}
+    <ol>{draft.exercises.map((e,i)=>{const rows=draft.entries[e.id]||[],done=rows.length>0&&rows.every(r=>r.done||r.pain),now=i===current&&!done,kg=rows.map(r=>r.weight).filter(w=>Number(w)>0).pop();
+      const body=<><span className="session-list-n">{i+1}</span>
+        <span className="session-list-name"><strong>{e.name}</strong><small>{now?`Série ${setIndex+1} sur ${e.sets} · `:''}{ptSetLine(e)}{e.unilateral?' par côté':''}{kg?` · ${ptKg(kg)} kg`:''}</small></span>
+        {done?<PTIcon name="check" size={20}/>:<span className="session-list-sets">{rows.filter(r=>r.done).length}/{rows.length}</span>}</>;
+      return <li key={e.id} className={now?'is-current':done?'is-done':''} aria-current={now?'step':undefined}>{onPick&&!done&&!now?<button type="button" aria-label={`Aller à ${e.name}`} onClick={()=>onPick(e.id)}>{body}</button>:body}</li>;})}</ol>
+    {draft.cooldownMoves?.length>0&&<p className="session-list-side"><strong>Retour au calme</strong>{names(draft.cooldownMoves)}</p>}
+  </section>;
 }
 function PTSession({data,update,go,notify}) {
   const draft=data.draft;
@@ -58,6 +84,7 @@ function PTSession({data,update,go,notify}) {
   const [finishing,setFinishing]=usePTState(!!draft?.reviewing),[effort,setEffort]=usePTState(''),[liked,setLiked]=usePTState(null),[notes,setNotes]=usePTState(''),[painAfter,setPainAfter]=usePTState(null),[skillRatings,setSkillRatings]=usePTState({}),[shotTotals,setShotTotals]=usePTState({}),[abandon,setAbandon]=usePTState(false),[menu,setMenu]=usePTState(false);
   // Lot 56 : déclaré ici, avant tout retour anticipé (écran « Prêt ? ») : React exige le même nombre de hooks à chaque rendu.
   const [swapOpen,setSwapOpen]=usePTState(false);
+  const [askLoad,setAskLoad]=usePTState(false),[listOpen,setListOpen]=usePTState(false);
   // Lot 58 : feuille « Consignes » (comment faire, liste de la séance), ouverte à la demande.
   const [guide,setGuide]=usePTState(false);
   const wake=usePTRef(null),fired=usePTRef(new Set()),saved=usePTRef(false),segmentEnd=usePTRef(null),announce=usePTRef(null);
@@ -121,6 +148,7 @@ function PTSession({data,update,go,notify}) {
       <div className="stack-lg">
         {typeof PTGearList==='function'&&<PTGearList plan={draft}/>}
         <div className="next-up"><PTThumbnail exercise={first||draft.exercises[0]}/><div><small>Pour commencer</small><strong>{(first||draft.exercises[0]).name}</strong><small>{first?'Échauffement guidé':ptRepsGoal(draft.exercises[0])}</small></div></div>
+        <PTSessionList draft={draft} current={-1} setIndex={0}/>
         <p className="fine">Le chrono part après 5 secondes de préparation. Tu peux mettre en pause à tout moment.</p>
       </div>
       <footer className="live-dock"><PTButton primary onClick={getReady}><PTIcon name="play" size={22}/>Je suis prêt</PTButton></footer>
@@ -182,10 +210,16 @@ function PTSession({data,update,go,notify}) {
   // « Fait » sans charge connue : la série est validée quand même, charge laissée vide (« Ajuster » pour la noter).
   // Une ligne sans charge n'entre jamais dans le calcul des charges suivantes (loadAdvice ne lit que des charges réelles).
   const quickProblem=r=>PT.validateRow(exercise.weighted&&!r.weight?{...r,weight:'1'}:r,exercise);
+  // Lot 63 : charge à choisir. La proposition est déjà sélectionnée ; sans repère (première fois, douleur), « Fait » attend ton choix.
+  const weighted=!!exercise?.weighted&&['reps','seconds'].includes(exercise.measure)&&!['warmup','cooldown'].includes(phase);
+  const timedFormat=!['classic','superset'].includes(draft.format||'classic');
+  const needLoad=phase==='work'&&weighted&&exercise.measure==='reps'&&!timedFormat&&!row.done&&(row.weight===''||row.weight==null);
+  const loadHint=weighted?PT.loadAdvice(exercise,data,draft.check):null,lastKg=weighted?loadHint?.last||PT.lastLoad(exercise,data):null;
+  const pickLoad=n=>{setAskLoad(false);setDraft(d=>({...d,entries:{...d.entries,[exercise.id]:d.entries[exercise.id].map(r=>r.done||r.pain?r:{...r,weight:String(n)})}}));};
   const advance=(override,quick=false)=>{
     const current=override||row;
     const problem=quick?quickProblem(current):PT.validateRow(current,exercise);if(problem){if(override)updateRow(override);setError(problem);setLogging(true);return;}
-    const entries={...draft.entries,[exercise.id]:draft.entries[exercise.id].map((r,i)=>i===step.set?{...current,done:true}:r)};
+    const entries={...draft.entries,[exercise.id]:draft.entries[exercise.id].map((r,i)=>i===step.set?{...current,done:true}:r.done||r.pain||!current.weight?r:{...r,weight:current.weight})};
     // Revisited/edited sets must never hide uncompleted steps earlier in the schedule.
     let next=steps.findIndex((s,i)=>i>cursor&&!entries[s.id][s.set].done&&!entries[s.id][s.set].pain);
     if(next<0)next=steps.findIndex(s=>!entries[s.id][s.set].done&&!entries[s.id][s.set].pain);
@@ -208,7 +242,7 @@ function PTSession({data,update,go,notify}) {
     if(exercise.measure==='seconds')return {...row,seconds:row.seconds||String(exercise.seconds)};
     // Lot 40 : tirs comme en muscu : « Fait » valide la série ; les réussis se notent à la fin.
     if(exercise.measure==='shots')return {...row,attempts:row.attempts||String(exercise.targetMax||exercise.max||exercise.min||10),...(row.made===''||row.made==null?{made:'',later:true}:{})};
-    if(exercise.measure==='reps'||exercise.measure==='contacts')return {...row,...(exercise.unilateral?{left:row.left||target,right:row.right||target}:{reps:row.reps||target}),weight:row.weight||String(PT.loadAdvice(exercise,data,draft.check)?.value??''),result:'passed',rir:''};
+    if(exercise.measure==='reps'||exercise.measure==='contacts')return {...row,...(exercise.unilateral?{left:row.left||target,right:row.right||target}:{reps:row.reps||target}),weight:row.weight??'',result:'passed',rir:''};
     return null;
   };
   const finish=()=>{
@@ -288,6 +322,7 @@ function PTSession({data,update,go,notify}) {
   const validateNext=()=>{
     if(blocked||!permitted){go('symptoms');return;}
     if(row.done){if(nextIndex>=0)jump(nextIndex);else if(allDone){if(!startCooldown())review();}return;}
+    if(needLoad){setAskLoad(false);setTimeout(()=>setAskLoad(true),0);return;}
     if(draft.timer?.kind==='work'&&draft.timer.side===1){fired.current.add(`${draft.timer.id}-next`);segmentEnd.current?.(draft.timer.id);return;}
     if(repsSides&&draft.side!==2){toSecondSide();return;}
     const quick=quickRow();
@@ -323,7 +358,7 @@ function PTSession({data,update,go,notify}) {
   const sideLabel=countdown==='switch'?null:(draft.timer?.side===2||(repsSides&&draft.side===2))?'Côté droit':(draft.timer?.side===1||(repsSides&&phase==='work'&&!row.done))?'Côté gauche':null;
   const coach=paused?'En pause. Reprends quand tu es prêt.':countdown==='ready'?'Mets-toi en place.':countdown==='switch'?'Change de côté, même consigne.':guided?move.instructions[0]:phase==='warmup'?'Des gestes faciles. On se met en mouvement.':phase==='rest'?(timerLeft===0?'C’est reparti.':'Souffle. Relâche les épaules.'):allDone?'Toutes les séries sont validées.':exercise.instructions[0];
   const mainAction=()=>{if(paused){pause();return;}if(countdown){fired.current.add(`${draft.timer.id}-next`);segmentEnd.current(draft.timer.id);return;}if(phase==='cooldown'){if(lastMove)endCooldown();else stepMove(1);return;}if(blocked||!permitted){go('symptoms');return;}if(phase==='warmup'&&guided&&!lastMove){stepMove(1);return;}if(phase==='warmup'||phase==='rest'){beginWork();return;}if(allDone){if(!startCooldown())review();return;}validateNext();};
-  const actionLabel=paused?'Reprendre la séance':countdown?'C’est parti':phase==='cooldown'?(lastMove?'Terminer la séance':'Étirement suivant'):blocked||!permitted?'Voir mes douleurs':phase==='warmup'?(guided&&!lastMove?'Mouvement suivant':'Échauffement effectué'):phase==='rest'?(timerLeft>0?'Passer le repos':'Commencer la série'):allDone?'Terminer la séance':repsSides&&draft.side!==2&&!row.done?'Fait · côté gauche':'Fait';
+  const actionLabel=paused?'Reprendre la séance':countdown?'C’est parti':phase==='cooldown'?(lastMove?'Terminer la séance':'Étirement suivant'):blocked||!permitted?'Voir mes douleurs':phase==='warmup'?(guided&&!lastMove?'Mouvement suivant':'Échauffement effectué'):phase==='rest'?(timerLeft>0?'Passer le repos':'Commencer la série'):allDone?'Terminer la séance':needLoad?'Choisis ta charge':repsSides&&draft.side!==2&&!row.done?'Fait · côté gauche':'Fait';
   const upcoming=guided&&!lastMove?{exercise:moves[moveIndex+1],label:phase==='warmup'?'Mouvement suivant':'Étirement suivant'}:phase==='warmup'?{step,exercise}:null;
   const adjustRest=delta=>setDraft(d=>{const t=d.timer;if(!t||t.kind!=='rest')return d;const left=Math.max(5,(t.endAt?Math.ceil((t.endAt-Date.now())/1000):t.remaining)+delta);return {...d,timer:{...t,duration:Math.max(t.duration,left),remaining:left,endAt:t.endAt?Date.now()+left*1000:null}};});
   // Position : exercice n sur N, série a sur b, et une barre par exercice découpée en séries.
@@ -335,7 +370,8 @@ function PTSession({data,update,go,notify}) {
   const after=change<0?null:draft.exercises.find(e=>e.id===todo[change].id);
   const dockNext=phase==='work'&&!allDone?{label:left?`Encore ${left} série${left>1?'s':''}, puis`:after?'Ensuite':'Dernière série, puis',name:after?after.name:'fin de séance'}:upcoming?{name:upcoming.exercise.name,label:upcoming.step?'Pour commencer':'Ensuite',meta:upcoming.step?`série 1/${upcoming.exercise.sets}`:upcoming.exercise.unilateral?`${ptSideSeconds(upcoming.exercise)} s par côté`:`${ptMoveSeconds(upcoming.exercise)} s`}:null;
   const shown=guided?move:phase==='warmup'?null:exercise;
-  const advice=phase!=='warmup'&&phase!=='cooldown'?PT.loadAdvice(exercise,data,draft.check):null,load=advice&&Number(advice.value)>0?`${String(advice.value).replace('.',',')} kg`:'';
+  const advice=loadHint;
+  const showLoads=weighted&&!blocked&&permitted&&!allDone&&!row.done;
   const goal=exercise.measure==='seconds'?`${exercise.seconds} s${exercise.unilateral?' par côté':''}`:ptRepsGoal(exercise);
   // Équilibre gauche / droite : la consigne de côté passe avant la consigne générale, elle change ce qu'il faut faire.
   const cue=phase==='work'&&!countdown&&!paused&&!allDone&&exercise.sideNote?exercise.sideNote:coach;
@@ -354,10 +390,11 @@ function PTSession({data,update,go,notify}) {
     </div>}
     <div className="live-progress" aria-label={`${completed} séries validées sur ${total}`}>{exerciseSets.map(({e,rows},i)=><span key={e.id} className={`ex-seg${phase!=='warmup'&&i===exerciseIndex?' current':''}`}>{rows.map((r,k)=><i key={k} className={r.done?'done':phase!=='warmup'&&i===exerciseIndex&&k===step.set?'now':''}/>)}</span>)}</div>
     {/* Lot 58 : une page, sans défilement. La démo en pleine largeur, le nom, un chiffre géant, puis les boutons toujours en bas. */}
-    <div className="live-visual">{shown?<PTDemo minimal key={`${phase==='rest'?'work':phase}-${shown.id}`} exercise={shown}/>:<div className="warmup-visual"><PTIcon name="body" size={80}/><span>On réveille le corps.</span></div>}</div>
+    <div className="live-visual">{shown?<PTDemo minimal key={`${phase==='rest'?'work':phase}-${shown.id}`} exercise={shown}/>:<div className="warmup-visual"><PTIcon name="body" size={80}/><span>On réveille le corps.</span></div>}
+      <button type="button" className="live-list-button" aria-label="Voir toute la séance" onClick={()=>setListOpen(true)}><PTIcon name="list" size={18}/>Ma séance</button></div>
     <section className={`live-command${phase==='rest'?' rest-screen':''}`}>
       <div className={`live-heading${phase==='rest'?' rest-next':''}`}>
-        {phase==='rest'?<small className="live-sub">Ensuite · Série {step.set+1} sur {exercise.sets} · {goal}{load?` · ${load}`:''}</small>:sideLabel&&<span className="side-badge">{sideLabel}</span>}
+        {phase==='rest'?<small className="live-sub">Ensuite · Série {step.set+1} sur {exercise.sets} · {goal}</small>:sideLabel&&<span className="side-badge">{sideLabel}</span>}
         <h1>{guided?move.name:phase==='warmup'?'On y va doucement.':exercise.name}</h1>
       </div>
       {/* Avertissement de sécurité : à la place de la consigne, avant le chiffre, pour être lu même sur un petit écran. */}
@@ -369,13 +406,14 @@ function PTSession({data,update,go,notify}) {
         <i className="score-bar" aria-hidden="true"><b style={{transform:`scaleX(${Math.min(1,timerLeft/(draft.timer.duration||1))})`}}/></i>
       </div>
       :countdown?<div className={`live-countdown score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}><strong><PTRoll value={Math.max(0,shownTime)}/></strong><small>{countdown==='switch'?'Change de côté':'Prépare-toi'}{phase==='work'?` · ${goal}`:''}</small></div>
-      :phase==='work'&&!activeTimer&&exercise.measure!=='seconds'?<div className="live-target score" aria-label={`Objectif : ${ptRepsGoal(exercise)}${load?`, ${load}`:''}`}><strong>{ptRepsGoal(exercise).split(' ')[0]}</strong><span>{ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté',repsSides?' de ce côté':'')}{load?` · ${load}`:''}</span></div>
+      :phase==='work'&&!activeTimer&&exercise.measure!=='seconds'?<div className="live-target score" aria-label={`Objectif : ${ptRepsGoal(exercise)}`}><strong>{ptRepsGoal(exercise).split(' ')[0]}</strong><span>{ptRepsGoal(exercise).split(' ').slice(1).join(' ').replace(' / côté',repsSides?' de ce côté':'')}</span></div>
       :<div className={`live-timer score${paused?' paused':''}`} role="timer" aria-label={`${timerName} : ${timeLabel(shownTime)}`}>
         <strong>{timeLabel(shownTime)}</strong>
         <small>{paused?'En pause':activeTimer?'Temps restant':'Temps de série'}{phase==='work'&&exercise.measure!=='seconds'?` · ${goal}`:''}</small>
         {activeTimer&&<i className="score-bar" aria-hidden="true"><b style={{transform:`scaleX(${Math.min(1,shownTime/(activeTimer.duration||1))})`}}/></i>}
       </div>}
       </div>
+      {showLoads&&<PTLoadStrip exercise={exercise} levels={PT.loadLevels(exercise,data,lastKg)} value={row.weight} last={lastKg} up={loadHint?.action==='increase'?loadHint.value:null} ask={askLoad&&needLoad} onPick={pickLoad}/>}
       <div className="live-cues">
         {phase!=='rest'&&(phase==='cooldown'||!blocked&&permitted)&&<p className="live-coach" aria-live="polite">{cue}</p>}
         {phase==='work'&&exercise.audio&&<PTAudioCue/>}
@@ -404,21 +442,13 @@ function PTSession({data,update,go,notify}) {
         <button className="dock-chip pain" onClick={reportPain}>Une douleur ?</button>
       </div>
     </footer>
+    {listOpen&&<PTLiveGuide title="Ta séance" label="Ta séance" onClose={()=>setListOpen(false)}><PTSessionList draft={draft} current={phase==='work'||phase==='rest'?exerciseIndex:-1} setIndex={step.set} onPick={phase==='work'||phase==='rest'?id=>{const i=steps.findIndex(x=>x.id===id&&!draft.entries[x.id][x.set].done&&!draft.entries[x.id][x.set].pain);setListOpen(false);if(i>=0)jump(i);}:null}/></PTLiveGuide>}
     {guide&&shown&&<PTLiveGuide title={shown.name} onClose={()=>setGuide(false)}>
       <ol className="instruction-list">{(shown.instructions||[]).map((line,i)=><li key={i}>{line}</li>)}</ol>
       {!guided&&shown.sideNote&&<p className="notice side-note"><strong>{shown.weakSide?'Jambe faible':'Équilibre gauche / droite'} · </strong>{shown.sideNote}</p>}
       {shown.warning&&<p className="notice warning">{shown.warning}</p>}
       {!guided&&advice&&<p className="fine">{advice.text}</p>}
       {!guided&&ptWhy(shown)&&<p className="live-why"><PTIcon name="basket" size={15}/><span>{ptWhy(shown)}</span></p>}
-      {(phase==='work'||phase==='rest')&&<section className="session-list" aria-label="Ta séance">
-        <h3>Ta séance</h3>
-        <ol>{exerciseSets.map(({e,rows},i)=>{const done=rows.length>0&&rows.every(r=>r.done||r.pain),current=i===exerciseIndex&&!done;
-          return <li key={e.id} className={current?'is-current':done?'is-done':''} aria-current={current?'step':undefined}>
-            <span className="session-list-n">{i+1}</span>
-            <span className="session-list-name"><strong>{e.name}</strong><small>{current?`Série ${step.set+1} sur ${e.sets}`:ptSetLine(e)}</small></span>
-            {done?<PTIcon name="check" size={20}/>:<span className="session-list-sets">{rows.filter(r=>r.done).length}/{rows.length}</span>}
-          </li>;})}</ol>
-      </section>}
     </PTLiveGuide>}
     {logging&&<PTSetSheet exercise={exercise} row={row} onChange={updateRow} onClose={()=>setLogging(false)} onSave={()=>advance()} onQuick={quickRow()&&!row.done?()=>advance(quickRow(),true):null} error={error}/>}
   </div>;

@@ -208,13 +208,13 @@ test('persistance : un programme corrompu est refusé plutôt qu’accepté en s
 
 
 test('check-in : le score détermine le niveau, une réponse manquante ne dégrade rien',()=>{
-  expect(PP.readinessLevel({energy:0,sleep:0,soreness:0}).id).toBe('spent');
-  expect(PP.readinessLevel({energy:1,sleep:1,soreness:1}).id).toBe('low');
-  expect(PP.readinessLevel({energy:2,sleep:1,soreness:1}).id).toBe('normal');
-  expect(PP.readinessLevel({energy:2,sleep:2,soreness:2}).id).toBe('high');
+  expect(PP.readinessLevel({energy:0,soreness:0}).id).toBe('spent');
+  expect(PP.readinessLevel({energy:1,soreness:1}).id).toBe('low');
+  expect(PP.readinessLevel({energy:2,soreness:1}).id).toBe('normal');
+  expect(PP.readinessLevel({energy:2,soreness:2}).id).toBe('high');
   const partial=PP.readinessLevel({energy:0});
   expect(partial.id).toBe('normal');expect(partial.complete).toBe(false);
-  expect(PP.readinessLevel({energy:9,sleep:2,soreness:2}).complete).toBe(false);
+  expect(PP.readinessLevel({energy:9,soreness:2}).complete).toBe(false);
 });
 
 test('check-in : la durée ne dépasse ni le programme ni le temps annoncé, et reste au-dessus de 10 min',()=>{
@@ -228,9 +228,9 @@ test('check-in : la durée ne dépasse ni le programme ni le temps annoncé, et 
 test('check-in : réserve basse allège la séance sans perdre les mouvements repères',()=>{
   const data=withProgram({minutes:45});
   const full=PP.sessionPlan(data.program,1,data.program.days[0],data,
-    PP.checkForSession(data,data.program,{answers:{energy:2,sleep:2,soreness:2},minutes:60}));
+    PP.checkForSession(data,data.program,{answers:{energy:2,soreness:2},minutes:60}));
   const light=PP.sessionPlan(data.program,1,data.program.days[0],data,
-    PP.checkForSession(data,data.program,{answers:{energy:0,sleep:0,soreness:0},minutes:60}));
+    PP.checkForSession(data,data.program,{answers:{energy:0,soreness:0},minutes:60}));
   expect(full.error).toBeUndefined();expect(light.error).toBeUndefined();
   expect(light.exercises.length).toBeLessThanOrEqual(full.exercises.length);
   expect(light.exercises.length).toBeLessThanOrEqual(3);
@@ -246,9 +246,9 @@ test('check-in : réserve basse allège la séance sans perdre les mouvements re
 test('check-in : aucune charge ni série ajoutée quand la forme est bonne',()=>{
   const data=withProgram({minutes:45});
   const normal=PP.sessionPlan(data.program,1,data.program.days[0],data,
-    PP.checkForSession(data,data.program,{answers:{energy:2,sleep:1,soreness:1},minutes:45}));
+    PP.checkForSession(data,data.program,{answers:{energy:2,soreness:1},minutes:45}));
   const high=PP.sessionPlan(data.program,1,data.program.days[0],data,
-    PP.checkForSession(data,data.program,{answers:{energy:2,sleep:2,soreness:2},minutes:45}));
+    PP.checkForSession(data,data.program,{answers:{energy:2,soreness:2},minutes:45}));
   expect(high.exercises.length).toBe(normal.exercises.length);
   high.exercises.forEach((e,i)=>{
     expect(e.sets).toBeLessThanOrEqual(normal.exercises[i].sets);
