@@ -41,6 +41,13 @@ window.RehaabSources = {
    "url": "https://www.youtube.com/watch?v=rbiy887jcGQ&t=734s"
   }
  ],
+ "airplane": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=773s"
+  }
+ ],
  "ankle-mob": [
   {
    "creator": "Overtime Athletes",
@@ -132,6 +139,13 @@ window.RehaabSources = {
    "url": "https://www.youtube.com/watch?v=t0xEqm-0CTw&t=237s"
   }
  ],
+ "band-deadbug": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1048s"
+  }
+ ],
  "band-hinge": [
   {
    "creator": "Nathanael Morton",
@@ -215,6 +229,13 @@ window.RehaabSources = {
    "creator": "BreakthroughBBall",
    "title": "9 Important Plyometric Exercises for Basketball Players",
    "url": "https://www.youtube.com/watch?v=flm5f7bn6SY&t=548s"
+  }
+ ],
+ "box-pigeon": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=321s"
   }
  ],
  "box-squat": [
@@ -309,11 +330,23 @@ window.RehaabSources = {
    "url": "https://www.youtube.com/watch?v=5QY2uJ832YA&t=500s"
   }
  ],
+ "cobra": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=435s"
+  }
+ ],
  "copenhagen": [
   {
    "creator": "KP Sports Performance",
    "title": "Explosive Plyometric Workout | Basketball Training",
    "url": "https://www.youtube.com/watch?v=mCF6dSlSGHU&t=55s"
+  },
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1196s"
   }
  ],
  "couch-stretch": [
@@ -630,6 +663,125 @@ window.RehaabSources = {
    "creator": "Adonis Harrison",
    "title": "Full Injury Prevention Workout To: Develop Knee Strength, Speed, and Explosiveness",
    "url": "https://www.youtube.com/watch?v=rbiy887jcGQ&t=671s"
+  }
+ ],
+ "hp-9090-iso": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=461s"
+  }
+ ],
+ "hp-bear-walk": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=393s"
+  }
+ ],
+ "hp-capsule": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=639s"
+  }
+ ],
+ "hp-car-lying": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=664s"
+  }
+ ],
+ "hp-car-standing": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=307s"
+  }
+ ],
+ "hp-er-iso": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1081s"
+  }
+ ],
+ "hp-fadir": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=296s"
+  }
+ ],
+ "hp-hip-flexion": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=912s"
+  }
+ ],
+ "hp-hip-opening": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=734s"
+  }
+ ],
+ "hp-ir-iso": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=344s"
+  }
+ ],
+ "hp-lateral-glide": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=918s"
+  }
+ ],
+ "hp-lumbar-flexext": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=645s"
+  }
+ ],
+ "hp-rdl-press": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1213s"
+  }
+ ],
+ "hp-side-plank-abduction": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1014s"
+  }
+ ],
+ "hp-star-plank": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=1208s"
+  }
+ ],
+ "hp-tension-re": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=703s"
+  }
+ ],
+ "hp-tension-ri": [
+  {
+   "creator": "Training Thérapie",
+   "title": "DOULEUR DE HANCHE : je te RÉVÈLE mon PROTOCOLE EXACT pour me SOIGNER (et tu peux le recopier)",
+   "url": "https://www.youtube.com/watch?v=PfhkNi2pAPo&t=488s"
   }
  ],
  "hurdle-hops": [

@@ -254,7 +254,7 @@ function ptArchitectSlots(data){
   const step=BP.stepById(p?p.step:1),out={};
   step.days.forEach(day=>day.slots.forEach((slot,i)=>{
     const base=slot.ids.map(id=>PT.catalog.find(e=>e.id===id)).filter(Boolean);
-    const pattern=base[0]?.pattern,extra=PT.catalog.filter(e=>e.transfer&&e.pattern===pattern&&!slot.ids.includes(e.id)&&(step.id>=3||!e.impact)).slice(0,6);
+    const pattern=base[0]?.pattern,extra=PT.catalog.filter(e=>e.transfer&&!e.protocolOnly&&e.pattern===pattern&&!slot.ids.includes(e.id)&&(step.id>=3||!e.impact)).slice(0,6);
     out[`${step.id}${day.key}${i}`]=[...base,...extra].map(e=>({id:e.id,name:e.name,transfer:e.transfer||''}));
   }));
   return out;

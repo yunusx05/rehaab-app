@@ -6,7 +6,7 @@ function PTDoneToday({
   go
 }) {
   const today = PT.dateKey(),
-    done = data.sessions.filter(s => s.date === today && s.source !== 'external');
+    done = data.sessions.filter(s => s.date === today && s.source !== 'external' && !s.hipRoutine);
   if (!done.length) return null;
   const last = done[done.length - 1],
     sets = done.reduce((n, s) => n + Object.values(s.entries || {}).flat().filter(r => r.done && !r.pain).length, 0),

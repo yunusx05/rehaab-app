@@ -76,6 +76,7 @@ function PTSportToday({data,update,go,notify}){
       {data.draft&&typeof PTDraftCancel==='function'&&<PTDraftCancel update={update} notify={notify} compact/>}
       {!data.draft&&typeof PTTodayPlan==='function'&&<PTTodayPlan data={data} update={update} go={go} notify={notify}/>}
       {/* Lot 52 : la séance du jour d'abord, la semaine compacte ensuite (jours de club marqués). */}
+      {!data.draft&&typeof PTHipCard==='function'&&<PTHipCard data={data} update={update} go={go} notify={notify}/>}
       {typeof PTWeekStrip==='function'&&<PTWeekStrip data={data} go={go}/>}{typeof PTThemesOff==='function'&&<PTThemesOff data={data} go={go}/>}
     </section>
     {/* Lot 47 : la progression en une ligne (le radar part dans « Ma progression ») ; le bilan de la semaine, court, sous la séance ;
