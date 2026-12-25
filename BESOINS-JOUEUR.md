@@ -30,6 +30,7 @@ Point de vue : un ailier ou meneur qui reprend après deux ans d'arrêt. Il joue
 | Douleur | Protocole de soin de la zone (Quick Rehab), séance reportée. Seulement si c'est vraiment une douleur |
 | Match ou entraînement ajouté | Noté au calendrier, séance glissée (règle : pas de jambes lourdes la veille d'un match), échauffement lancé |
 | Entraînement de club annulé (lot 57) | Un jour ou une période : les jours de club se libèrent, la force y passe d’abord, sans cardio en plus (lot 64), retour à la normale tout seul |
+| Que le protocole hanche (lot 65) | Lui seul aujourd’hui : séance du kiné (16 à 18 min) un jour de force, sinon la routine courte. La séance prévue est reportée au prochain jour compatible, ou gardée en réserve |
 | Pas de salle ni de matériel | Même séance, au poids du corps |
 | Autre empêchement | Reporter ou annuler, rétablissable dans la journée (comme avant) |
 

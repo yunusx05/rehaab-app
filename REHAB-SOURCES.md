@@ -171,6 +171,8 @@ L'avant-match ajoute deux isométriques de 35 s avant les sauts : [GBG Hoops · 
 
 C'est le témoignage d'un kiné sur son propre cas (douleur devant la hanche), pas un essai contrôlé. Les doses viennent des tableaux affichés pour la séance 1, la routine 1 et la séance 2 ; pour le reste (séance 3, routines 2 et 3, cycle 2), ce sont des repères choisis pour l'app. Limites de douleur (3/10 au plus), version allégée et conseil de voir un kiné après 3 semaines sans baisse : conventions de l'app.
 
+Lot 65 : à la demande de l'utilisateur, le protocole est proposé tous les jours (la vidéo garde un jour libre par semaine). Placer la routine à la fin du cardio et en ouverture de l'échauffement avant le club est un choix de l'app, pas une consigne du kiné. Avant le club, les positions sont raccourcies (45 s au plus) et suivies de tout l'échauffement dynamique.
+
 ## Retours au calme
 
 ### Après match · isométriques (12 min) — lot 27

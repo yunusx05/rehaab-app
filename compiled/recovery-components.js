@@ -1,3 +1,4 @@
+function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
 /* Lot 18 : récupération et imprévus. Échauffement / retour au calme visibles dans l'aperçu, étirements ciblés sur le personnage,
    et « Un imprévu aujourd'hui ? » qui demande d'abord la raison. Décisions dans rehab-warmup.js (routines, récup) et season-plan.js (report). */
 
@@ -32,13 +33,13 @@ function PTRoutinePreview({
     key: e.id
   }, e.name))));
   // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
-  const parts = [r.warmup.length ? `Échauffement${r.warmup.some(e => e.hip) ? ' hanche' : ''} ${mins(r.warmup)} min` : '', r.cooldown.length ? `retour au calme ${mins(r.cooldown)} min` : ''].filter(Boolean).join(' · ');
+  const parts = [r.warmup.length ? `Échauffement${r.warmup.some(e => e.hip) ? ' hanche' : ''} ${mins(r.warmup)} min` : '', r.cooldown.length ? `${r.cooldown.some(e => e.hip) ? 'routine hanche' : 'retour au calme'} ${mins(r.cooldown)} min` : ''].filter(Boolean).join(' · ');
   return /*#__PURE__*/React.createElement("details", {
     className: "routine-preview card disclosure",
     "aria-label": "\xC9chauffement et retour au calme"
   }, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Inclus"), " ", parts)), /*#__PURE__*/React.createElement("div", {
     className: "stack-sm"
-  }, r.warmup.length > 0 && row(r.warmup.some(e => e.hip) ? 'Échauffement du protocole hanche' : 'Échauffement guidé', r.warmup.some(e => e.hip) ? 'Celui de la vidéo du kiné, chronométré.' : 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown)));
+  }, r.warmup.length > 0 && row(r.warmup.some(e => e.hip) ? 'Échauffement du protocole hanche' : 'Échauffement guidé', r.warmup.some(e => e.hip) ? 'Celui de la vidéo du kiné, chronométré.' : 'Étirements dynamiques et activation, chronométrés. Il change chaque jour.', r.warmup), r.cooldown.length > 0 && (r.cooldown.some(e => e.hip) ? row('Routine hanche du jour', 'À la place des étirements de fin, puis une minute de respiration.', r.cooldown) : row('Retour au calme', 'Étirements tenus pour ce qui a travaillé, puis une minute de respiration.', r.cooldown))));
 }
 
 // Lot 19 : le matériel à sortir avant de commencer (exercices + échauffement + retour au calme), à cocher.
@@ -375,6 +376,11 @@ const ptMishapReasons = [{
   hint: '10 minutes suffisent : ta séance de la semaine est cochée',
   icon: 'spark'
 }, {
+  value: 'hip',
+  label: 'Que le protocole hanche',
+  hint: 'Lui seul aujourd’hui : ta séance est reportée, le programme continue',
+  icon: 'heart'
+}, {
   value: 'rain',
   label: 'Il pleut',
   hint: 'La course dehors passe sur le terrain couvert',
@@ -644,6 +650,99 @@ function PTClubOff({
     size: 18
   }))));
 }
+
+// Lot 65 : que le protocole hanche aujourd'hui. Jour de force : la séance du kiné, ou la routine courte. Les autres jours : la routine.
+// La séance prévue est reportée au lancement (comme pour « Grosse fatigue ») et l'écran dit où elle va avant de valider.
+function PTHipOnly({
+  data,
+  update,
+  go,
+  notify,
+  planned,
+  main
+}) {
+  const HP = window.HipProtocol,
+    SPL = window.SeasonPlan,
+    JP = window.PlayerProfile,
+    now = PT.dateKey(),
+    st = HP ? HP.status(data, now) : null;
+  if (!st) return /*#__PURE__*/React.createElement("section", {
+    className: "stack"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Le protocole n\u2019est pas encore lanc\xE9. R\xE9ponds \xE0 quelques questions (1 min), puis il entre dans ton programme."), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => go('hip', 'front')
+  }, "Lancer le protocole", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })));
+  if (st.blocked) return /*#__PURE__*/React.createElement("section", {
+    className: "stack"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "notice warning",
+    role: "alert"
+  }, st.why), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => go('symptoms')
+  }, "Faire le point", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })));
+  const force = !!main && ['pathway', 'reset', 'muscu'].includes(main.type),
+    real = planned.some(x => !['warmup', 'care'].includes(x.type));
+  const full = force ? HP.sessionPlan(PT, JP, data, {
+      day: main.day || 'A',
+      now
+    }) : null,
+    short = HP.routinePlan(PT, JP, data, {
+      now
+    }),
+    r = real ? SPL.excuse(data, 'postpone', now) : null;
+  const launch = plan => {
+    if (data.draft?.status === 'active') {
+      go('session');
+      notify('Ta séance en cours est conservée.');
+      return;
+    }
+    if (plan.error) {
+      notify(plan.error);
+      return;
+    }
+    update(s => {
+      const x = real ? SPL.excuse(s, 'postpone', now) : null;
+      return {
+        ...s,
+        ...(x && x.ok ? {
+          calendar: x.calendar
+        } : {}),
+        draft: plan
+      };
+    });
+    go('preview');
+  };
+  const ok = full && !full.error;
+  return /*#__PURE__*/React.createElement("section", {
+    className: "stack"
+  }, r && r.ok && /*#__PURE__*/React.createElement("p", {
+    className: "notice"
+  }, r.why), ok && /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => launch(full)
+  }, "Protocole complet \xB7 ", full.estimatedMinutes, " min", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })), !short.error && /*#__PURE__*/React.createElement(PTButton, {
+    primary: !ok,
+    onClick: () => launch(short)
+  }, ok ? 'Juste la routine' : 'Routine du jour', " \xB7 ", short.estimatedMinutes, " min", !ok && /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })), !ok && short.error && /*#__PURE__*/React.createElement("p", {
+    className: "error",
+    role: "alert"
+  }, short.error));
+}
 function PTMishap(props) {
   const {
       data,
@@ -656,7 +755,7 @@ function PTMishap(props) {
     now = PT.dateKey();
   const planned = SPL ? (SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || []).filter(x => x.status === 'planned') : [];
   const main = planned.find(x => ['pathway', 'muscu', 'skills', 'reset', 'vivacite', 'cardio'].includes(x.type)) || planned[0] || null;
-  const [reason, setReason] = usePTState(['cluboff', 'flemme'].includes(props.id) ? props.id : null),
+  const [reason, setReason] = usePTState(['cluboff', 'flemme', 'hip'].includes(props.id) ? props.id : null),
     [minutes, setMinutes] = usePTState(20),
     [zones, setZones] = usePTState([]),
     [kind, setKind] = usePTState('match');
@@ -739,7 +838,10 @@ function PTMishap(props) {
   }, /*#__PURE__*/React.createElement(PTButton, {
     quiet: true,
     onClick: () => simple('postpone')
-  }, "Plut\xF4t reporter"))), reason === 'rain' && /*#__PURE__*/React.createElement("section", {
+  }, "Plut\xF4t reporter"))), reason === 'hip' && /*#__PURE__*/React.createElement(PTHipOnly, _extends({}, props, {
+    planned: planned,
+    main: main
+  })), reason === 'rain' && /*#__PURE__*/React.createElement("section", {
     className: "stack"
   }, /*#__PURE__*/React.createElement("p", {
     className: "notice"

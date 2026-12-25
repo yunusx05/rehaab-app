@@ -1,4 +1,4 @@
-// Lot 62 : protocole hanche intégré au programme (activation, sécurité, durée, cycles, routine facultative, squat de contrôle, bilan).
+// Lot 62 : protocole hanche intégré au programme (activation, sécurité, durée, cycles, routine, squat de contrôle, bilan).
 const {test,expect}=require('@playwright/test');
 const PT=require('../personal-engine.js'),HP=require('../hip-protocol.js'),BP=require('../basket-pathway.js'),RW=require('../rehab-warmup.js'),PP=require('../player-profile.js'),SP=require('../season-plan.js'),TL=require('../training-load.js'),F=require('./fixtures/yunus.cjs');
 const now=PT.dateKey();
@@ -174,7 +174,7 @@ test('accueil un jour de club : squat de la semaine en un geste, puis la routine
   await page.locator('.hip-check').getByRole('button',{name:'Squat 1 sur 10'}).click();
   await expect(page.locator('.hip-check')).toHaveCount(0);
   await expect(page.locator('.hip-card')).toContainText('Départ 2/10 → aujourd’hui 1/10');
-  await expect(page.locator('.hip-card')).toContainText('Si tu veux');
+  await expect(page.locator('.hip-card')).toContainText('Maintenant, ou dans ton échauffement avant le club');
   expect(await fits(page)).toBe(true);
   await page.locator('.hip-card').click();
   await expect(page.getByRole('button',{name:/Démarrer la séance/})).toBeVisible();

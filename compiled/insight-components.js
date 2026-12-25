@@ -413,7 +413,7 @@ function PTTodayPlan({
     id: "today-plan-title"
   }, excused.action === 'cancel' ? 'Séance annulée.' : 'Séance reportée.'), excused.why && /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, excused.why), RW && typeof ptRecoveryLaunch === 'function' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTButton, {
+  }, excused.why), window.HipProtocol?.doneOn(data, now) ? /*#__PURE__*/React.createElement("p", null, "Protocole hanche fait. C\u2019est tout pour aujourd\u2019hui.") : RW && typeof ptRecoveryLaunch === 'function' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTButton, {
     primary: true,
     onClick: () => ptRecoveryLaunch({
       data,

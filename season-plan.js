@@ -620,10 +620,12 @@
       days.find(d=>d.date===item.date).items.push(item);
     });
     // Lot 46 : chaque jour de club a son échauffement « Avant entraînement ». Affiché, jamais compté comme manqué.
+    // Lot 65 : protocole hanche actif : sa routine ouvre l'échauffement, 4 min de plus.
+    const hipOn=!!(state.hipProtocol&&state.hipProtocol.active);
     days.forEach(d=>{
       if(!d.club.practice||d.club.match||d.before) return;
       const s=sessions.find(x=>!used.has(x.id)&&x.source==='warmup'&&x.warmupId==='practice'&&x.date===d.date);if(s)used.add(s.id);
-      d.items.push({key:`W${d.weekday}`,type:'warmup',warmupId:'practice',label:'Échauffement avant le club',legs:'light',minutes:12,date:d.date,status:s?'done':diff(d.date,now)<0?'skipped':'planned',doneDate:s?s.date:null,optional:true});
+      d.items.push({key:`W${d.weekday}`,type:'warmup',warmupId:'practice',label:'Échauffement avant le club',legs:'light',minutes:hipOn?16:12,date:d.date,status:s?'done':diff(d.date,now)<0?'skipped':'planned',doneDate:s?s.date:null,optional:true});
     });
     days.forEach(d=>{d.qi=!d.club.match;d.weighIn=d.weekday===0;});
     delete days.nextClub;delete days.prevClub;delete days.maxMinutes;
