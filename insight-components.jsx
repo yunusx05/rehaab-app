@@ -147,7 +147,8 @@ function PTTodayPlan({data,update,go,notify}) {
     <span className="today-plan-tag">Repos</span>
     <h2 id="today-plan-title">{excused.action==='cancel'?'Séance annulée.':'Séance reportée.'}</h2>
     {excused.why&&<p className="fine">{excused.why}</p>}
-    {RW&&typeof ptRecoveryLaunch==='function'?<><PTButton primary onClick={()=>ptRecoveryLaunch({data,update,go,notify},{feel:'tired',minutes:15})}>Récup douce · 15 min<PTIcon name="arrow" size={18}/></PTButton><button className="text-button" onClick={()=>go('stretch')}>Étirements ciblés (lourdeurs, tensions) →</button></>
+    {/* Lot 65 : protocole hanche déjà fait : la journée est complète, on ne propose pas une récup en plus. */}
+    {window.HipProtocol?.doneOn(data,now)?<p>Protocole hanche fait. C’est tout pour aujourd’hui.</p>:RW&&typeof ptRecoveryLaunch==='function'?<><PTButton primary onClick={()=>ptRecoveryLaunch({data,update,go,notify},{feel:'tired',minutes:15})}>Récup douce · 15 min<PTIcon name="arrow" size={18}/></PTButton><button className="text-button" onClick={()=>go('stretch')}>Étirements ciblés (lourdeurs, tensions) →</button></>
       :<PTButton primary onClick={()=>quick('mobility',15)}>10 min de mobilité<PTIcon name="arrow" size={18}/></PTButton>}
     <button className="text-button" onClick={unexcuse}>Finalement, je peux m’entraîner</button>
   </section></>;

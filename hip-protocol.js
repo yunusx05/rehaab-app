@@ -4,7 +4,9 @@
    Ici, il ne s'ajoute pas au programme : il entre dedans.
    - Séances de force : l'échauffement devient celui du protocole (8 min au plus) et ses paires remplacent le gainage et le travail
      de hanche secondaires, dans la même durée.
-   - Les autres jours : une routine de 5 à 10 min, facultative, jamais comptée comme manquée.
+   - Lot 65, tous les jours : la routine du jour (5 à 10 min) termine le cardio à la place des étirements, ouvre l'échauffement avant le
+     club, et se fait seule les jours sans séance. Jamais comptée comme manquée.
+   - Imprévu « Que le protocole hanche » : lui seul aujourd'hui, la séance prévue est reportée.
    - Semaines 1-2 : cycle 1 ; à partir de la semaine 3 : cycle 2. Bilan à la fin (douleur, continuer ou arrêter).
    Ce n'est ni un diagnostic ni une promesse de guérison. Un signe d'alerte bloque l'activation. */
 (function (root, factory) {
@@ -91,7 +93,7 @@
     const hostCheck={...check,rehabRegion:'hip'},ctx=PT.context(state,hostCheck),all=PT.allExercises(state),others=PT.safety(state).active.filter(p=>p.region!=='hip');
     const noImpact=!!(state.restrictions&&state.restrictions.noImpact);
     const ok=e=>e&&!(noImpact&&e.impact)&&PT.allowed(e,state,hostCheck,ctx)&&(!JP||JP.tolerates(e,others));
-    return {hostCheck,ctx,find:(ids,not)=>ids.map(id=>all.find(e=>e.id===id)).find(e=>ok(e)&&!not.includes(e.id))};
+    return {hostCheck,ctx,find:(ids,not,keep=()=>true)=>ids.map(id=>all.find(e=>e.id===id)).find(e=>ok(e)&&keep(e)&&!not.includes(e.id))};
   }
   const seconds = list => list.reduce((n,e)=>n+(e.measure==='seconds'?e.seconds:(e.targetMax||e.max||10)*3)*(e.unilateral?2:1)+(e.rest||0),0);
 
@@ -163,30 +165,87 @@
     return {exercises:list,names,replaced};
   }
 
+  // ——— Lot 65 : le protocole, tous les jours ———
+  // Ce qui a été fait se lit dans la séance enregistrée (aucune donnée en plus) : routine seule, échauffement ou retour au calme du
+  // protocole, ou au moins la moitié de ses exercices.
+  const isHip = id => /^hp-/.test(id||'');
+  function hipIn(s) {
+    if(!s) return false;
+    if(s.hipRoutine) return true;
+    const r=s.routines||{};
+    if([...(r.warmup||[]),...(r.cooldown||[])].some(isHip)) return true;
+    const list=(s.exercises||[]).filter(e=>e&&e.hip),ok=list.filter(e=>((s.entries||{})[e.id]||[]).some(x=>x&&x.done&&!x.pain));
+    return list.length>0&&ok.length*2>=list.length;
+  }
+  const doneOn = (state,date=today()) => (state.sessions||[]).some(s=>s&&s.date===date&&hipIn(s));
+  // Jours de la semaine (depuis lundi) où il a été fait.
+  function weekDays(state,now=today()) {
+    const back=(new Date(`${now}T12:00:00Z`).getUTCDay()+6)%7;
+    return new Set((state.sessions||[]).filter(s=>s&&diff(now,s.date)>=0&&diff(now,s.date)<=back&&hipIn(s)).map(s=>s.date)).size;
+  }
+
   // Routines courtes des autres jours. Doses : routine 1 lue dans la vidéo ; routines 2 et 3 montrées sans dose, repères de l'app.
   const ROUTINES = [
     {title:'Extension et rotation interne',steps:[M(['cobra'],{seconds:45}),M(['box-pigeon','pigeon'],{seconds:60}),M(['hp-lateral-glide'],{reps:10}),M(['hp-9090-iso'],{seconds:30}),M(['hp-tension-ri'],{seconds:30})]},
     {title:'Arrière de hanche et rotation externe',steps:[M(['hp-capsule'],{seconds:45}),M(['hp-lumbar-flexext'],{reps:10}),M(['hp-car-lying'],{reps:5}),M(['pigeon','box-pigeon'],{seconds:45}),M(['hp-tension-re'],{seconds:30})]},
     {title:'Flexion et avant de hanche',steps:[M(['cobra'],{seconds:45}),M(['hp-hip-flexion'],{reps:10}),M(['hp-lateral-glide'],{reps:10}),M(['hp-fadir'],{reps:10}),M(['hip-flexor'],{seconds:30})]}
   ];
-  const routinesDone = (state,now=today()) => {const st=status(state,now);return st?(state.sessions||[]).filter(s=>s&&s.hipRoutine&&s.date>=st.startedAt):[];};
+  const routinesDone = (state,now=today()) => {const st=status(state,now);return st?(state.sessions||[]).filter(s=>s&&s.date>=st.startedAt&&!s.hipSession&&(s.hipRoutine||['cardio','warmup'].includes(s.source)&&hipIn(s))):[];};
   function nextRoutine(state,now=today()) {return routinesDone(state,now).length%ROUTINES.length;}
-  function routinePlan(PT,JP,state,{now=today(),index=nextRoutine(state,now)}={}) {
-    const st=status(state,now);
-    if(!st) return {error:'Le protocole hanche n’est pas actif.'};
-    if(st.blocked||PT.safety(state).blocked) return {error:'Douleur importante ou signe inhabituel : pas de routine. Demande un avis médical.'};
-    const r=ROUTINES[index]||ROUTINES[0];
-    const {hostCheck:check,ctx,find}=picker(PT,JP,state,{...state.checkIn,equipment:state.owned,focus:'mobility',format:'classic',minutes:10,date:now,guided:2});
-    const exercises=[];
+  function routineMoves(PT,JP,state,st,r,{now,equipment=state.owned}) {
+    const {hostCheck:check,ctx,find}=picker(PT,JP,state,{...state.checkIn,equipment,focus:'mobility',format:'classic',minutes:10,date:now,guided:2}),exercises=[];
     r.steps.forEach(m=>{
       const e=find(m.ids,exercises.map(x=>x.id));if(!e||st.light&&e.pinch) return;
       const x={...PT.makePrescription(e,'classic',10,ctx),sets:1,rest:5,hip:true};
       if(m.seconds) Object.assign(x,{measure:'seconds',seconds:m.seconds});else {x.targetMin=m.reps;x.targetMax=m.reps;}
       exercises.push(x);
     });
+    return {check,exercises};
+  }
+  // La routine du jour glissée dans une autre séance (fin de cardio, échauffement avant le club) : tout au chrono, sans banc (il n'est
+  // pas au terrain). Vide si le protocole est inactif, en pause, ou déjà fait aujourd'hui : jamais deux fois le même jour.
+  function routineIn(PT,JP,state,{now=today(),max=420,role='cooldown',exclude=[]}={}) {
+    const st=status(state,now);if(!st||st.blocked||PT.safety(state).blocked||doneOn(state,now)) return [];
+    const r=ROUTINES[nextRoutine(state,now)],out=routineMoves(PT,JP,state,st,r,{now,equipment:(state.owned||['bodyweight']).filter(x=>x!=='bench')}).exercises
+      .filter(e=>!exclude.includes(e.id)).map(e=>({...e,role,measure:'seconds',seconds:e.measure==='seconds'?e.seconds:Math.max(20,(e.targetMax||10)*3)}));
+    if(out.length<2) return [];
+    while(seconds(out)>max&&out.some(e=>e.seconds>20)) out.forEach(e=>{if(e.seconds>20)e.seconds=Math.max(20,e.seconds-5);});
+    return out;
+  }
+  // « Que le protocole hanche », un jour de force : la séance du kiné seule, échauffement puis deux paires. En version allégée : la routine.
+  function sessionPlan(PT,JP,state,{day='A',now=today()}={}) {
+    const st=status(state,now);
+    if(!st) return {error:'Le protocole hanche n’est pas actif.'};
+    if(st.blocked||PT.safety(state).blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};
+    if(st.light) return {error:'Version allégée aujourd’hui : fais plutôt la routine courte.'};
+    const set=PAIRS[st.cycle],p=state.pathway,n=((p&&p.completed)||[]).filter(c=>c.day===day&&c.date>=st.startedAt).length;
+    const {hostCheck:check,ctx,find}=picker(PT,JP,state,{...state.checkIn,equipment:state.owned,focus:'muscle',format:'superset',minutes:20,date:now,guided:2});
+    const plan=[set.core[day==='B'?'B':'A'],set.hip[n%set.hip.length]],pairs=plan.map(()=>[]),used=[];
+    plan.forEach((pair,i)=>pair.forEach(m=>{
+      // Consigne « pas de charge lourde sur les jambes » : les versions sans charge.
+      const e=find(m.ids,used,x=>!(state.restrictions&&state.restrictions.noHeavyLegs&&x.weighted));if(!e) return;
+      used.push(e.id);
+      const x={...PT.makePrescription(e,'superset',20,ctx),sets:2,rest:60,hip:true};
+      if(e.measure==='seconds') x.seconds=m.seconds||Math.min(e.seconds,30);else {const k=m.reps||e.min;x.targetMin=k;x.targetMax=k;}
+      pairs[i].push(x);
+    }));
+    const exercises=pairs.flat();
+    if(exercises.length<2) return {error:'Pas assez de mouvements compatibles avec tes douleurs actuelles.'};
+    // Deux paires entières : les exercices s'enchaînent deux par deux, une minute après. Sinon, l'un après l'autre.
+    const format=pairs.every(x=>x.length===2)?'superset':'classic',warmupMoves=warmup(PT,JP,state,{now,check,external:day==='B',exclude:used}),warmupSeconds=seconds(warmupMoves);
+    return {id:uid(),title:'Protocole hanche',source:'recovery',hipRoutine:true,hipSession:true,focus:'mobility',format,exercises,check,warmupMoves,cooldownMoves:[],warmupSeconds,
+      reasons:[`Protocole hanche seul, semaine ${st.week} : son échauffement, puis ses exercices par deux.`,'Douleur tolérée : 3/10 au plus pendant, revenue à la normale le lendemain. Sinon, réduis l’amplitude ou arrête.',`D’après ${SOURCE.label}. Ça ne remplace pas l’avis d’un kiné.`],
+      estimatedMinutes:Math.ceil((warmupSeconds+PT.estimateSeconds(exercises,format))/60),status:'preview',entries:{},createdAt:new Date().toISOString()};
+  }
+  function routinePlan(PT,JP,state,{now=today(),index=nextRoutine(state,now)}={}) {
+    const st=status(state,now);
+    if(!st) return {error:'Le protocole hanche n’est pas actif.'};
+    if(st.blocked||PT.safety(state).blocked) return {error:'Douleur importante ou signe inhabituel : pas de routine. Demande un avis médical.'};
+    const r=ROUTINES[index]||ROUTINES[0];
+    const {check,exercises}=routineMoves(PT,JP,state,st,r,{now});
     if(exercises.length<2) return {error:'Pas assez de mouvements compatibles avec tes douleurs actuelles.'};
     while(PT.estimateSeconds(exercises,'classic')>600&&exercises.some(e=>e.measure==='seconds'&&e.seconds>20)) exercises.forEach(e=>{if(e.measure==='seconds'&&e.seconds>20)e.seconds-=5;});
-    const reasons=[`Protocole hanche, semaine ${st.week} : routine ${ROUTINES.indexOf(r)+1} sur 3, facultative. Elle ne remplace pas ta séance et ne compte jamais comme manquée.`,
+    const reasons=[`Protocole hanche, semaine ${st.week} : routine ${ROUTINES.indexOf(r)+1} sur 3. Courte, à faire les jours sans séance de force.`,
       ...(st.why?[st.why]:[]),'Douleur tolérée : 3/10 au plus pendant, revenue à la normale le lendemain. Sinon, réduis l’amplitude ou arrête.',
       `D’après ${SOURCE.label}. Ça ne remplace pas l’avis d’un kiné.`];
     return {id:uid(),title:`Routine hanche ${ROUTINES.indexOf(r)+1}`,source:'recovery',hipRoutine:ROUTINES.indexOf(r)+1,focus:'mobility',format:'classic',exercises,check,reasons,warmupSeconds:0,
@@ -194,5 +253,5 @@
   }
   const STRENGTH = ['pathway','program-plan','reset'];
 
-  return {SOURCE,addCheck,WEEKS,WARMUP_MAX,WHERE,PAIRS,ROUTINES,STRENGTH,fitText,validate,activate,stop,review,weekOf,status,warmup,integrate,routinesDone,nextRoutine,routinePlan,seconds,familyOf};
+  return {SOURCE,addCheck,WEEKS,WARMUP_MAX,WHERE,PAIRS,ROUTINES,STRENGTH,fitText,validate,activate,stop,review,weekOf,status,warmup,integrate,routinesDone,nextRoutine,routinePlan,routineIn,sessionPlan,hipIn,doneOn,weekDays,seconds,familyOf};
 });

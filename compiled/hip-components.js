@@ -1,5 +1,5 @@
 function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
-/* Lot 62 : protocole hanche. Activation (où, signes d'alerte), suivi sur 6 semaines, routine facultative de l'accueil.
+/* Lot 62 : protocole hanche. Activation (où, signes d'alerte), suivi sur 6 semaines, carte de l'accueil. Lot 65 : tous les jours.
    Toute la logique est dans hip-protocol.js. */
 const HIPP = window.HipProtocol;
 const hipSides = [{
@@ -23,12 +23,23 @@ function ptHipToday(data) {
   if (!st) return null;
   const SPL = window.SeasonPlan,
     items = SPL ? SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || [] : [];
+  // Prévu aujourd'hui : c'est cette séance qui le porte. Une fois la séance faite, seul compte ce qui a vraiment été fait.
+  const has = types => items.some(x => types.includes(x.type) && x.status === 'planned');
   return {
     st,
     now,
-    force: items.some(x => ['pathway', 'reset', 'muscu'].includes(x.type) && ['planned', 'done'].includes(x.status)),
-    done: (data.sessions || []).some(s => s.hipRoutine && s.date === now)
+    force: has(['pathway', 'reset', 'muscu']),
+    cardio: has(['cardio']),
+    club: has(['warmup']),
+    done: HIPP.doneOn(data, now),
+    days: HIPP.weekDays(data, now)
   };
+}
+// Minutes de routine hanche ajoutées à la fin de cette séance (cardio), pour une durée annoncée juste.
+function ptHipEnd(data, plan) {
+  const RW = window.RehabWarmup;
+  if (!HIPP || !RW || plan?.source !== 'cardio' || !HIPP.status(data)) return 0;
+  return Math.round(HIPP.seconds(RW.sessionRoutines(PT, window.PlayerProfile, data, plan).cooldown.filter(e => e.hip)) / 60);
 }
 function ptHipLaunch({
   data,
@@ -92,7 +103,7 @@ function PTHipCheck({
   }));
 }
 
-// Accueil : une ligne. Jour de force : c'est déjà dans la séance. Les autres jours (club compris) : la routine, si tu veux.
+// Accueil : une ligne. Force ou cardio : c'est déjà dans la séance. Les autres jours (club compris) : la routine, en un appui.
 // Lot 64 : douleur de hanche connue mais protocole jamais lancé : l'accueil le dit, au lieu de le laisser caché dans Extra.
 function ptHipInvite(data) {
   if (!HIPP || data.hipProtocol) return false;
@@ -123,7 +134,7 @@ function PTHipInvite({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "heart",
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche : pas encore lanc\xE9"), /*#__PURE__*/React.createElement("small", null, "Une fois lanc\xE9, il entre dans tes s\xE9ances de force.")), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche : pas encore lanc\xE9"), /*#__PURE__*/React.createElement("small", null, "Une fois lanc\xE9, il est dans ton programme tous les jours.")), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 16
   })), /*#__PURE__*/React.createElement("button", {
@@ -156,6 +167,7 @@ function PTHipRow(props) {
     } = t,
     week = `semaine ${Math.min(st.week, st.weeks)} sur ${st.weeks}`,
     trend = st.checks.length > 1 ? ` ${st.trend}.` : '';
+  const count = t.days ? ` ${t.days} jour${t.days > 1 ? 's' : ''} cette semaine.` : '';
   if (st.due) return /*#__PURE__*/React.createElement("button", {
     className: "hip-card is-due",
     onClick: () => go('hip')
@@ -176,13 +188,13 @@ function PTHipRow(props) {
     name: "arrow",
     size: 16
   }));
-  if (t.force || t.done) return /*#__PURE__*/React.createElement("button", {
+  if (t.done || t.force || t.cardio) return /*#__PURE__*/React.createElement("button", {
     className: "hip-card is-quiet",
     onClick: () => go('hip')
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: t.done ? 'check' : 'heart',
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche \xB7 ", week), /*#__PURE__*/React.createElement("small", null, !t.force ? 'Routine faite aujourd’hui.' : st.light ? 'Aujourd’hui : son échauffement seulement, version allégée.' : 'Inclus dans ta séance du jour.', trend)), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Protocole hanche \xB7 ", week), /*#__PURE__*/React.createElement("small", null, t.done ? 'Fait aujourd’hui.' : !t.force ? 'Inclus à la fin de ton cardio.' : st.light ? 'Aujourd’hui : son échauffement seulement, version allégée.' : 'Inclus dans ta séance du jour.', count, trend)), /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 16
   }));
@@ -193,7 +205,7 @@ function PTHipRow(props) {
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "heart",
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Routine hanche", plan.error ? '' : ` · ${plan.estimatedMinutes} min`), /*#__PURE__*/React.createElement("small", null, "Si tu veux \xB7 ", week, st.light ? ' · version allégée' : '', trend && ` ·${trend}`)), /*#__PURE__*/React.createElement(PTIcon, {
+  }), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", null, "Routine hanche", plan.error ? '' : ` · ${plan.estimatedMinutes} min`), /*#__PURE__*/React.createElement("small", null, t.club ? 'Maintenant, ou dans ton échauffement avant le club.' : 'À faire aujourd’hui.', count, st.light ? ' Version allégée.' : '', trend)), /*#__PURE__*/React.createElement(PTIcon, {
     name: "play",
     size: 16
   }));
@@ -270,19 +282,19 @@ function PTHipProtocol(props) {
         });
         if (!x.ok) return s;
         const d = x.state.draft,
-          redo = d && d.status === 'preview' && d.source === 'pathway';
+          redo = d && d.status === 'preview' && ['pathway', 'warmup'].includes(d.source);
         return redo ? {
           ...x.state,
           draft: null
         } : x.state;
       });
-      notify('Protocole hanche activé : il entre dans tes prochaines séances.');
+      notify('Protocole hanche activé : il est dans ton programme, tous les jours.');
       ptScrollTo(0, 0);
     };
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
       onBack: () => go('extra'),
       title: "Protocole hanche."
-    }, "Il entre dans tes s\xE9ances de force, sans les rallonger. Six semaines au moins."), /*#__PURE__*/React.createElement("div", {
+    }, "Il entre dans ton programme, tous les jours. Six semaines au moins."), /*#__PURE__*/React.createElement("div", {
       className: "stack-lg hip-page"
     }, /*#__PURE__*/React.createElement("section", {
       className: "stack-sm"
@@ -415,13 +427,16 @@ function PTHipProtocol(props) {
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "play",
     size: 18
-  }), "Routine hanche \xB7 ", plan.estimatedMinutes, " min"), /*#__PURE__*/React.createElement("section", {
+  }), "Routine hanche \xB7 ", plan.estimatedMinutes, " min"), !t.done && (t.force || t.cardio) && typeof PTMishap === 'function' && /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => go('mishap', 'hip')
+  }, "Ne faire que le protocole aujourd\u2019hui \u2192"), /*#__PURE__*/React.createElement("section", {
     className: "stack-sm"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
-  }, "Ce que \xE7a change"), /*#__PURE__*/React.createElement("ul", {
+  }, "Tous les jours"), /*#__PURE__*/React.createElement("ul", {
     className: "reason-list"
-  }, /*#__PURE__*/React.createElement("li", null, "S\xE9ances de force : l\u2019\xE9chauffement devient celui de la hanche, et ", st.cycle === 1 ? 'des exercices de hanche et de gainage remplacent' : 'des exercices plus durs remplacent', " le travail secondaire."), /*#__PURE__*/React.createElement("li", null, "Les autres jours : une routine courte, si tu veux. ", done ? `Déjà ${done} faite${done > 1 ? 's' : ''}.` : 'Jamais comptée comme manquée.'), /*#__PURE__*/React.createElement("li", null, "Mouvement qui pince : 3/10 de douleur au plus. Au-del\xE0, r\xE9duis l\u2019amplitude ou arr\xEAte."))), source, !ask ? /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("li", null, "Force : l\u2019\xE9chauffement devient celui de la hanche, et ", st.cycle === 1 ? 'des exercices de hanche et de gainage remplacent' : 'des exercices plus durs remplacent', " le travail secondaire."), /*#__PURE__*/React.createElement("li", null, "Cardio : la routine du jour remplace les \xE9tirements de fin."), /*#__PURE__*/React.createElement("li", null, "Club : elle ouvre ton \xE9chauffement. D\xE9j\xE0 faite chez toi ? Elle n\u2019y est plus."), /*#__PURE__*/React.createElement("li", null, "Sans s\xE9ance : la routine seule, 7 \xE0 8 min. ", done ? `Déjà ${done} faite${done > 1 ? 's' : ''}.` : 'Un jour sauté ne compte pas comme manqué.'), /*#__PURE__*/React.createElement("li", null, "Mouvement qui pince : 3/10 de douleur au plus. Au-del\xE0, r\xE9duis l\u2019amplitude ou arr\xEAte."))), source, !ask ? /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: () => setAsk(true)
   }, "Arr\xEAter le protocole") : /*#__PURE__*/React.createElement("div", {

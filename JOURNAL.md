@@ -604,3 +604,23 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Pas testé sur iPhone.
 - Mis en ligne le 24/12 à sa demande.
 - 48 h après un lendemain « pire », le protocole se limite à l'échauffement (règle du lot 62, inchangée).
+
+## 2026-12-25 — Lot 65 « Protocole hanche tous les jours » (v118)
+
+**Demande** : le protocole doit aussi être là les jours de cardio et de club (« un protocole que je dois faire tous les jours ») ; dans les imprévus, pouvoir ne faire que lui, sans perdre le programme.
+
+**Fait**
+- Cardio : la routine hanche du jour remplace les étirements de fin (environ 3 min de plus). Durée comptée dans l'aperçu.
+- Club : elle ouvre l'échauffement, à la place de ses deux mouvements de hanche (environ 4 min de plus, 16 min affichées au planning).
+- Sans banc dans ces deux cas (pas de banc au terrain) : pigeon au sol.
+- Jours sans séance : carte « Routine hanche · À faire aujourd'hui » (avant : « Si tu veux »). La carte compte les jours de la semaine. Un jour sauté n'est jamais « manqué ».
+- Jamais deux fois le même jour : faite seule le matin, elle disparaît du cardio et de l'échauffement. Retour au calme passé : la carte la repropose. Tout se lit dans la séance enregistrée (`HP.hipIn`, `doneOn`, `weekDays`) ; seule donnée nouvelle : `hipSession` sur la séance « protocole complet ».
+- Imprévu « Que le protocole hanche » (2e choix) : jour de force = échauffement du kiné + deux paires enchaînées (16 à 18 min) ou routine courte ; autres jours = routine. La séance prévue est reportée au lancement, et l'écran dit où elle va. Protocole pas lancé : l'écran le propose. Raccourci aussi sur la page du protocole.
+- Sécurité : version allégée sans pincement, pause au-delà de 7/10, exercices sans charge si « pas de charge lourde sur les jambes ».
+- Tests : `tests/hanche-quotidien.spec.cjs`. Rejoué avec l'export réel du 18/11 (celui du 24/12 n'est pas sur le disque).
+
+**À savoir**
+- Pas testé sur iPhone.
+- Le protocole s'active toujours à la main (accueil, Extra ou imprévus).
+- Les cardios en AMRAP / EMOM n'ont pas de retour au calme : la carte de l'accueil reste alors à faire.
+- Mis en ligne le 25/12 à sa demande.

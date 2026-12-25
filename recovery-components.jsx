@@ -10,12 +10,12 @@ function PTRoutinePreview({data,plan}){
   if(!r.warmup.length&&!r.cooldown.length)return plan.warmupSeconds>0?<div className="warmup"><PTIcon name="body" size={26}/><div><h3>Échauffement · {Math.round(plan.warmupSeconds/60)} min</h3><p className="fine">Des gestes faciles, avant de charger.</p></div></div>:null;
   const row=(title,hint,list)=><div className="routine-row"><div className="topline"><h3>{title} · {mins(list)} min</h3><small className="caption">{list.length} mouvements</small></div><p className="fine">{hint}</p><ul className="routine-chips">{list.map(e=><li key={e.id}>{e.name}</li>)}</ul></div>;
   // Lot 47 : replié sur une ligne ; le détail s'ouvre à la demande.
-  const parts=[r.warmup.length?`Échauffement${r.warmup.some(e=>e.hip)?' hanche':''} ${mins(r.warmup)} min`:'',r.cooldown.length?`retour au calme ${mins(r.cooldown)} min`:''].filter(Boolean).join(' · ');
+  const parts=[r.warmup.length?`Échauffement${r.warmup.some(e=>e.hip)?' hanche':''} ${mins(r.warmup)} min`:'',r.cooldown.length?`${r.cooldown.some(e=>e.hip)?'routine hanche':'retour au calme'} ${mins(r.cooldown)} min`:''].filter(Boolean).join(' · ');
   return <details className="routine-preview card disclosure" aria-label="Échauffement et retour au calme">
     <summary><span><strong>Inclus</strong> {parts}</span></summary>
     <div className="stack-sm">
     {r.warmup.length>0&&row(r.warmup.some(e=>e.hip)?'Échauffement du protocole hanche':'Échauffement guidé',r.warmup.some(e=>e.hip)?'Celui de la vidéo du kiné, chronométré.':'Étirements dynamiques et activation, chronométrés. Il change chaque jour.',r.warmup)}
-    {r.cooldown.length>0&&row('Retour au calme','Étirements tenus pour ce qui a travaillé, puis une minute de respiration.',r.cooldown)}
+    {r.cooldown.length>0&&(r.cooldown.some(e=>e.hip)?row('Routine hanche du jour','À la place des étirements de fin, puis une minute de respiration.',r.cooldown):row('Retour au calme','Étirements tenus pour ce qui a travaillé, puis une minute de respiration.',r.cooldown))}
     </div>
   </details>;
 }
@@ -120,6 +120,7 @@ function PTStretchPicker(props){
 // Route « mishap » : un imprévu. La raison d'abord, puis la solution qui va avec.
 const ptMishapReasons=[
   {value:'flemme',label:'Pas envie',hint:'10 minutes suffisent : ta séance de la semaine est cochée',icon:'spark'},
+  {value:'hip',label:'Que le protocole hanche',hint:'Lui seul aujourd’hui : ta séance est reportée, le programme continue',icon:'heart'},
   {value:'rain',label:'Il pleut',hint:'La course dehors passe sur le terrain couvert',icon:'rain'},
   {value:'swap',label:'Faire la séance d’un autre jour',hint:'Échange avec demain ou plus tard : le reste de la semaine ne bouge pas',icon:'refresh'},
   {value:'time',label:'Pas assez de temps',hint:'Une version courte de ta séance',icon:'clock'},
@@ -201,11 +202,33 @@ function PTClubOff({data,update,go,notify}){
   </section>;
 }
 
+// Lot 65 : que le protocole hanche aujourd'hui. Jour de force : la séance du kiné, ou la routine courte. Les autres jours : la routine.
+// La séance prévue est reportée au lancement (comme pour « Grosse fatigue ») et l'écran dit où elle va avant de valider.
+function PTHipOnly({data,update,go,notify,planned,main}){
+  const HP=window.HipProtocol,SPL=window.SeasonPlan,JP=window.PlayerProfile,now=PT.dateKey(),st=HP?HP.status(data,now):null;
+  if(!st)return <section className="stack"><p className="fine">Le protocole n’est pas encore lancé. Réponds à quelques questions (1 min), puis il entre dans ton programme.</p><PTButton primary onClick={()=>go('hip','front')}>Lancer le protocole<PTIcon name="arrow" size={18}/></PTButton></section>;
+  if(st.blocked)return <section className="stack"><p className="notice warning" role="alert">{st.why}</p><PTButton primary onClick={()=>go('symptoms')}>Faire le point<PTIcon name="arrow" size={18}/></PTButton></section>;
+  const force=!!main&&['pathway','reset','muscu'].includes(main.type),real=planned.some(x=>!['warmup','care'].includes(x.type));
+  const full=force?HP.sessionPlan(PT,JP,data,{day:main.day||'A',now}):null,short=HP.routinePlan(PT,JP,data,{now}),r=real?SPL.excuse(data,'postpone',now):null;
+  const launch=plan=>{
+    if(data.draft?.status==='active'){go('session');notify('Ta séance en cours est conservée.');return;}
+    if(plan.error){notify(plan.error);return;}
+    update(s=>{const x=real?SPL.excuse(s,'postpone',now):null;return {...s,...(x&&x.ok?{calendar:x.calendar}:{}),draft:plan};});go('preview');
+  };
+  const ok=full&&!full.error;
+  return <section className="stack">
+    {r&&r.ok&&<p className="notice">{r.why}</p>}
+    {ok&&<PTButton primary onClick={()=>launch(full)}>Protocole complet · {full.estimatedMinutes} min<PTIcon name="arrow" size={18}/></PTButton>}
+    {!short.error&&<PTButton primary={!ok} onClick={()=>launch(short)}>{ok?'Juste la routine':'Routine du jour'} · {short.estimatedMinutes} min{!ok&&<PTIcon name="arrow" size={18}/>}</PTButton>}
+    {!ok&&short.error&&<p className="error" role="alert">{short.error}</p>}
+  </section>;
+}
+
 function PTMishap(props){
   const {data,update,go,notify}=props,SPL=window.SeasonPlan,RW=window.RehabWarmup,now=PT.dateKey();
   const planned=SPL?(SPL.weekSchedule(data,now,now).days.find(d=>d.date===now)?.items||[]).filter(x=>x.status==='planned'):[];
   const main=planned.find(x=>['pathway','muscu','skills','reset','vivacite','cardio'].includes(x.type))||planned[0]||null;
-  const [reason,setReason]=usePTState(['cluboff','flemme'].includes(props.id)?props.id:null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
+  const [reason,setReason]=usePTState(['cluboff','flemme','hip'].includes(props.id)?props.id:null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
   const [feel,setFeel]=usePTState(null);
   // Report de la séance prévue (si elle existe), appliqué à l'état passé en paramètre.
   const excuseIn=(s,action)=>{if(!SPL||!planned.length)return s;const r=SPL.excuse(s,action,now);return r.ok?{...s,calendar:r.calendar}:s;};
@@ -228,6 +251,7 @@ function PTMishap(props){
         <PTButton primary onClick={()=>launchPlan(ptMiniPlan(data,main,ptMishapDay(data)),'')}>Lancer mes 10 min<PTIcon name="arrow" size={18}/></PTButton>
         {planned.length>0&&<div className="button-row"><PTButton quiet onClick={()=>simple('postpone')}>Plutôt reporter</PTButton></div>}
       </section>}
+      {reason==='hip'&&<PTHipOnly {...props} planned={planned} main={main}/>}
       {reason==='rain'&&<section className="stack">
         <p className="notice">Ton terrain est couvert : la pluie ne change que la course dehors (piste) et le sable, qui passent en navettes sur le terrain. Rien n’est annulé.</p>
         {planned.length>0?<ul className="reason-list">{planned.map(x=><li key={x.key}><strong>{x.label}</strong> : {ptRainEffect(x)}.</li>)}</ul>:<p className="fine">Rien n’est prévu aujourd’hui : la pluie sera prise en compte si tu lances une séance.</p>}
