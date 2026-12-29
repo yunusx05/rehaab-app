@@ -457,7 +457,7 @@ function PTSession({
       }));
       ptScrollTo(0, 0);
     };
-    const minutes = Math.ceil(((draft.warmupMoves || []).reduce((n, m) => n + ptMoveSeconds(m), 0) || draft.warmupSeconds || 0) / 60 + PT.estimateSeconds(draft.exercises, draft.format) / 60);
+    const minutes = draft.goals && !draft.mini && window.SessionFocus ? window.SessionFocus.minutes(PT, data, draft.exercises, draft.warmupSeconds) : Math.ceil(((draft.warmupMoves || []).reduce((n, m) => n + ptMoveSeconds(m), 0) || draft.warmupSeconds || 0) / 60 + PT.estimateSeconds(draft.exercises, draft.format) / 60);
     return /*#__PURE__*/React.createElement("div", {
       className: "live-session live-ready-gate"
     }, /*#__PURE__*/React.createElement("header", {

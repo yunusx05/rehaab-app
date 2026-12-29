@@ -90,6 +90,16 @@
     if((plan.estimatedMinutes||0)+est()>max+15) return null;
     return {exercises,minutes:est()};
   }
+  // Lot 66 : un seul exercice d'abdos par séance ciblée : la famille, puis l'exercice, faits il y a le plus longtemps (jamais fait = d'abord).
+  function oldest(PT,state,{check:c={},date=today(),exclude=[],ok=()=>true}={}) {
+    const last={};(state.sessions||[]).forEach(s=>(s&&s.exercises||[]).forEach(e=>{if(e&&ALL.includes(e.id)&&((s.entries||{})[e.id]||[]).some(r=>r&&r.done)&&(!last[e.id]||s.date>last[e.id]))last[e.id]=s.date;}));
+    const lvl=level(state),{check,ctx}=context(PT,state,{...c,date}),seen=f=>FAMILIES[f].ids.map(id=>last[id]||'').sort().pop();
+    for(const f of ORDER.slice().sort((a,b)=>seen(a).localeCompare(seen(b)))){
+      const e=candidates(PT,state,f,{check,ctx,lvl,date:'',exclude}).filter(ok).sort((a,b)=>(last[a.id]||'').localeCompare(last[b.id]||'')||FAMILIES[f].ids.indexOf(a.id)-FAMILIES[f].ids.indexOf(b.id))[0];
+      if(e) return dose(PT,e,{sets:3,ctx,format:'classic'});
+    }
+    return null;
+  }
   function withFinisher(PT,state,plan,opts={}) {
     const f=finisher(PT,state,plan,opts);
     if(!f) return plan;
@@ -99,5 +109,5 @@
       estimatedMinutes:(plan.estimatedMinutes||0)+f.minutes};
   }
 
-  return {FAMILIES,ALL,count,level,workout,finisher,withFinisher};
+  return {FAMILIES,ALL,count,level,workout,finisher,oldest,withFinisher};
 });

@@ -1033,7 +1033,8 @@ function PTPreview({
   const asksPlace = typeof ptAsksPlace === 'function' && ptAsksPlace(data, {
     plan
   });
-  const minutes = plan.blockSeconds ? Math.ceil((plan.warmupSeconds + plan.blockSeconds + 60) / 60) : Math.ceil((plan.warmupSeconds + PT.estimateSeconds(plan.exercises, plan.format) + 60) / 60) + (typeof ptHipEnd === 'function' ? ptHipEnd(data, plan) : 0);
+  // Lot 66 : séance construite sur les objectifs : même durée réelle ici que sur l'accueil.
+  const minutes = plan.goals && !plan.mini && window.SessionFocus ? window.SessionFocus.minutes(PT, data, plan.exercises, plan.warmupSeconds) : plan.blockSeconds ? Math.ceil((plan.warmupSeconds + plan.blockSeconds + 60) / 60) : Math.ceil((plan.warmupSeconds + PT.estimateSeconds(plan.exercises, plan.format) + 60) / 60) + (typeof ptHipEnd === 'function' ? ptHipEnd(data, plan) : 0);
   return /*#__PURE__*/React.createElement("div", {
     className: "visual-preview"
   }, /*#__PURE__*/React.createElement(PTPageHead, {

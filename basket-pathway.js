@@ -217,6 +217,7 @@
   function courtLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.BasketProfile) return g.BasketProfile;try{return typeof require==='function'?require('./basket-profile.js'):null;}catch(e){return null;}}
   function rehabLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.RehabWarmup) return g.RehabWarmup;try{return typeof require==='function'?require('./rehab-warmup.js'):null;}catch(e){return null;}}
 
+  function focusLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.SessionFocus) return g.SessionFocus;try{return typeof require==='function'?require('./session-focus.js'):null;}catch(e){return null;}}
   function hipLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.HipProtocol) return g.HipProtocol;try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}}
 
   // Résout une séance du parcours contre le catalogue réel : matériel, niveau, douleurs, poste, bilan athlétique.
@@ -293,7 +294,8 @@
     if(!swapped.length&&!dropped.length) return {...plan,...(home?{check:homeCheck,atHome:true}:{}),exercises:out,placeMoves:0};
     const skills=plan.exercises.filter(e=>e.skillBlock).length;
     const note=`Séance à la maison, sans passer par le terrain${swapped.length?` : ${swapped.join(', ')}`:''}${dropped.length?`. ${home?'Retiré aujourd’hui':`Retiré ici, fait au terrain${skills?' (dribble, sprints)':''}`} : ${dropped.length} exercice${dropped.length>1?'s':''}`:''}.${home?' Même travail en petit espace : départs et freinages sur place.':' Les sprints et le dribble ont leurs jours de terrain (vivacité, navettes, skills, club).'}`;
-    const est=PT.estimateSeconds?Math.round(PT.estimateSeconds(out,'classic')/60)+Math.round((plan.warmupSeconds||0)/60):plan.estimatedMinutes;
+    const FO=plan.goals?focusLib():null;
+    const est=FO?FO.minutes(PT,state,out,plan.warmupSeconds):PT.estimateSeconds?Math.round(PT.estimateSeconds(out,'classic')/60)+Math.round((plan.warmupSeconds||0)/60):plan.estimatedMinutes;
     return {...plan,...(home?{check:homeCheck,atHome:true}:{}),exercises:out,placeMoves:0,homeOnly:true,skillBlockMinutes:skills?0:plan.skillBlockMinutes,estimatedMinutes:Math.min(plan.estimatedMinutes||est,est),reasons:[...(plan.reasons||[]).filter(r=>!/^(Bloc explosivité en début de séance|Terrain d’abord|Soin de la zone d’abord|Toute la séance sur le terrain|Bloc skills)/.test(r)&&!HOME_NOTE.test(r)),note]};
   }
   function groupByPlace(PT,state,plan,{pull=e=>e.primer||['kiné','soin','vivacité'].includes(e.pathwayRole)}={}){
@@ -391,6 +393,9 @@
     const BW=(typeof globalThis!=='undefined'&&globalThis.BodyWeight)||(()=>{try{return typeof require==='function'?require('./body-weight.js'):null;}catch(e){return null;}})();
     const heavy=!!(BW&&BW.cautious(state));
     const bikeFirst=ids=>heavy&&ids.some(id=>/^run/.test(id))?[...ids.filter(id=>/^bike/.test(id)),...ids.filter(id=>!/^bike/.test(id))]:ids;
+    // Lot 66 : objectifs connus (dossier) : la séance est construite pour eux, plus courte. Une vraie douleur (3/10 ou plus) garde la séance avec soin complet.
+    const FO=focusLib(),brief=FO&&(!minutes||minutes>=45)&&!pains.some(x=>!x.gene)?FO.brief(state):null;
+    if(brief) {const made=focused(brief);if(made) return made;}
     // Bloc explosivité d'abord : il fait partie des mouvements clés, jamais retiré pour gagner du temps.
     const primed=((primers[step.id]||{})[day.key]||[]).map(slot=>resolve(slot,true)).filter(Boolean).map(e=>({...e,primer:true,sideNote:e.sideNote||'Bloc explosivité : à fond mais propre, récupération complète. Arrête dès que la vitesse baisse.'}));
     day.slots.forEach((slot,i)=>{const pick=arch[`${step.id}${day.key}${i}`];const s0=pick&&!slot.pos?{...slot,ids:[pick,...slot.ids.filter(x=>x!==pick)]}:slot;const s=s0.pos||s0.role!=='cardio'?s0:{...s0,ids:bikeFirst(s0.ids)};const e=resolve(s,i<3);if(e){if(pick&&e.id===pick)e.architect=true;exercises.push(e);}});
@@ -496,6 +501,75 @@
     const CORE=(typeof globalThis!=='undefined'&&globalThis.BasketCore)||(()=>{try{return typeof require==='function'?require('./basket-core.js'):null;}catch(e){return null;}})();
     const withCore=out=>CORE&&(!minutes||minutes>=45)?CORE.withFinisher(PT,state,out,{date:check.date}):out;
     return withCore({id:uid(),title:`${step.short} · ${day.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',exercises,check,reasons:reasons.concat(changes),warmupSeconds:warmSeconds,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+60+warmSeconds)/60),status:'preview',entries:{},createdAt:new Date().toISOString()});
+    // Lot 66 : séance ciblée (session-focus.js dit quoi, ici on choisit avec les mêmes filtres : matériel, douleurs, lieu).
+    function focused(b) {
+      const full=FO.fullBody(state,check.date),info=FO.dayInfo(state,day.key,check.date),block=Math.floor(sessionsInStep(p).length/8);
+      const home=homeDay(state,check.date),indoor=home||courtAway(state),quiet=home&&!!(state.calendar&&state.calendar.homeQuiet);
+      // Récupération du jour (3 clubs d'affilée, gêne la veille) : pas de saut ici, la place va à un autre exercice.
+      const calm=!!(TLib&&TLib.recovery&&TLib.recovery(state,check.date).avoidImpact);
+      const here=e=>usable(e)&&!(calm&&e.impact)&&(!indoor||placeOf(e)==='in')&&(!home||!PT.fitsHome||PT.fitsHome(e))&&!(quiet&&e.impact);
+      const HP=hipLib(),hip=HP?HP.status(state,check.date):null,hipOn=!!(hip&&!hip.blocked&&!hip.light);
+      const CORE=(typeof globalThis!=='undefined'&&globalThis.BasketCore)||(()=>{try{return typeof require==='function'?require('./basket-core.js'):null;}catch(e){return null;}})();
+      const carePains=hipOn?pains.filter(x=>x.region!=='hip'):pains,RW=carePains.length?rehabLib():null;
+      const care=RW?RW.careBlock(PT,PP,state,{pains:carePains,check,minutes:minutes||60}):null,cared=!!(care&&(care.head.length||care.tail.length));
+      const list=[],has=id=>list.some(e=>e.id===id)||cared&&[...care.head,...care.tail].some(e=>e.id===id);
+      const track=athletic&&AP.kneeTrack?AP.kneeTrack(athletic):null;
+      const make=(e,s)=>{
+        const x={...PT.makePrescription(e,'classic',check.minutes,ctx),sets:s.sets,minSets:Math.min(s.min,s.sets),rank:s.rank,pathwayRole:s.role,key:s.rank>=60,...(s.goal?{goal:s.goal}:{})};
+        if(s.rest) x.rest=Math.max(s.rest,0);
+        if(e.measure==='seconds'){x.seconds=s.seconds||Math.min(30,e.seconds||30);if(s.explosive){x.sets=3;x.minSets=2;x.rest=45;}}
+        else if(s.reps){x.targetMin=s.reps;x.targetMax=s.reps;}
+        if(s.explosive) Object.assign(x,{primer:true,rest:Math.min(x.rest,75),sideNote:'Bloc explosivité : à fond mais propre, récupération complète. Arrête dès que la vitesse baisse.'});
+        return x;
+      };
+      FO.slots(b,{day:day.key,full,step:step.id,week,block}).forEach(s=>{
+        if(cared&&['prévention','kiné'].includes(s.role)) return;
+        if(s.kind==='core'){const pair=hipPair();list.push(...pair);const e=coreSlot(s);if(e)list.push(e);return;}
+        // Protocole hanche actif : sa paire est la prévention du jour. Mollets et arrière de cuisse sortent en premier si le temps manque, jamais le genou.
+        if(hipOn&&['calf','ham'].includes(s.kind)&&s.role==='prévention')s={...s,rank:Math.min(s.rank,52)};
+        if(s.kind==='align'&&!track){s={...s,ids:FO.LISTS.ham,role:'prévention'};}
+        const ids=s.kind==='align'&&track?AP.alignLists[track.dir]:s.ids,ok=ids.map(find).filter(e=>here(e)&&!has(e.id));
+        const e=(s.vary?FO.rotate(ok,block,s.shift):ok)[0];
+        if(!e){if(!s.optional&&s.rank>=80)changes.push(`${s.role} : aucun mouvement compatible aujourd’hui (matériel ou douleur).`);return;}
+        const x=make(e,s);
+        if(s.role==='kiné') Object.assign(x,{kineSource:'alignment'},alignSide(e,{source:'alignment',side:track.side}));
+        list.push(x);
+      });
+      // Le protocole reste entier : ses deux exercices de renforcement enchaînés, jamais retirés pour gagner du temps.
+      // Jours A et B : sa paire de gainage ; jour C : une paire de hanche, différente à chaque passage.
+      function hipPair() {
+        if(!hipOn) return [];
+        const set=HP.PAIRS[hip.cycle],n=sessionsInStep(p).filter(c=>c.day===day.key&&c.date>=hip.startedAt).length,out=[],fams=new Set(list.map(e=>HP.familyOf(e.id)));
+        (day.key==='C'?set.hip[n%set.hip.length]:set.core[day.key]).forEach(m=>{
+          const e=fams.has(HP.familyOf(m.ids[0]))?null:m.ids.map(find).find(e=>here(e)&&!has(e.id)&&!out.some(x=>x.id===e.id));
+          if(e){fams.add(HP.familyOf(e.id));out.push({...make(e,{role:day.key==='C'?'hanche':'gainage',rank:85,min:2,sets:2,reps:m.reps||e.min,seconds:m.seconds,goal:'injury'}),hip:true});}
+        });
+        out.forEach((x,i)=>{x.rest=i<out.length-1?20:60;});
+        return out;
+      }
+      function coreSlot(s) {
+        if(state.preferences&&state.preferences.coreFinisher===false) return null;
+        const e=CORE&&CORE.oldest?CORE.oldest(PT,state,{check,date:check.date,exclude:list.map(x=>x.id),ok:x=>here(x)&&placeOf(x)==='in'}):null;
+        return e?{...e,sets:s.sets,minSets:s.min,rank:s.rank,pathwayRole:'gainage',key:false,coreBlock:true}:null;
+      }
+      if(list.length<4) return null;
+      list.sort((x,y)=>(x.pathwayRole==='souffle')-(y.pathwayRole==='souffle'));
+      let legNote=null;const weak=athletic&&AP.weakLeg?AP.weakLeg(athletic):null;
+      if(weak){const side=AP.sideLabel(weak.side);list.filter(e=>e.unilateral&&!e.sideNote&&['squat','hinge','calf'].includes(e.pattern)).forEach(e=>{e.sideNote=`Commence par la jambe ${side}, puis termine par une série de plus sur la jambe ${side} seule.`;legNote=`Jambe ${side} en retrait : elle commence, et fait une série de plus sur les exercices à une jambe.`;});}
+      const warm=hip&&!hip.blocked?Math.max(240,HP.seconds(HP.warmup(PT,PP,state,{now:check.date,check,external:day.key==='B',jumps:list.some(e=>e.impact)}))):300;
+      const all=cared?[...care.head.map(e=>({...e,rank:95,minSets:e.sets})),...list,...care.tail.map(e=>({...e,rank:95,minSets:e.sets}))]:list;
+      const max=Math.min(minutes||FO.TARGET_MINUTES,Number(state.dossier.answers.maxMinutes)||FO.TARGET_MINUTES);
+      const out=FO.fit(PT,state,all.map(e=>heavy&&(e.pattern==='jump'||e.impact)&&e.sets>3?{...e,sets:3}:e),warm,max);
+      const exercises=out.exercises.map(({rank,minSets,...e})=>e);
+      const deload=doseIndex(week,4)===3;
+      const reasons=[FO.reason(b,{full}),`Étape ${step.id} · ${step.name}, semaine ${week}${week>step.minWeeks?' (consolidation)':''}.`,`${exercises.length} exercices au lieu d’une dizaine, avec plus de séries sur les principaux. Durée réelle : retour au calme et installation compris, d’après tes dernières séances.`,
+        ...(deload?['Semaine allégée : moins de séries pour assimiler le travail.']:[]),...(cared?[care.note]:[]),
+        ...(pains.some(x=>x.gene)?['Gêne légère (2/10 ou moins) : sauts et sprints gardés, le soin de la zone reste dans la séance.']:[]),
+        ...(hip&&!hip.blocked?[`Protocole hanche, semaine ${hip.week} : il fait l’échauffement${exercises.some(e=>e.hip)?`, et ${exercises.filter(e=>e.hip).map(e=>e.name).join(', ')} dans la séance`:''}.${hip.why?` ${hip.why}`:''}`]:[]),
+        ...(legNote&&exercises.some(e=>e.sideNote&&e.unilateral)?[legNote]:[]),...step.rules.filter(r=>!/^Semaine 4/.test(r)),...changes];
+      return {id:uid(),title:`${step.short} · ${info.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',goals:b.order.slice(0,3),fullBody:full,exercises,check,reasons,
+        warmupSeconds:warm,estimatedMinutes:FO.minutes(PT,state,exercises,warm),status:'preview',entries:{},createdAt:new Date().toISOString()};
+    }
   }
 
   // Exercice d'alignement du genou (bloc kiné) : le côté concerné en premier, avec une série de plus pour lui.

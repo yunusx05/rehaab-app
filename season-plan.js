@@ -21,6 +21,7 @@
   const isDay = v => typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v));
   const lib = (name,file) => {const g=typeof globalThis!=='undefined'?globalThis:{};if(g[name])return g[name];try{return typeof require==='function'?require(file):null;}catch(e){return null;}};
   const BPL = () => lib('BasketPathway','./basket-pathway.js');
+  const FOL = () => lib('SessionFocus','./session-focus.js');
   const PDL = () => lib('PlayerDossier','./player-dossier.js');
   const PTL = () => lib('PersonalTraining','./personal-engine.js');
   const SKL = () => lib('BasketSkills','./basket-skills.js');
@@ -367,6 +368,9 @@
       const used=(m===base?first:queue).slice(0,n);queue=[...queue.filter(x=>!used.includes(x)),...used];
       m=at(m,7);picks=queue.slice(0,count);
     }
+    // Lot 66 : corps entier : toutes les séances se valent pour les jambes, la plus ancienne passe en premier dans la semaine (sinon A revenait chaque lundi).
+    const FO=FOL(),info=FO&&FO.dayInfo(state,'A',monday);
+    if(info&&info.full) return picks;
     return days.filter(x=>picks.includes(x));
   }
 
@@ -384,7 +388,9 @@
     const cur=built.current.id;
     if(BP&&(p||cur.startsWith('dev'))){
       const step=BP.stepById(p?p.step:BP.steps.length);
-      step.days.forEach(d=>out.push({key:`P${d.key}`,type:'pathway',day:d.key,label:d.name.toLowerCase().startsWith(step.short.toLowerCase())?d.name:`${step.short} · ${d.name}`,legs:legLoad(PT,d.slots.map(s=>s.ids[0]))>=2?'heavy':'light',minutes:Math.min(Number(a.maxMinutes)||45,45),physical:true}));
+      // Lot 66 : séance construite sur les objectifs : son nom et sa charge de jambes suivent la semaine (corps entier = jambes à chaque fois).
+      const FO=p?FOL():null,infoOf=k=>FO?FO.dayInfo(state,k,monday):null;
+      step.days.forEach(d=>{const f=infoOf(d.key),name=f?f.name:d.name;out.push({key:`P${d.key}`,type:'pathway',day:d.key,label:name.toLowerCase().startsWith(step.short.toLowerCase())?name:`${step.short} · ${name}`,legs:f?f.legs:legLoad(PT,d.slots.map(s=>s.ids[0]))>=2?'heavy':'light',minutes:Math.min(Number(a.maxMinutes)||45,45),physical:true});});
     }
     const prog=state.program&&state.program.status==='active'?state.program:null;
     if(prog) for(let i=0;i<Math.min(3,Number(prog.daysPerWeek)||2);i++) out.push({key:`M${i+1}`,type:'muscu',label:'Muscu complémentaire',legs:'light',minutes:Math.min(max,Number(prog.minutes)||45),physical:true,extra:true});
@@ -451,6 +457,9 @@
     const a=state.dossier&&state.dossier.answers||{};
     return Math.max(1,Math.min(6,Number(a.sessions)||Number(state.profile&&state.profile.weeklyTarget)||3));
   }
+
+  // Lot 66 : séances de force prévues la semaine de cette date (rythme durable, sinon l'objectif hebdomadaire).
+  function forceCount(state,date=today()) {const w=rhythmWeek(state,date);return w?w.force:target(state);}
 
   // Règles de placement (conventions courantes, voir COACH-SOURCES.md).
   // relax (lot 44, circuit seulement) : règles de confort qu'on accepte d'enfreindre, avec l'alerte, plutôt que de faire disparaître le circuit.
@@ -1046,5 +1055,5 @@
     return state;
   }
 
-  return {DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,placeOpen,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
+  return {forceCount,DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,placeOpen,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
 });
