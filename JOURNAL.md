@@ -636,6 +636,7 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Squat, soulevé de terre, développé et tirage principaux gardés ; le reste change toutes les 8 séances. Un exercice d'abdos par séance, celui fait il y a le plus longtemps.
 - Répétitions fixes (8, puis 6) : « Fait » note l'objectif exact, la charge peut monter.
 - Une variante qui revient après 3 à 8 semaines garde sa charge si le même geste a été chargé deux fois entre-temps.
+- Protocole hanche entier (sa demande) : échauffement complet et ses deux exercices de renforcement dans chaque séance de force. Mollets et arrière de cuisse sortent en premier si le temps manque. 6 à 8 exercices quand il est actif.
 - Avant le club : 4 à 8 sauts le 1er et le 3e jour, 4 à 6 départs le 2e. Retirés avec une douleur, une gêne la veille ou un match proche.
 - Objectifs modifiés dans le profil joueur : recopiés dans le dossier.
 - Tests : `tests/seances-ciblees.spec.cjs`.

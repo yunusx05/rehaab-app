@@ -524,7 +524,9 @@
       };
       FO.slots(b,{day:day.key,full,step:step.id,week,block}).forEach(s=>{
         if(cared&&['prévention','kiné'].includes(s.role)) return;
-        if(s.kind==='core'){const e=coreSlot(s);if(e)list.push(e);return;}
+        if(s.kind==='core'){const pair=hipPair();list.push(...pair);const e=coreSlot(s);if(e)list.push(e);return;}
+        // Protocole hanche actif : sa paire est la prévention du jour. Mollets et arrière de cuisse sortent en premier si le temps manque, jamais le genou.
+        if(hipOn&&['calf','ham'].includes(s.kind)&&s.role==='prévention')s={...s,rank:Math.min(s.rank,52)};
         if(s.kind==='align'&&!track){s={...s,ids:FO.LISTS.ham,role:'prévention'};}
         const ids=s.kind==='align'&&track?AP.alignLists[track.dir]:s.ids,ok=ids.map(find).filter(e=>here(e)&&!has(e.id));
         const e=(s.vary?FO.rotate(ok,block,s.shift):ok)[0];
@@ -533,15 +535,20 @@
         if(s.role==='kiné') Object.assign(x,{kineSource:'alignment'},alignSide(e,{source:'alignment',side:track.side}));
         list.push(x);
       });
+      // Le protocole reste entier : ses deux exercices de renforcement enchaînés, jamais retirés pour gagner du temps.
+      // Jours A et B : sa paire de gainage ; jour C : une paire de hanche, différente à chaque passage.
+      function hipPair() {
+        if(!hipOn) return [];
+        const set=HP.PAIRS[hip.cycle],n=sessionsInStep(p).filter(c=>c.day===day.key&&c.date>=hip.startedAt).length,out=[],fams=new Set(list.map(e=>HP.familyOf(e.id)));
+        (day.key==='C'?set.hip[n%set.hip.length]:set.core[day.key]).forEach(m=>{
+          const e=fams.has(HP.familyOf(m.ids[0]))?null:m.ids.map(find).find(e=>here(e)&&!has(e.id)&&!out.some(x=>x.id===e.id));
+          if(e){fams.add(HP.familyOf(e.id));out.push({...make(e,{role:day.key==='C'?'hanche':'gainage',rank:85,min:2,sets:2,reps:m.reps||e.min,seconds:m.seconds,goal:'injury'}),hip:true});}
+        });
+        out.forEach((x,i)=>{x.rest=i<out.length-1?20:60;});
+        return out;
+      }
       function coreSlot(s) {
         if(state.preferences&&state.preferences.coreFinisher===false) return null;
-        const base={role:'gainage',rank:s.rank,min:s.min,sets:s.sets};
-        // Protocole hanche actif : jours A et C, un exercice de sa paire de gainage (un différent à chaque passage). Jour B : les abdos.
-        if(hipOn&&day.key!=='B'){
-          const pair=HP.PAIRS[hip.cycle].core[day.key==='C'?'B':'A'],n=sessionsInStep(p).filter(c=>c.day===day.key).length;
-          const m=[...pair.slice(n%pair.length),...pair.slice(0,n%pair.length)].map(m=>({m,e:m.ids.map(find).find(e=>here(e)&&!has(e.id))})).find(x=>x.e);
-          if(m) return {...make(m.e,{...base,sets:Math.min(s.sets,2),reps:m.m.reps,seconds:m.m.seconds}),hip:true,rest:45};
-        }
         const e=CORE&&CORE.oldest?CORE.oldest(PT,state,{check,date:check.date,exclude:list.map(x=>x.id),ok:x=>here(x)&&placeOf(x)==='in'}):null;
         return e?{...e,sets:s.sets,minSets:s.min,rank:s.rank,pathwayRole:'gainage',key:false,coreBlock:true}:null;
       }
@@ -549,7 +556,7 @@
       list.sort((x,y)=>(x.pathwayRole==='souffle')-(y.pathwayRole==='souffle'));
       let legNote=null;const weak=athletic&&AP.weakLeg?AP.weakLeg(athletic):null;
       if(weak){const side=AP.sideLabel(weak.side);list.filter(e=>e.unilateral&&!e.sideNote&&['squat','hinge','calf'].includes(e.pattern)).forEach(e=>{e.sideNote=`Commence par la jambe ${side}, puis termine par une série de plus sur la jambe ${side} seule.`;legNote=`Jambe ${side} en retrait : elle commence, et fait une série de plus sur les exercices à une jambe.`;});}
-      const warm=hip&&!hip.blocked?Math.max(240,Math.min(360,HP.seconds(HP.warmup(PT,PP,state,{now:check.date,check,external:day.key==='B',jumps:list.some(e=>e.impact),max:360})))):300;
+      const warm=hip&&!hip.blocked?Math.max(240,HP.seconds(HP.warmup(PT,PP,state,{now:check.date,check,external:day.key==='B',jumps:list.some(e=>e.impact)}))):300;
       const all=cared?[...care.head.map(e=>({...e,rank:95,minSets:e.sets})),...list,...care.tail.map(e=>({...e,rank:95,minSets:e.sets}))]:list;
       const max=Math.min(minutes||FO.TARGET_MINUTES,Number(state.dossier.answers.maxMinutes)||FO.TARGET_MINUTES);
       const out=FO.fit(PT,state,all.map(e=>heavy&&(e.pattern==='jump'||e.impact)&&e.sets>3?{...e,sets:3}:e),warm,max);
@@ -561,7 +568,7 @@
         ...(hip&&!hip.blocked?[`Protocole hanche, semaine ${hip.week} : il fait l’échauffement${exercises.some(e=>e.hip)?`, et ${exercises.filter(e=>e.hip).map(e=>e.name).join(', ')} dans la séance`:''}.${hip.why?` ${hip.why}`:''}`]:[]),
         ...(legNote&&exercises.some(e=>e.sideNote&&e.unilateral)?[legNote]:[]),...step.rules.filter(r=>!/^Semaine 4/.test(r)),...changes];
       return {id:uid(),title:`${step.short} · ${info.name}`,source:'pathway',pathwayId:p.id,pathwayStep:step.id,pathwayWeek:week,pathwayDay:day.key,focus:'muscle',format:'classic',goals:b.order.slice(0,3),fullBody:full,exercises,check,reasons,
-        warmupSeconds:warm,warmupMax:360,estimatedMinutes:FO.minutes(PT,state,exercises,warm),status:'preview',entries:{},createdAt:new Date().toISOString()};
+        warmupSeconds:warm,estimatedMinutes:FO.minutes(PT,state,exercises,warm),status:'preview',entries:{},createdAt:new Date().toISOString()};
     }
   }
 

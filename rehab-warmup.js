@@ -539,7 +539,7 @@
     // Lot 62 : protocole hanche actif : l'échauffement des séances de force est celui du protocole (8 min au plus, jamais plus long que prévu).
     const HP=hipLib();
     if(HP&&HP.STRENGTH.includes(plan.source)&&budget>0&&!plan.warmupSkipped) {
-      const w=HP.warmup(PT,JP,state,{now:date,check:plan.check,jumps,external:plan.pathwayDay==='B',short:budget<=150||!!(plan.check&&plan.check.minutes<=20),max:plan.warmupMax?plan.warmupMax:plan.source==='pathway'?HP.WARMUP_MAX:Math.min(HP.WARMUP_MAX,Math.max(240,budget)),exclude:list.map(e=>e.id)});
+      const w=HP.warmup(PT,JP,state,{now:date,check:plan.check,jumps,external:plan.pathwayDay==='B',short:budget<=150||!!(plan.check&&plan.check.minutes<=20),max:plan.source==='pathway'?HP.WARMUP_MAX:Math.min(HP.WARMUP_MAX,Math.max(240,budget)),exclude:list.map(e=>e.id)});
       if(w.length>=3) warmup=w;
     }
     if(budget>0&&!plan.warmupSkipped&&!warmup.length) {

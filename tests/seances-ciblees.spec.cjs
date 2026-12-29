@@ -28,6 +28,17 @@ test('semaine de club : corps entier, 5 à 7 exercices, 3 ou 4 séries sur les p
   expect(plan(joueur(),'A').exercises.find(e=>e.id==='db-squat').sets).toBe(4);
 });
 
+test('protocole hanche actif : échauffement complet et ses deux exercices dans chaque séance, sans dépasser la durée',()=>{
+  const HP=require('../hip-protocol.js');
+  for(const off of [[],OFF]) for(const step of [2,3,4]) for(const k of ['A','B','C']) for(const start of [day(0),day(-21)]){
+    const s=joueur();s.calendar.clubOff=off;s.pathway.step=step;s.hipProtocol={active:true,startedAt:start,where:'front',side:'right',checks:[{date:day(0),squat:2}],weeks:6,reviews:[]};
+    const p=plan(s,k,day(0),step),tag=`${off.length}${step}${k}${start}`,full=at(day(0),()=>HP.warmup(PT,JP,s,{now:day(0),check:p.check,external:k==='B',jumps:p.exercises.some(e=>e.impact)}));
+    const w=at(day(0),()=>RW.sessionRoutines(PT,JP,s,p,{date:day(0)}).warmup);
+    expect(p.exercises.filter(e=>e.hip).length,tag).toBe(2);expect(w.map(e=>`${e.id}${e.seconds}`),tag).toEqual(full.map(e=>`${e.id}${e.seconds}`));
+    expect(p.exercises.length,tag).toBeLessThanOrEqual(8);expect(p.estimatedMinutes,tag).toBeLessThanOrEqual(47);
+  }
+});
+
 test('semaine sans club : trois séances différentes, jambes, haut du corps, appuis',()=>{
   const s=joueur();s.calendar.clubOff=OFF;
   const [a,b,c]=['A','B','C'].map(k=>plan(s,k));
