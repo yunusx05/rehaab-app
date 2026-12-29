@@ -592,7 +592,7 @@ function ptCoachAdapt(state, check, base, c, plan) {
       why: plan.why
     },
     reasons,
-    estimatedMinutes: Math.ceil((PT.estimateSeconds(exercises, 'classic') + (base.warmupSeconds || 0) + 60) / 60)
+    estimatedMinutes: base.goals && window.SessionFocus ? window.SessionFocus.minutes(PT, state, exercises, base.warmupSeconds) : Math.ceil((PT.estimateSeconds(exercises, 'classic') + (base.warmupSeconds || 0) + 60) / 60)
   };
   // Lot 38 : le soin ajouté par le coach (en tête et en fin) ne doit pas recasser l'ordre terrain → intérieur : on regroupe à nouveau.
   const BPg = window.BasketPathway;

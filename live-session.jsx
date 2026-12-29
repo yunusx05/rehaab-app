@@ -141,7 +141,7 @@ function PTSession({data,update,go,notify}) {
     const next=first?ptRoutineTemplate(first,'warmup'):draft.warmupSeconds>0?{seconds:draft.warmupSeconds,label:'Échauffement',kind:'warmup'}:null;
     // Sans échauffement, on part directement sur le premier exercice (toujours après le « Prépare-toi »).
     const getReady=()=>{say(`C’est parti pour ${draft.title}. Prépare-toi.`);setDraft(d=>({...d,ready:true,...(next?{}:{warmupDone:true,blockTimer:d.blockSeconds?ptTimer(d.blockSeconds,`Bloc ${d.format.toUpperCase()}`,'block'):null}),clockStarted:Date.now(),stageElapsed:0,stageStarted:Date.now(),timer:ptReady(next||ptWorkTemplate(d.exercises[0]))}));ptScrollTo(0,0);};
-    const minutes=Math.ceil(((draft.warmupMoves||[]).reduce((n,m)=>n+ptMoveSeconds(m),0)||draft.warmupSeconds||0)/60+PT.estimateSeconds(draft.exercises,draft.format)/60);
+    const minutes=draft.goals&&!draft.mini&&window.SessionFocus?window.SessionFocus.minutes(PT,data,draft.exercises,draft.warmupSeconds):Math.ceil(((draft.warmupMoves||[]).reduce((n,m)=>n+ptMoveSeconds(m),0)||draft.warmupSeconds||0)/60+PT.estimateSeconds(draft.exercises,draft.format)/60);
     return <div className="live-session live-ready-gate">
       <header className="live-topbar"><button className="icon-button" aria-label="Revenir à l’accueil" onClick={()=>go('today')}><PTIcon name="back"/></button><div className="live-position"><span className="eyebrow">Avant de commencer</span><strong>Prêt ?</strong></div><span className="live-topbar-spacer"/></header>
       <div className="ready-hero"><h1>{draft.title}</h1><div className="ready-score"><div><strong>{minutes}</strong><span>min environ</span></div><div><strong>{draft.exercises.length}</strong><span>exercices</span></div></div></div>

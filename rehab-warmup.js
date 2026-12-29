@@ -494,12 +494,18 @@
     while(PT.estimateSeconds(exercises,'classic')>w.minutes*60+r.extra&&exercises.some(trimmable)) exercises.forEach(e=>{if(trimmable(e))e.seconds=Math.max(20,e.seconds-10);});
     if(exercises.length<3) return {error:'Pas assez de mouvements compatibles aujourd’hui. Vérifie tes douleurs et ton matériel.'};
     exercises.unshift(...hip);
+    // Lot 66 : objectif détente ou vitesse : une petite dose en fin d'échauffement, quand le corps est chaud. Elle remplace le dernier geste rapide.
+    const FO=w.id==='practice'?focusLib():null,cd=FO?FO.clubDose(PT,state,date):null;let doseNote=null;
+    if(cd){const ctxD=PT.context(state,check),e=cd.ids.map(i=>PT.allExercises(state).find(x=>x.id===i)).find(x=>x&&x.id!=='home-sprint'&&x.measure!=='seconds'&&!exercises.some(y=>y.id===x.id)&&PT.allowed(x,state,check,ctxD)&&(!JP||JP.tolerates(x,safety.active)));
+      if(e){exercises.push({...PT.makePrescription(e,'classic',10,ctxD),sets:cd.sets,rest:cd.rest,targetMin:cd.reps,targetMax:cd.reps,min:cd.reps,max:cd.reps,role:'warmup',fixed:true,goal:cd.goal,clubDose:cd.kind,sideNote:'À fond mais propre. Une gêne au genou ou à la hanche : saute cet exercice.'});
+        doseNote=`Ton objectif « ${FO.GOALS[cd.goal].toLowerCase()} » : ${cd.sets} × ${cd.reps} « ${e.name} », palier ${cd.level} sur 3. La dose monte quand tu l’as faite 4 fois, puis 8.`;}}
     const reasons=w.id==='barefoot'?['Pieds nus : les gros orteils, les chevilles et les genoux bougent mieux sans chaussures. On prépare le pied avant le terrain.','Orteils, cheville au-delà des orteils, mini-rebonds genou verrouillé, puis quadriceps tenus 60 secondes. Chaussures ensuite.','Sol propre et sans risque pour les pieds. Rebonds seulement s’ils ne font pas mal.']
       :w.id==='after-match-iso'?['Après match : des positions tenues sous tension, en plus des étirements. La mobilité, c’est aussi de la force.','Isométriques de 30 à 45 secondes, sans aller jusqu’à l’épuisement. Ils calment souvent le tendon du genou.','Puis trois étirements tenus et une minute de respiration.']
       :w.id==='activation'?['Activation : on réveille les muscles qui tiennent le genou et la cheville (pied, mollets, fessiers, adducteurs) avant de leur demander de sauter.','Ordre fixe : mobilité → pied → hanche → équilibre sur une jambe → effort tenu → petits rebonds. Chaque côté travaille seul.','À faire avant une séance de jambes, un entraînement ou un match, ou seule les jours de repos pour garder des jambes vivantes.']
       :w.id==='practice'?['Échauffement de Louis Bourlier, dans son ordre : mobilité, muscles, tendons, cardio, puis système nerveux. Environ 13 minutes.','Mêmes mouvements à chaque fois : tu le connais par cœur, tu le fais vite et bien, même seul au gymnase.','Les sauts montent en intensité à la fin : le corps est prêt quand l’entraînement commence.']
       :cool?['Retour au calme : le cœur redescend, puis des étirements tenus 30 à 45 secondes, sans forcer.','Les étirements tenus vont après l’effort : avant, ils peuvent faire perdre un peu de force et de détente.']
       :['Échauffement basket : on monte en température, on mobilise en étirements dynamiques, on active, puis on finit par des appuis et des sauts.','Les échauffements neuromusculaires de ce type réduisent les blessures de genou et de cheville chez les basketteurs. Les étirements tenus seuls, eux, ne les préviennent pas.','Les mouvements changent chaque jour : même structure, jamais la même routine.'];
+    if(doseNote) reasons.unshift(doseNote);
     if(hip.length) reasons.unshift('Protocole hanche : la routine du jour ouvre l’échauffement, puis tu montes en intensité. Pressé ? Fais-la chez toi avant de partir : elle ne sera plus dans l’échauffement.');
     if(w.id==='legs') reasons.push('Avant ta première série lourde : une poussée isométrique de 10 secondes à fond (contre une barre bloquée ou un mur) réveille les muscles.');
     if(w.id==='match') reasons.push('Deux isométriques de 35 secondes avant les sauts : les tendons du genou et du mollet sont prêts, sans fatigue (GBG).');
@@ -518,6 +524,7 @@
     moves:['hip-flexor','calf-stretch'],coordination:['calf-stretch','forearm-stretch'],handle:['forearm-stretch','calf-stretch'],react:['calf-stretch','quad-stretch'],
     push:['doorway-chest','triceps-stretch','cross-body'],pull:['lat-stretch','cross-body','neck-stretch'],arms:['forearm-stretch','triceps-stretch'],core:['cobra','lying-twist','childs-pose'],shoot:['forearm-stretch','cross-body','triceps-stretch']};
   const ROUTINE_SKIP = ['rehab','warmup','recovery','quick'];
+  function focusLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.SessionFocus) return g.SessionFocus;try{return typeof require==='function'?require('./session-focus.js'):null;}catch(e){return null;}}
   function hipLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.HipProtocol) return g.HipProtocol;try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}}
   function sessionRoutines(PT,JP,state,plan,{date=today()}={}) {
     // Lot 65 : « Que le protocole hanche » arrive avec son propre échauffement.
@@ -532,7 +539,7 @@
     // Lot 62 : protocole hanche actif : l'échauffement des séances de force est celui du protocole (8 min au plus, jamais plus long que prévu).
     const HP=hipLib();
     if(HP&&HP.STRENGTH.includes(plan.source)&&budget>0&&!plan.warmupSkipped) {
-      const w=HP.warmup(PT,JP,state,{now:date,check:plan.check,jumps,external:plan.pathwayDay==='B',short:budget<=150||!!(plan.check&&plan.check.minutes<=20),max:plan.source==='pathway'?HP.WARMUP_MAX:Math.min(HP.WARMUP_MAX,Math.max(240,budget)),exclude:list.map(e=>e.id)});
+      const w=HP.warmup(PT,JP,state,{now:date,check:plan.check,jumps,external:plan.pathwayDay==='B',short:budget<=150||!!(plan.check&&plan.check.minutes<=20),max:plan.warmupMax?plan.warmupMax:plan.source==='pathway'?HP.WARMUP_MAX:Math.min(HP.WARMUP_MAX,Math.max(240,budget)),exclude:list.map(e=>e.id)});
       if(w.length>=3) warmup=w;
     }
     if(budget>0&&!plan.warmupSkipped&&!warmup.length) {

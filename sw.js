@@ -1,4 +1,4 @@
-const CACHE = 'rehaab-v118-hanche';
+const CACHE = 'rehaab-v119-objectifs';
 const PRECACHE = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const PRECACHE = [
   './exercise-media.js',
   './drill-sources.js',
   './hip-protocol.js',
+  './session-focus.js',
   './rehab-warmup.js',
   './compiled/rehab-components.js',
   './compiled/hip-components.js',

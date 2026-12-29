@@ -624,3 +624,23 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Le protocole s'active toujours à la main (accueil, Extra ou imprévus).
 - Les cardios en AMRAP / EMOM n'ont pas de retour au calme : la carte de l'accueil reste alors à faire.
 - Mis en ligne le 25/12 à sa demande.
+
+## 2026-12-29 — Lot 66 « Séances courtes, construites sur tes objectifs » (v119, branche `lot-66-seances-courtes`, pas en ligne)
+
+**Demande** (après l'audit du 29/12) : des séances plus courtes, et des objectifs qui décident vraiment des exercices.
+
+**Fait**
+- `session-focus.js` : les priorités classées, l'objectif principal et « ce que tu veux pouvoir faire » (dossier) donnent un ordre. Il choisit les séries du gros mouvement, les sauts ou départs du début, l'exercice d'accompagnement, la prévention et le souffle. Étapes 2 à 4. Sans priorités, ou avec une douleur à 3/10 ou plus : séance d'avant.
+- 5 à 7 exercices, 47 min au plus. La durée compte le retour au calme et l'installation, mesurée sur les 3 dernières séances du parcours.
+- Deux forces par semaine ou moins (club) : corps entier (squat, soulevé de terre, mixte), la plus ancienne d'abord. Trois ou plus : jambes, haut du corps, appuis.
+- Squat, soulevé de terre, développé et tirage principaux gardés ; le reste change toutes les 8 séances. Un exercice d'abdos par séance, celui fait il y a le plus longtemps.
+- Répétitions fixes (8, puis 6) : « Fait » note l'objectif exact, la charge peut monter.
+- Une variante qui revient après 3 à 8 semaines garde sa charge si le même geste a été chargé deux fois entre-temps.
+- Avant le club : 4 à 8 sauts le 1er et le 3e jour, 4 à 6 départs le 2e. Retirés avec une douleur, une gêne la veille ou un match proche.
+- Objectifs modifiés dans le profil joueur : recopiés dans le dossier.
+- Tests : `tests/seances-ciblees.spec.cjs`.
+
+**À savoir**
+- Pas testé sur iPhone, pas mis en ligne.
+- Moins d'abdos dans la séance (2 ou 3 séries au lieu de 6). Le « Core workout » d'Extra reste là.
+- Restent de l'audit : la règle des 10 jours, la séance « partielle » qui bloque les hausses, les tests d'étape dans les séances.

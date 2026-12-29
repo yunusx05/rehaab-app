@@ -1031,7 +1031,8 @@
   }
   // Proposition : « pareil » ou « un palier de plus ». value = charge présélectionnée ; null = à toi de choisir (première fois, douleur).
   // Hausse : deux séances de suite réussies à la même charge (trois si le palier dépasse 10 % et 2,5 kg), sans douleur, effort 8/10 au plus.
-  // Jamais de hausse un jour de fatigue, de reprise ou de gêne. Plus de 3 semaines sans l'exercice : on repart environ 10 % plus bas.
+  // Jamais de hausse un jour de fatigue, de reprise ou de gêne. Plus de 3 semaines sans l'exercice : on repart environ 10 % plus bas,
+  // sauf si le même geste a été chargé au moins 2 fois dans ces 3 semaines (variante qui revient) : la force est là, même charge. Au-delà de 8 semaines, toujours plus bas.
   function loadAdvice(exercise,state,check=state.checkIn,now=dateKey()) {
     if(!exercise.weighted || !['reps','seconds'].includes(exercise.measure) || !['classic','superset'].includes(exercise.format||'classic')) return null;
     const ctx=context(state,check,now), records=recordsFor(state,exercise).map(x=>({...x,rows:carryLoads(x.rows)}));
@@ -1042,7 +1043,8 @@
     const lower=max=>levels.filter(n=>n<last&&n<=max).pop()??null,next=levels.find(n=>n>last)??null;
     const hold=text=>({action:'hold',value:last,last,text});
     if(latest.rows.some(r=>r.pain)) return {action:'review',value:null,last,text:'Douleur signalée la dernière fois : choisis plus léger, sans douleur.'};
-    if(dayDiff(now,latest.session.date)>21) {const v=lower(last*.9)??last;return {action:'recheck',value:v,last,text:`Plus de 3 semaines sans cet exercice : repars à ${v} kg.`};}
+    const away=dayDiff(now,latest.session.date),kept=away>21&&away<=56&&state.sessions.filter(s=>dayDiff(now,s.date)>=0&&dayDiff(now,s.date)<=21&&(s.exercises||[]).some(e=>e.weighted&&e.pattern===exercise.pattern&&((s.entries||{})[e.id]||[]).some(r=>r.done&&!r.pain))).length>=2;
+    if(away>21&&!kept) {const v=lower(last*.9)??last;return {action:'recheck',value:v,last,text:`Plus de 3 semaines sans cet exercice : repars à ${v} kg.`};}
     if(exercise.measure==='seconds') return hold('Même charge que la dernière fois.');
     if(latest.rows.some(r=>r.result==='missed')) {
       const failedStrength=latest.rows.filter(r=>r.result==='missed').every(r=>r.reason==='strength'),before=records[records.indexOf(latest)+1];

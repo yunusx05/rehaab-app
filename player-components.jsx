@@ -25,7 +25,10 @@ function PTPlayerProfile({data,update,go,notify}) {
   ];
   const save=()=>{
     const keptIds=pains.map(p=>p.id);
+    // Lot 66 : les séances suivent les priorités du dossier : des objectifs changés ici y sont recopiés, dans l'ordre choisi.
+    const goals=JP.validatePlayer(player)?.goals||[],changed=goals.join()!==(JP.validatePlayer(data.player)?.goals||[]).join();
     update(s=>({...s,
+      ...(changed&&goals.length&&s.dossier?{dossier:{...s.dossier,answers:{...s.dossier.answers,priorities:goals}}}:{}),
       player:JP.validatePlayer(player),
       owned,checkIn:{...s.checkIn,equipment:owned},
       symptoms:[...s.symptoms.map(x=>x.active&&!keptIds.includes(x.id)?{...x,active:false,resolvedAt:PT.dateKey()}:x).filter(x=>!keptIds.includes(x.id)),...pains]
