@@ -625,7 +625,7 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Les cardios en AMRAP / EMOM n'ont pas de retour au calme : la carte de l'accueil reste alors à faire.
 - Mis en ligne le 25/12 à sa demande.
 
-## 2026-12-29 — Lot 66 « Séances courtes, construites sur tes objectifs » (v119, branche `lot-66-seances-courtes`, pas en ligne)
+## 2026-12-29 — Lot 66 « Séances courtes, construites sur tes objectifs » (v119)
 
 **Demande** (après l'audit du 29/12) : des séances plus courtes, et des objectifs qui décident vraiment des exercices.
 
@@ -642,6 +642,6 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Tests : `tests/seances-ciblees.spec.cjs`.
 
 **À savoir**
-- Pas testé sur iPhone, pas mis en ligne.
+- Pas testé sur iPhone. Mis en ligne le 29/12 à sa demande.
 - Moins d'abdos dans la séance (2 ou 3 séries au lieu de 6). Le « Core workout » d'Extra reste là.
 - Restent de l'audit : la règle des 10 jours, la séance « partielle » qui bloque les hausses, les tests d'étape dans les séances.
