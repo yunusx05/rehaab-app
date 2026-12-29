@@ -645,3 +645,14 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Pas testé sur iPhone. Mis en ligne le 29/12 à sa demande.
 - Moins d'abdos dans la séance (2 ou 3 séries au lieu de 6). Le « Core workout » d'Extra reste là.
 - Restent de l'audit : la règle des 10 jours, la séance « partielle » qui bloque les hausses, les tests d'étape dans les séances.
+
+## 2026-12-29 — Lot 67 « Plus de variété, sauts par paliers, dehors » (v120)
+
+**Demande** : adapter l'existant sans tout reprogrammer ; beaucoup d'exercices très peu utilisés ; côte, escaliers, sable ; priorité au renforcement et à la réathlétisation, les semaines sans club étant rares.
+
+**Fait**
+- Listes d'accompagnement élargies dans `session-focus.js`, avec des exercices déjà au catalogue (leg extension, gilet, landmine, kettlebell, épaules…). La rotation parcourt toute la liste (6 au plus) au lieu des 3 premiers.
+- Sauts : 4 paliers (deux pieds, plus haut et plus loin, élan et une jambe, rebonds enchaînés). Jour A vers le haut, jour B vers l'avant et sur le côté. L'étape donne le départ et le plafond, 4 séances propres font monter, 3 semaines sans sauter font redescendre.
+- Avant le club : élan vers le cercle le 1er jour, vers l'avant et sur le côté le 3e.
+- Semaines sans club : le cardio alterne navettes et dehors (côte, escaliers, sable si coché). Rien d'ajouté les semaines de club.
+- Tests : `tests/seances-ciblees.spec.cjs`.

@@ -522,7 +522,7 @@
         if(s.explosive) Object.assign(x,{primer:true,rest:Math.min(x.rest,75),sideNote:'Bloc explosivité : à fond mais propre, récupération complète. Arrête dès que la vitesse baisse.'});
         return x;
       };
-      FO.slots(b,{day:day.key,full,step:step.id,week,block}).forEach(s=>{
+      FO.slots(b,{day:day.key,full,step:step.id,week,jump:FO.jumpLevel({...state,pathway:p},check.date)}).forEach(s=>{
         if(cared&&['prévention','kiné'].includes(s.role)) return;
         if(s.kind==='core'){const pair=hipPair();list.push(...pair);const e=coreSlot(s);if(e)list.push(e);return;}
         // Protocole hanche actif : sa paire est la prévention du jour. Mollets et arrière de cuisse sortent en premier si le temps manque, jamais le genou.

@@ -102,6 +102,36 @@ test('une variante qui revient garde sa charge si le geste a été travaillé en
   s.sessions.push(done(press,14,25),done(press,24,25));expect(ask().value).toBe(15);
 });
 
+test('sauts par paliers : jamais au-dessus de l’étape, plus haut après 4 séances propres, plus bas après une pause',()=>{
+  const s=joueur(),jump=PT.catalog.find(e=>e.id==='vertical-jump');s.pathway.stepStartedAt=day(-40);
+  const done=(i,x={})=>({id:`j${i}`,date:day(i),source:'pathway',nextDay:'same',exercises:[{...jump,primer:true}],entries:{'vertical-jump':[{done:true,pain:false}]},...x});
+  const lvl=(list,d=day(0),step=2)=>FO.jumpLevel({...s,sessions:list,pathway:{...s.pathway,step}},d).level;
+  const four=[-12,-9,-6,-3].map(i=>done(i));
+  expect(lvl([])).toBe(1);expect(lvl(four)).toBe(2);expect(lvl([...four,...four,...four])).toBe(2);expect(lvl(four,day(0),3)).toBe(3);
+  expect(lvl(four.map(x=>({...x,nextDay:'worse'})))).toBe(1);expect(lvl(four,day(30))).toBe(1);
+  // Hauteur le jour A, avant ou côté le jour B ; tous les exercices des listes existent.
+  const j=k=>FO.JUMPS[k].flat();Object.values(FO.JUMPS).flat(2).concat(Object.values(FO.LISTS).flatMap(l=>Array.isArray(l)?l:Object.values(l).flat())).forEach(id=>expect(PT.catalog.some(e=>e.id===id),id).toBe(true));
+  expect(j('up')).toContain(plan(s,'A').exercises.find(e=>e.primer).id);expect(j('out')).toContain(plan(s,'B').exercises.find(e=>e.primer).id);
+});
+
+test('variété : les accompagnements tournent, les gros mouvements restent',()=>{
+  const seen=new Set(),main=new Set();
+  for(let block=0;block<6;block++){const s=joueur();s.owned.push('landmine','vest');s.pathway.completed=Array.from({length:block*8},(_,i)=>({step:2,week:1,day:'ABC'[i%3],sessionId:`${i}`,date:day(-1)}));
+    const p=plan(s,'B');seen.add(p.exercises.filter(e=>e.pattern==='push').map(e=>e.id).join());main.add(p.exercises.find(e=>e.pattern==='hinge').id);}
+  expect(seen.size).toBeGreaterThanOrEqual(5);expect(main.size).toBe(1);
+});
+
+test('semaines sans club : terrain et dehors en alternance, rien d’ajouté avec trois clubs',()=>{
+  const CAR=require('../basket-cardio.js'),s=joueur();s.owned.push('outdoor');
+  const kinds=[0,1,2,3].map(w=>CAR.weekKinds(1,SP.at(day(0),7*w),s)[0]);expect(new Set(kinds)).toEqual(new Set(['court','run']));
+  expect(at(day(0),()=>CAR.plan(PT,JP,s,'run')).exercises[0].id).toBe('hill-sprint');
+  s.sessions=[{id:'r',date:day(-7),source:'cardio',cardioKind:'run',exercises:[],entries:{}}];expect(at(day(0),()=>CAR.plan(PT,JP,s,'run')).exercises[0].id).toBe('stair');
+  s.owned.push('sand');expect(new Set([0,1,2].map(w=>CAR.weekKinds(1,SP.at(day(0),7*w),s)[0])).has('sand')).toBe(true);
+  const club=joueur();club.owned.push('outdoor');expect(at(day(0),()=>SP.weekSchedule(club,day(0),day(0))).days.flatMap(d=>d.items).filter(i=>i.type==='cardio')).toHaveLength(0);
+  // Des navettes déjà déplacées à la main restent des navettes.
+  const m=kinds.indexOf('run'),mon=SP.at(day(0),7*m);s.owned.pop();s.calendar.moves={[mon]:{K4:SP.at(mon,3)}};expect(CAR.weekKinds(1,mon,s)).toEqual(['court']);
+});
+
 test('écrans : la séance du jour montre les objectifs, et changer ses objectifs dans le profil change le dossier',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const s=joueur();s.player=JP.validatePlayer({position:'arriere',archetypes:['athlete'],goals:['strength','injury','vertical']});

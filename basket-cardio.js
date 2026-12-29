@@ -100,8 +100,12 @@
     if(n>=3) return ['court','rope',second];
     if(n>=2) return ['rope',second];
     // Lot 39 : un seul cardio à faire soi-même : les navettes basket (les plus proches du match) si tu as un terrain, sinon corde et course en alternance.
-    if(state&&(state.owned||[]).includes('court')) return ['court'];
     const week=Math.floor(Date.parse(`${monday}T12:00:00Z`)/(7*86400000));
+    // Lot 67 : séances construites sur les objectifs : les rares semaines sans club, le cardio alterne terrain et dehors (côte ou escaliers, sable si coché).
+    // Des navettes déjà déplacées à la main cette semaine-là restent des navettes.
+    const FO=lib('SessionFocus','./session-focus.js'),kept=((state&&state.calendar&&state.calendar.moves||{})[monday]||{}).K4;
+    if(!kept&&state&&(state.owned||[]).includes('court')&&(state.owned||[]).includes('outdoor')&&FO&&FO.brief(state)) {const list=['court','run',...(state.owned.includes('sand')?['sand']:[])];return [list[week%list.length]];}
+    if(state&&(state.owned||[]).includes('court')) return ['court'];
     return [week%2===0?'rope':second];
   }
 
@@ -165,8 +169,10 @@
     const indoor=rain&&k.id==='run'||k.id==='court';
     if(rain&&k.id==='run') reasons.push(owned.includes('court')?'Pluie notée aujourd’hui : le fractionné se fait en navettes sur ton terrain couvert.':'Pluie notée aujourd’hui : le fractionné se fait en intérieur, course sur place genoux hauts.');
     if(kind==='sand'&&!rain) reasons.push('Pas de terrain de sable dans ton matériel aujourd’hui : course fractionnée à la place.');
+    // Lot 67 : la course fractionnée devient une fois sur deux des sprints en côte, sinon des escaliers : plus de force, moins de choc que sur le plat.
+    const FO=lib('SessionFocus','./session-focus.js'),slope=k.id==='run'&&!indoor&&impact.ok&&!impact.gentle&&FO&&FO.brief(state)?[['hill-sprint','Côte'],['stair','Escaliers']][history(state,'run').length%2]:null;
     if(impact.ok){
-      const wanted=find(all,k.id==='court'?(owned.includes('court')?'court-shuttle':'run-in-place'):indoor?(owned.includes('court')?'court-shuttle':'run-in-place'):k.impactId);
+      const wanted=slope&&ok(find(all,slope[0]))?find(all,slope[0]):find(all,k.id==='court'?(owned.includes('court')?'court-shuttle':'run-in-place'):indoor?(owned.includes('court')?'court-shuttle':'run-in-place'):k.impactId);
       if(ok(wanted)) chosen=wanted;
       else if(kind==='rope'&&!owned.includes('rope')) reasons.push('Pas de corde à sauter dans ton matériel : ajoute-la dans ton profil pour la débloquer. En attendant, cardio sans impact.');
     } else reasons.push(impact.why);
@@ -176,20 +182,20 @@
       if(!chosen) return {error:'Aucun mouvement cardio compatible avec ton matériel et tes douleurs actuelles.'};
     }
     // Dose : même tableau que la version à impact, sans allure maximale quand l'impact est écarté.
-    const d=k.doses[level];
+    const onSlope=!!(slope&&chosen.id===slope[0]),d=onSlope&&chosen.id==='hill-sprint'?{sets:[4,5,6,6][level],seconds:10,rest:90}:onSlope?{sets:[4,5,6,8][level],seconds:20,rest:75}:k.doses[level];
     const rx=PT.makePrescription(chosen,'classic',25,ctx);
     const seconds=soft?Math.max(30,Math.min(d.seconds,40)):d.seconds;
     const rest=soft?Math.max(45,d.rest):d.rest;
     const sets=soft?Math.min(d.sets,8):d.sets;
     const how=soft?(chosen.id==='bike-interval'?['Résistance modérée, cadence rapide pendant le temps de travail.','Récupère en pédalant très doucement.','Sans impact : le travail est le même, sans le choc pour le genou et la cheville.']:['Allure vive, bras actifs pendant le temps de travail.','Récupère à allure tranquille.']):k.how;
-    const ex={...rx,sets,seconds,rest,measure:'seconds',name:soft||indoor?`${chosen.name} · ${seconds} s / ${rest} s`:`${k.label} · ${seconds} s / ${rest} s`,instructions:indoor&&!soft&&k.id!=='court'?chosen.instructions:how,transfer:k.why};
+    const ex={...rx,sets,seconds,rest,measure:'seconds',name:soft||indoor||onSlope?`${chosen.name} · ${seconds} s / ${rest} s`:`${k.label} · ${seconds} s / ${rest} s`,instructions:onSlope||indoor&&!soft&&k.id!=='court'?chosen.instructions:how,transfer:k.why};
     if(impact.ok&&impact.gentle&&!soft) reasons.push('Étape 1 du parcours : allure facile, jamais à fond. Les efforts rapides arrivent à l’étape 2.');
     reasons.push(`Niveau ${level+1} sur ${LEVELS} : ${sets} × ${seconds} s de travail, ${rest} s de récupération.`);
     if(lv.lapsed) reasons.push('Plus de trois semaines sans cette séance : on reprend un niveau plus bas.');
     if(lv.held) reasons.push('Dernière fois, une douleur a été signalée : le niveau ne monte pas avant une séance propre.');
     else if(!soft&&lv.next) reasons.push(`Encore ${lv.next} séance${lv.next>1?'s':''} sans douleur avant le niveau suivant.`);
     const exercises=[ex];
-    return {id:PT.uid(),title:soft?`Cardio · ${chosen.id==='bike-interval'?'vélo par intervalles':'marche vive'}`:k.id==='court'?k.title:indoor?'Cardio · fractionné sur le terrain couvert':k.title,source:'cardio',cardioKind:kind,cardioLevel:level,cardioSoft:soft,
+    return {id:PT.uid(),title:soft?`Cardio · ${chosen.id==='bike-interval'?'vélo par intervalles':'marche vive'}`:k.id==='court'?k.title:onSlope?`Cardio · ${slope[1].toLowerCase()}`:indoor?'Cardio · fractionné sur le terrain couvert':k.title,source:'cardio',cardioKind:kind,cardioLevel:level,cardioSoft:soft,
       focus:'cardio',format:'classic',exercises,check,reasons,warmupSeconds:240,estimatedMinutes:Math.ceil((240+PT.estimateSeconds(exercises,'classic'))/60)+3,
       status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
