@@ -179,189 +179,64 @@ function PTRestartProgram({
     size: 18
   }));
 }
-function PTPathway({
+// Lot 69 : l'onglet Plan ouvre « Mon programme » (calendar-components.jsx). Sans parcours commencé : l'écran de départ.
+function PTPathway(props) {
+  if (!props.data.pathway && props.id !== 'reglages') return /*#__PURE__*/React.createElement(PTPathwayIntro, {
+    data: props.data,
+    update: props.update,
+    go: props.go
+  });
+  return /*#__PURE__*/React.createElement(PTProgram, props);
+}
+// Onglet « Mon étape » : ce qu'il reste pour passer, les tests, puis le reste à la demande.
+function PTProgramStep({
   data,
   update,
   go,
-  notify
+  notify,
+  roadmap = false
 }) {
   const p = data.pathway;
-  const [minutes, setMinutes] = usePTState(0);
   const [stopping, setStopping] = usePTState(false);
-  const [confirm, setConfirm] = usePTState(null);
-  const [error, setError] = usePTState('');
-  if (!p) return /*#__PURE__*/React.createElement(PTPathwayIntro, {
-    data: data,
-    update: update,
-    go: go
-  });
+  if (!p) return /*#__PURE__*/React.createElement("div", {
+    className: "stack"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "notice"
+  }, "Pas de parcours en cours."), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    onClick: () => go('pathway')
+  }, "Choisir mon \xE9tape de d\xE9part", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })));
   const step = BP.stepById(p.step),
     status = BP.weekStatus(p),
     gate = BP.gate(PT, data, p);
   const next = BP.stepById(p.step + 1);
-  const launch = key => {
-    if (data.draft?.status === 'active' && confirm !== key) {
-      setConfirm(key);
-      return;
-    }
-    const base = BP.sessionPlan(PT, JP, data, p, key, {
-      minutes: minutes || undefined
-    });
-    const plan = typeof ptDayAdjust === 'function' ? ptDayAdjust(data, base) : base;
-    if (plan.error) {
-      setError(plan.error);
-      return;
-    }
-    setConfirm(null);
-    setError('');
-    update(s => ({
-      ...s,
-      draft: plan
-    }));
-    go('preview');
-  };
-
-  // Lot 41 : une seule vérité. La semaine affichée ici est celle du planning, la même que l'accueil. Avant, le Plan conseillait
-  // « la prochaine séance A/B/C non faite » pendant que l'accueil lançait la séance du jour du planning : deux programmes différents.
-  const SPL = window.SeasonPlan,
-    now = PT.dateKey();
-  const week = SPL ? SPL.weekSchedule(data, now, now) : null;
-  const ORDER = ['pathway', 'reset', 'muscu', 'vivacite', 'skills', 'shooting', 'cardio', 'warmup'];
-  const sorted = d => d.items.filter(x => x.type !== 'care').sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
-  const todayDay = week ? week.days.find(d => d.date === now) : null;
-  const todayLeft = todayDay ? sorted(todayDay).filter(x => x.status === 'planned') : [];
-  const nextDay = week && !todayLeft.length ? week.days.find(d => d.date > now && sorted(d).some(x => x.status === 'planned')) : null;
-  const launchItem = (item, day) => {
-    if (item.type === 'muscu') {
-      go('program');
-      return;
-    }
-    if (item.type === 'shooting') {
-      go('shooting');
-      return;
-    }
-    if (data.draft?.status === 'active') {
-      setError('Une séance est en cours : reprends-la ou termine-la avant d’en lancer une autre.');
-      return;
-    }
-    const plan = typeof ptCalendarPlan === 'function' ? ptCalendarPlan(data, item, day) : null;
-    if (!plan || plan.error) {
-      setError(plan?.error || 'Séance indisponible aujourd’hui.');
-      return;
-    }
-    setError('');
-    update(s => ({
-      ...s,
-      draft: plan
-    }));
-    go('preview');
-  };
-  const dayName = d => d.date === now ? 'Aujourd’hui' : d.label;
-  // Lot 55 : pourquoi la semaine a bougé (club, consigne médicale, séance placée malgré une règle, séance sans jour).
-  const TLp = window.TrainingLoad,
-    recNow = TLp && TLp.recovery ? TLp.recovery(data, now) : null;
-  const adjustments = [...new Set([...(recNow ? recNow.reasons : []), ...(week ? week.days.flatMap(d => d.items.filter(x => x.softWhy).map(x => `${d.label} : ${x.softWhy}`)) : []), ...(week ? week.days.flatMap(d => d.items.filter(x => x.forced && x.warning).map(x => `${d.label} · ${x.label} : ${x.warning}`)) : []), ...(week ? week.warnings : [])])];
-  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('today'),
-    eyebrow: `Étape ${step.id} sur ${BP.steps.length}${step.base ? ` · ${step.base}` : ''}`,
-    title: `${step.name}.`
-  }, step.goal), /*#__PURE__*/React.createElement("div", {
-    className: "stack-lg"
+  return /*#__PURE__*/React.createElement("div", {
+    className: "stack-lg program-step"
   }, /*#__PURE__*/React.createElement("section", {
-    className: "stack plan-week"
+    className: "stack"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "topline"
-  }, /*#__PURE__*/React.createElement("h2", null, "Cette semaine"), /*#__PURE__*/React.createElement("span", {
-    className: "caption"
-  }, "Semaine ", status.week, " de l\u2019\xE9tape \xB7 ", status.sessions, "/", status.needed, " s\xE9ances")), /*#__PURE__*/React.createElement("span", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h2", null, "\xC9tape ", step.id, " sur ", BP.steps.length, " \xB7 ", step.name), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, step.goal)), /*#__PURE__*/React.createElement("span", {
     className: "mini-progress"
   }, /*#__PURE__*/React.createElement("i", {
     style: {
       transform: `scaleX(${Math.min(1, status.sessions / status.needed)})`
     }
-  })), data.draft?.status === 'active' && /*#__PURE__*/React.createElement("button", {
-    className: "resume-workout",
-    onClick: () => go('session')
-  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("small", null, "S\xE9ance en cours"), /*#__PURE__*/React.createElement("strong", null, data.draft.title)), /*#__PURE__*/React.createElement(PTIcon, {
-    name: "arrow",
-    size: 18
-  })), todayDay && todayLeft.length > 0 && /*#__PURE__*/React.createElement("article", {
-    className: "card stack-sm plan-today"
-  }, /*#__PURE__*/React.createElement("span", {
+  })), /*#__PURE__*/React.createElement("p", {
     className: "caption"
-  }, "Aujourd\u2019hui \xB7 comme sur l\u2019accueil"), todayLeft.map((item, i) => /*#__PURE__*/React.createElement("div", {
-    key: item.key,
-    className: "plan-today-item"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", null, item.label), /*#__PURE__*/React.createElement("small", null, "~", item.minutes, " min")), /*#__PURE__*/React.createElement(PTButton, {
-    primary: i === 0,
-    onClick: () => launchItem(item, todayDay)
-  }, i === 0 ? 'Lancer' : 'Ensuite', /*#__PURE__*/React.createElement(PTIcon, {
-    name: "arrow",
-    size: 18
-  }))))), todayDay && !todayLeft.length && /*#__PURE__*/React.createElement("article", {
-    className: "card stack-sm plan-today is-rest"
-  }, /*#__PURE__*/React.createElement("strong", null, sorted(todayDay).some(x => x.status === 'done') ? 'Séance du jour faite.' : todayDay.club.match ? 'Jour de match.' : todayDay.club.practice ? 'Club ce soir.' : 'Repos aujourd’hui.'), /*#__PURE__*/React.createElement("p", {
-    className: "fine"
-  }, nextDay ? `Prochaine séance : ${nextDay.label.toLowerCase()} · ${sorted(nextDay).filter(x => x.status === 'planned').map(x => x.label).join(' + ')}.` : 'Plus rien de prévu cette semaine.', " Envie de bouger quand m\xEAme ? Une s\xE9ance courte dans Extra."), /*#__PURE__*/React.createElement("button", {
-    className: "text-button",
-    onClick: () => go('extra')
-  }, "Ouvrir Extra \u2192")), week && /*#__PURE__*/React.createElement("ol", {
-    className: "plan-days",
-    "aria-label": "Ma semaine"
-  }, week.days.map(d => {
-    const items = sorted(d);
-    return /*#__PURE__*/React.createElement("li", {
-      key: d.date,
-      className: `plan-day${d.date === now ? ' is-today' : ''}`
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "plan-day-name"
-    }, d.label.slice(0, 3), /*#__PURE__*/React.createElement("small", null, Number(d.date.slice(8)))), /*#__PURE__*/React.createElement("span", {
-      className: "plan-day-items"
-    }, items.length ? items.map(x => /*#__PURE__*/React.createElement("em", {
-      key: x.key,
-      className: `is-${x.status}`
-    }, x.status === 'done' && /*#__PURE__*/React.createElement(PTIcon, {
-      name: "check",
-      size: 12
-    }), x.label)) : /*#__PURE__*/React.createElement("em", {
-      className: "is-rest"
-    }, d.club.match ? 'Match' : d.club.practice ? 'Club' : 'Repos'), items.length > 0 && d.club.practice && /*#__PURE__*/React.createElement("em", {
-      className: "is-club"
-    }, "+ club")));
-  })), adjustments.length > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "plan-adjust stack-sm"
-  }, /*#__PURE__*/React.createElement("h3", null, "Ajustements cette semaine"), /*#__PURE__*/React.createElement("ul", {
-    className: "reason-list"
-  }, adjustments.map(a => /*#__PURE__*/React.createElement("li", {
-    key: a
-  }, a)))), /*#__PURE__*/React.createElement("button", {
-    className: "text-button",
-    onClick: () => go('calendar')
-  }, "Changer un jour ou ma semaine type \u2192"), error && /*#__PURE__*/React.createElement("p", {
-    className: "error",
-    role: "alert"
-  }, error), /*#__PURE__*/React.createElement("details", {
-    className: "disclosure"
-  }, /*#__PURE__*/React.createElement("summary", null, "Les r\xE8gles de l\u2019\xE9tape"), /*#__PURE__*/React.createElement("div", {
-    className: "stack"
-  }, /*#__PURE__*/React.createElement("ul", {
-    className: "reason-list"
-  }, /*#__PURE__*/React.createElement("li", null, "Trois s\xE9ances par semaine", step.days.length === 2 ? ' (deux à cette étape)' : '', ". Au moins un jour entre deux s\xE9ances de jambes."), step.rules.map(r => /*#__PURE__*/React.createElement("li", {
-    key: r
-  }, r)))))), p.step === BP.steps.length && /*#__PURE__*/React.createElement(PTPathwayLadder, {
+  }, status.sessions, " s\xE9ance", status.sessions > 1 ? 's' : '', " de force sur ", status.needed)), p.step === BP.steps.length && /*#__PURE__*/React.createElement(PTPathwayLadder, {
     data: data,
     update: update,
     go: go,
     notify: notify
   }), /*#__PURE__*/React.createElement("section", {
     className: "stack"
-  }, /*#__PURE__*/React.createElement("h2", null, gate.last ? 'Pour boucler le parcours' : `Pour passer à l’étape ${next.id}`), /*#__PURE__*/React.createElement("div", {
-    className: "step-track pathway-track",
-    "aria-label": `Étape ${p.step} sur ${BP.steps.length}`
-  }, BP.steps.map(s => /*#__PURE__*/React.createElement("span", {
-    key: s.id,
-    className: s.id <= p.step ? 'done' : ''
-  }))), /*#__PURE__*/React.createElement("ul", {
+  }, /*#__PURE__*/React.createElement("h2", null, gate.last ? 'Pour boucler le parcours' : `Pour passer à l’étape ${next.id}`), /*#__PURE__*/React.createElement("ul", {
     className: "criteria-list"
   }, gate.criteria.map(c => /*#__PURE__*/React.createElement("li", {
     key: c.id,
@@ -396,12 +271,26 @@ function PTPathway({
   }, /*#__PURE__*/React.createElement(PTAssessmentSummary, {
     data: data,
     go: go
-  }))), /*#__PURE__*/React.createElement("section", {
-    className: "stack"
-  }, /*#__PURE__*/React.createElement("h2", null, "Tes outils"), /*#__PURE__*/React.createElement(PTPlanArsenal, {
+  }))), /*#__PURE__*/React.createElement(PTPlanArsenal, {
     data: data,
     go: go,
     update: update,
+    notify: notify
+  }), /*#__PURE__*/React.createElement("details", {
+    className: "disclosure"
+  }, /*#__PURE__*/React.createElement("summary", null, "Les r\xE8gles de l\u2019\xE9tape"), /*#__PURE__*/React.createElement("div", {
+    className: "stack"
+  }, /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, step.rules.map(r => /*#__PURE__*/React.createElement("li", {
+    key: r
+  }, r))))), typeof PTRoadmap === 'function' && /*#__PURE__*/React.createElement("details", {
+    className: "disclosure",
+    open: roadmap
+  }, /*#__PURE__*/React.createElement("summary", null, "Toutes les \xE9tapes"), /*#__PURE__*/React.createElement(PTRoadmap, {
+    data: data,
+    update: update,
+    go: go,
     notify: notify
   })), /*#__PURE__*/React.createElement("details", {
     className: "disclosure plan-manage"
@@ -471,7 +360,7 @@ function PTPathway({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "close",
     size: 18
-  }), "Arr\xEAter le parcours")))));
+  }), "Arr\xEAter le parcours"))));
 }
 function PTPathwayLadder({
   data,
@@ -811,10 +700,10 @@ function PTPathwayTest({
       ...values
     }, BP.recordTest(p, id, values));
     notify(result.ok ? 'Critère validé.' : 'Mesure enregistrée. Pas encore le repère : on continue.');
-    go('pathway');
+    go('pathway', 'etape');
   };
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go('pathway'),
+    onBack: () => go('pathway', 'etape'),
     eyebrow: "Crit\xE8re de passage",
     title: `${t.label}.`
   }, t.why), /*#__PURE__*/React.createElement("div", {

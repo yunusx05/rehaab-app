@@ -337,12 +337,12 @@ function PTTodayPlan({
   // Programme du jour (lot 24) : tout ce que le calendrier prévoit aujourd'hui, lisible sans ouvrir le calendrier.
   const dayObj = SPL && plan.kind !== 'blocked' ? SPL.weekSchedule(data, now, now).days.find(d => d.date === now) : null;
   // Lot 41 : même ordre que le Plan : frais d'abord (vivacité), le ballon ensuite, le cardio à la fin.
-  const DAY_ORDER = ['pathway', 'reset', 'muscu', 'vivacite', 'skills', 'shooting', 'cardio', 'warmup'];
+  const DAY_ORDER = ['pathway', 'reset', 'muscu', 'vivacite', 'skills', 'shooting', 'cardio', 'flush', 'iso', 'warmup'];
   const dayItems = (dayObj?.items || []).filter(x => x.type !== 'care').sort((a, b) => DAY_ORDER.indexOf(a.type) - DAY_ORDER.indexOf(b.type));
   // Lot 25 : le calendrier est la référence. Si une séance y est prévue aujourd'hui, le titre et le bouton la suivent (avant : l'accueil calculait sa propre séance et pouvait dire « skills » quand le planning disait « muscu »).
   // Lot 41 : un jour de terrain, la vivacité (vitesse, appuis) passe avant le ballon : elle demande d'être frais. Le cardio reste à la fin.
   // Lot 46 : le cardio et l'échauffement avant le club peuvent être la séance du jour (une seule séance par jour).
-  const ORDER = ['pathway', 'muscu', 'vivacite', 'skills', 'shooting', 'cardio', 'warmup'];
+  const ORDER = ['pathway', 'muscu', 'vivacite', 'skills', 'shooting', 'cardio', 'flush', 'iso', 'warmup'];
   // Choix de Yunus : quand le parcours est la séance du jour, l'accueil lance celle du parcours, pas la « Remise en route » du calendrier.
   const calPrimary = ['train', 'light'].includes(plan.kind) ? [...dayItems].filter(x => x.status === 'planned' && ORDER.includes(x.type) && !(showPathway && x.type === 'reset')).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))[0] || null : null;
   const calAction = !calPrimary ? null : {
@@ -352,6 +352,8 @@ function PTTodayPlan({
     vivacite: ['Lancer la vivacité', null],
     cardio: ['Préparer ma séance', null],
     warmup: ['Lancer l’échauffement', null],
+    flush: ['Lancer le décrassage', null],
+    iso: ['Lancer la séance', null],
     // Lot 31 bis : un jour « Shooting », le bouton ouvre les séances de tir (dribble d'abord, puis les tirs comptés).
     shooting: ['Lancer ma séance de tir', () => go('shooting')]
   }[calPrimary.type];
@@ -445,7 +447,7 @@ function PTTodayPlan({
   const weekNow = SPL && dayObj ? SPL.weekSchedule(data, now, now) : null;
   if (weekNow && !calPrimary && !dayItems.some(x => x.status === 'planned') && !['symptoms', 'rehab'].includes(plan.action)) {
     const doneToday = dayItems.some(x => x.status === 'done');
-    const real = x => x.status === 'planned' && x.type !== 'care' && x.type !== 'warmup';
+    const real = x => x.status === 'planned' && SPL.counted(x);
     // Lot 52 : le dimanche (ou après la dernière séance de la semaine), la prochaine séance est celle de la semaine suivante.
     const next = weekNow.days.find(d => d.date > now && d.items.some(real)) || SPL.weekSchedule(data, SPL.at(SPL.mondayOf(now), 7), now).days.find(d => d.items.some(real));
     const nextItem = next && next.items.find(real);
@@ -527,7 +529,7 @@ function PTTodayPlan({
   const clubPause = SPL && SPL.clubPause ? SPL.clubPause(data, now) : null;
   const inputs = [clubPause ? clubPause.text : null, clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   // « Pas envie ? » : la version 10 min de la séance du jour, en un geste. Après deux séances manquées de suite, elle passe devant.
-  const canMini = !!calPrimary && calPrimary.type !== 'warmup' && typeof ptMiniPlan === 'function',
+  const canMini = !!calPrimary && calPrimary.type !== 'warmup' && !calPrimary.small && typeof ptMiniPlan === 'function',
     miniFirst = canMini && !waiting && !!SPL.missedStreak && SPL.missedStreak(data, now) >= 2;
   const runMini = () => launch(ptMiniPlan(data, calPrimary, dayObj));
   // Lot 64 : séance dehors sans réponse aujourd'hui : la question remplace le bouton, le choix lance la séance.
@@ -926,7 +928,7 @@ function PTProgress({
 }) {
   const SPL = window.SeasonPlan,
     now = PT.dateKey();
-  const counted = x => x.type !== 'care' && x.type !== 'warmup';
+  const counted = x => SPL ? SPL.counted(x) : x.type !== 'care' && x.type !== 'warmup';
   const start = SPL ? SPL.build(data, now).start : now;
   const weeks = SPL ? Array.from({
     length: 8

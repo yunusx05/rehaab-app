@@ -298,11 +298,11 @@
     const est=FO?FO.minutes(PT,state,out,plan.warmupSeconds):PT.estimateSeconds?Math.round(PT.estimateSeconds(out,'classic')/60)+Math.round((plan.warmupSeconds||0)/60):plan.estimatedMinutes;
     return {...plan,...(home?{check:homeCheck,atHome:true}:{}),exercises:out,placeMoves:0,homeOnly:true,skillBlockMinutes:skills?0:plan.skillBlockMinutes,estimatedMinutes:Math.min(plan.estimatedMinutes||est,est),reasons:[...(plan.reasons||[]).filter(r=>!/^(Bloc explosivité en début de séance|Terrain d’abord|Soin de la zone d’abord|Toute la séance sur le terrain|Bloc skills)/.test(r)&&!HOME_NOTE.test(r)),note]};
   }
-  function groupByPlace(PT,state,plan,{pull=e=>e.primer||['kiné','soin','vivacité'].includes(e.pathwayRole)}={}){
+  function groupByPlace(PT,state,plan,{date,pull=e=>e.primer||['kiné','soin','vivacité'].includes(e.pathwayRole)}={}){
     if(!plan||plan.error||!(plan.exercises||[]).length) return plan;
     // Lot 41 : une séance Extra a déjà choisi son lieu (terrain ou maison) : on n'y touche pas.
     if(plan.extra||plan.source==='extra') return plan;
-    const home=homeDay(state);
+    const home=homeDay(state,date);
     if(home&&plan.atHome&&courtSession(plan)) return {...plan,exercises:plan.exercises.map(e=>({...e,place:'in',placeStart:undefined})),placeMoves:0};
     if(courtAway(state)||home){
       if(courtSession(plan)) return {...plan,exercises:plan.exercises.map(e=>({...e,place:'out',placeStart:undefined})),placeMoves:0};
@@ -349,8 +349,9 @@
     while(max&&(plan.estimatedMinutes||0)+extra>max+3&&merged.filter(e=>e.skillBlock).length>2){const drop=[...merged].reverse().find(e=>e.skillBlock);extra-=Math.round(PT.estimateSeconds([drop],'classic')/60);merged=merged.filter(e=>e!==drop);}
     return groupByPlace(PT,state,{...plan,withVivacite:true,exercises:merged,estimatedMinutes:(plan.estimatedMinutes||0)+extra,reasons:[...(plan.reasons||[]),'Vivacité du jour incluse dans le bloc terrain : pas besoin d’y retourner plus tard.']});
   }
-  function sessionPlan(PT,PP,state,p,dayKey,opts={}) {return groupByPlace(PT,state,withSkills(PT,state,sessionPlanCore(PT,PP,state,p,dayKey,opts)));}
-  function sessionPlanCore(PT,PP,state,p,dayKey,{minutes}={}) {
+  function sessionPlan(PT,PP,state,p,dayKey,opts={}) {return groupByPlace(PT,state,withSkills(PT,state,sessionPlanCore(PT,PP,state,p,dayKey,opts)),opts.date?{date:opts.date}:{});}
+  // date : jour affiché dans « Mon programme » (aperçu d'une séance à venir). Sans date : aujourd'hui.
+  function sessionPlanCore(PT,PP,state,p,dayKey,{minutes,date}={}) {
     const step=stepById(p.step),day=step&&step.days.find(d=>d.key===dayKey);
     if(!day) return {error:'Séance introuvable dans cette étape.'};
     const safety=PT.safety(state);
@@ -359,8 +360,8 @@
     const AP=state.athletic?athleticLib():null, athletic=AP?state.athletic:null;
     const week=weekOf(p);
     // guided : le moteur laisse le parcours doser les impacts et la reprise, étape par étape. Le même contrôle s'applique pendant la séance.
-    const check={...state.checkIn,equipment:state.owned,focus:'muscle',format:'classic',minutes:minutes||60,date:today(),guided:p.step};
-    const ctx=PT.context(state,check);
+    const check={...state.checkIn,equipment:state.owned,focus:'muscle',format:'classic',minutes:minutes||60,date:date||today(),guided:p.step};
+    const ctx=PT.context(state,check,check.date);
     // Calendrier du club (« Mon jeu ») : un match aujourd'hui ou demain retire les impacts, comme un événement saisi.
     const TLib=(typeof globalThis!=='undefined'&&globalThis.TrainingLoad)||(()=>{try{return typeof require==='function'?require('./training-load.js'):null;}catch(e){return null;}})();
     const tl=TLib&&state.basketProfile?TLib.day(state,check.date):null,clubSoon=!!(tl&&(tl.club.today.match||tl.club.tomorrow.match));
@@ -515,18 +516,20 @@
       const list=[],has=id=>list.some(e=>e.id===id)||cared&&[...care.head,...care.tail].some(e=>e.id===id);
       const track=athletic&&AP.kneeTrack?AP.kneeTrack(athletic):null;
       const make=(e,s)=>{
-        const x={...PT.makePrescription(e,'classic',check.minutes,ctx),sets:s.sets,minSets:Math.min(s.min,s.sets),rank:s.rank,pathwayRole:s.role,key:s.rank>=60,...(s.goal?{goal:s.goal}:{})};
+        const x={...PT.makePrescription(e,'classic',check.minutes,ctx),sets:s.sets,minSets:Math.min(s.min,s.sets),rank:s.rank,...(s.keep?{keep:true}:{}),pathwayRole:s.role,key:s.rank>=60,...(s.goal?{goal:s.goal}:{})};
         if(s.rest) x.rest=Math.max(s.rest,0);
         if(e.measure==='seconds'){x.seconds=s.seconds||Math.min(30,e.seconds||30);if(s.explosive){x.sets=3;x.minSets=2;x.rest=45;}}
         else if(s.reps){x.targetMin=s.reps;x.targetMax=s.reps;}
+        if(s.pair) Object.assign(x,{pair:s.pair},s.kind==='calf'?{sideNote:'Pendant que le haut du corps récupère : une série de développé, une série de mollets.'}:s.pair==='dos'&&s.role==='unilatéral'?{sideNote:'Enchaîné avec le tirage : une série de dos, une série de jambes. Ça gagne du temps, sans rien enlever.'}:{});
         if(s.explosive) Object.assign(x,{primer:true,rest:Math.min(x.rest,75),sideNote:'Bloc explosivité : à fond mais propre, récupération complète. Arrête dès que la vitesse baisse.'});
         return x;
       };
-      FO.slots(b,{day:day.key,full,step:step.id,week,jump:FO.jumpLevel({...state,pathway:p},check.date)}).forEach(s=>{
+      const plus=!!(FO.plusOn&&FO.plusOn(state,check.date));
+      FO.slots(b,{day:day.key,full,step:step.id,week,plus,jump:FO.jumpLevel({...state,pathway:p},check.date)}).forEach(s=>{
         if(cared&&['prévention','kiné'].includes(s.role)) return;
         if(s.kind==='core'){const pair=hipPair();list.push(...pair);const e=coreSlot(s);if(e)list.push(e);return;}
         // Protocole hanche actif : sa paire est la prévention du jour. Mollets et arrière de cuisse sortent en premier si le temps manque, jamais le genou.
-        if(hipOn&&['calf','ham'].includes(s.kind)&&s.role==='prévention')s={...s,rank:Math.min(s.rank,52)};
+        if(hipOn&&!plus&&['calf','ham'].includes(s.kind)&&s.role==='prévention')s={...s,rank:Math.min(s.rank,52)};
         if(s.kind==='align'&&!track){s={...s,ids:FO.LISTS.ham,role:'prévention'};}
         const ids=s.kind==='align'&&track?AP.alignLists[track.dir]:s.ids,ok=ids.map(find).filter(e=>here(e)&&!has(e.id));
         const e=(s.vary?FO.rotate(ok,block,s.shift):ok)[0];
@@ -560,7 +563,7 @@
       const all=cared?[...care.head.map(e=>({...e,rank:95,minSets:e.sets})),...list,...care.tail.map(e=>({...e,rank:95,minSets:e.sets}))]:list;
       const max=Math.min(minutes||FO.TARGET_MINUTES,Number(state.dossier.answers.maxMinutes)||FO.TARGET_MINUTES);
       const out=FO.fit(PT,state,all.map(e=>heavy&&(e.pattern==='jump'||e.impact)&&e.sets>3?{...e,sets:3}:e),warm,max);
-      const exercises=out.exercises.map(({rank,minSets,...e})=>e);
+      const exercises=out.exercises.map(({rank,minSets,keep,...e},i,l)=>{if(e.pair&&![l[i-1],l[i+1]].some(x=>x&&x.pair===e.pair)) delete e.pair;return e;});
       const deload=doseIndex(week,4)===3;
       const reasons=[FO.reason(b,{full}),`Étape ${step.id} · ${step.name}, semaine ${week}${week>step.minWeeks?' (consolidation)':''}.`,`${exercises.length} exercices au lieu d’une dizaine, avec plus de séries sur les principaux. Durée réelle : retour au calme et installation compris, d’après tes dernières séances.`,
         ...(deload?['Semaine allégée : moins de séries pour assimiler le travail.']:[]),...(cared?[care.note]:[]),

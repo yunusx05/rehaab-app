@@ -441,6 +441,9 @@
   ];
   // Version courte en tête d'une séance de jambes : une ou deux par phase, toujours dans le même ordre.
   const BOURLIER_SHORT=[LB(['lb-lunge-open','worlds-greatest'],25),LB(['lb-ankle-knee','ankle-mob'],25),LB(['lb-tiptoe-squat-iso','wall-sit'],45),LB(['lb-sl-rdl','single-rdl'],20),LB(['lb-dyn-lunge','reverse-lunge'],30)];
+  // Lot 68 : semaine complète : l'essentiel de l'échauffement avant le club, même ordre, environ 12 minutes.
+  const BOURLIER_LEAN=[LB(['lb-lunge-open','worlds-greatest'],20),LB(['lb-ankle-knee','ankle-mob'],20),LB(['lb-tiptoe-squat-iso','wall-sit'],30),LB(['lb-lateral-lunge','lateral-lunge'],20),LB(['lb-sl-rdl','single-rdl'],20),
+    LB(['lb-pogo','pogo','calf'],25),LB(['lb-skater','skater','lateral-lunge'],20),LB(['lb-court-moves','lateral-shuffle','march'],60),LB(['lb-accel-decel','decel-stick'],30)];
   const BOURLIER_JUMPS=[LB(['lb-pogo','pogo','calf'],30),LB(['lb-split-rebound','iso-split'],20)];
   const warmups = [
     // Lot 49 : l'échauffement de Louis Bourlier remplace l'ancien. Ordre fixe : mobilité → muscles → tendons → cardio → nerveux.
@@ -478,6 +481,20 @@
     {id:'evening',title:'Avant de dormir',minutes:10,thumb:'childs-pose',sources:['behm'],
       steps:[['stretchBack',3,40],['stretchLegs',3,40],[['legs-up-wall'],1,120,{fixed:true}],['calm',1,90]]}
   ];
+  function planLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.SeasonPlan) return g.SeasonPlan;try{return typeof require==='function'?require('./season-plan.js'):null;}catch(e){return null;}}
+  // Lot 68 : décrassage, le 1er jour de club (12 min). Vélo facile, routine hanche du jour, puis on relâche cuisses et mollets.
+  function flushPlan(PT,JP,state,{date=today()}={}) {
+    if(PT.safety(state).blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};
+    const check={...state.checkIn,equipment:state.owned,focus:'mobility',format:'classic',minutes:12,date,guided:1,warmup:false},HP=hipLib(),seed=dayIndex(date)+hash('flush');
+    const hip=HP?HP.routineIn(PT,JP,state,{now:date,max:240,role:'recovery'}):[];
+    const steps=[[['bike','walk','march'],1,180,{fixed:true}],...(hip.length?[]:[['mobLegs',3,30]]),[['gun-quads','foam-quads','quad-stretch'],1,30,{fixed:true}],[['gun-calves','foam-calves','calf-stretch'],1,30,{fixed:true}]];
+    const r=routine(PT,JP,state,steps,{seed,check,role:'recovery',timed:true,exclude:hip.map(e=>e.id)}).exercises;
+    if(r.length+hip.length<3) return {error:'Pas assez de mouvements compatibles aujourd’hui.'};
+    const exercises=[r[0],...hip,...r.slice(1)].map(e=>({...e,rest:Math.min(Number(e.rest)||0,5)}));
+    return {id:uid(),title:'Décrassage',source:'recovery',weekItem:'flush',focus:'mobility',format:'classic',exercises,check:hip.length?{...check,rehabRegion:'hip'}:check,
+      reasons:['Le lendemain de ta grosse séance : bouger doucement fait circuler et diminue un peu les courbatures.','Reste facile : tu dois pouvoir parler. Tu gardes tes jambes pour le club.',...(hip.length?['Ta routine hanche du jour est dedans : elle ne sera plus dans l’échauffement avant le club.']:[])],
+      sources:['recovery','behm'],warmupSeconds:0,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+60)/60),status:'preview',entries:{},createdAt:new Date().toISOString()};
+  }
   function warmupPlan(PT,JP,state,id,{date=today()}={}) {
     const w=warmups.find(x=>x.id===id)||cooldowns.find(x=>x.id===id);if(!w) return {error:'Échauffement introuvable.'};
     const cool=cooldowns.includes(w);
@@ -486,7 +503,8 @@
     const check={...state.checkIn,equipment:state.owned,focus:'mobility',format:'classic',minutes:w.minutes,date,guided:2,warmup:!cool};
     // Lot 65 : avant le club, la routine hanche du jour ouvre l'échauffement, à la place de ses deux mouvements de hanche.
     const HP=w.id==='practice'?hipLib():null,hip=HP?HP.routineIn(PT,JP,state,{now:date,max:270,role:'warmup'}):[];
-    const steps=hip.length?w.steps.filter(([ids])=>!['lb-lunge-open','lb-90-90'].includes(ids[0])):w.steps;
+    const SPl=w.id==='practice'?planLib():null,lean=!!(SPl&&SPl.extraOn&&SPl.extraOn(state,date)),base=lean?BOURLIER_LEAN:w.steps;
+    const steps=hip.length?base.filter(([ids])=>!['lb-lunge-open','lb-90-90'].includes(ids[0])):base;
     const r=routine(PT,JP,state,steps,{seed:dayIndex(date)+hash(w.id),check,role:cool?'cooldown':'warmup',timed:true,exclude:hip.map(e=>e.id)});
     const exercises=r.exercises;
     // Trop long : durées raccourcies, l'ordre (élever, mobiliser, activer, potentialiser) ne bouge pas.
@@ -708,5 +726,5 @@
     return {rehab:{levels:{...r.levels,[protocolId]:next},log:log.slice(-300)},level:next,change};
   }
 
-  return {LEVELS,levelHints,levelName,levelHint,sources:S,protocols,zones,where,triggers,redFlags,onsets,zoneOfRegion,byId,prefill,activeZones,pick,guessProtocol,rehabPlan,protocolFor,careLevel,careBlock,withCare,warmups,cooldowns,warmupPlan,POOLS,routine,sessionRoutines,attachRoutines,bodyZones,feelings,recoveryPlan,pendingCredit,canCredit,applyCredit,validateRehab,record};
+  return {LEVELS,levelHints,levelName,levelHint,sources:S,protocols,zones,where,triggers,redFlags,onsets,zoneOfRegion,byId,prefill,activeZones,pick,guessProtocol,rehabPlan,protocolFor,careLevel,careBlock,withCare,warmups,cooldowns,flushPlan,warmupPlan,POOLS,routine,sessionRoutines,attachRoutines,bodyZones,feelings,recoveryPlan,pendingCredit,canCredit,applyCredit,validateRehab,record};
 });

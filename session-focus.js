@@ -90,7 +90,9 @@
   /* Créneaux d'une séance. kind : liste d'exercices ; sets/min : séries voulues et plancher ; rank : ce qui sort en dernier quand le temps manque ;
      goal : l'objectif servi ; vary : la variante change par bloc d'environ 4 semaines. Les gros mouvements restent,
      et aussi le développé et le tirage principaux quand la force est dans les deux premiers objectifs : c'est là que la charge monte. */
-  function slots(b,{day,full,step,week=1,jump={level:step-1,clean:0}}) {
+  // Lot 68, plus : semaine complète. L'isométrie et le gainage ont leur propre séance : la place gagnée ici va au travail sur une jambe
+  // (gardé quoi qu'il arrive) et aux mollets, faits pendant les repos du développé.
+  function slots(b,{day,full,step,week=1,jump={level:step-1,clean:0},plus=false}) {
     const i=week<=4?week-1:week%4===0?3:2,light=i===3,r=REPS[step],strong=b.top('strength'),S=n=>Math.max(2,light?n-1:n),out=[];
     const add=(kind,role,sets,reps,o={})=>out.push({kind,ids:Array.isArray(LISTS[kind])?LISTS[kind]:LISTS[kind][step],role,sets:S(sets),min:2,reps:reps[i],rank:50,...o});
     // Explosif d'abord, frais. Détente et vitesse se partagent les séances selon leur poids ; les deux si l'une d'elles est l'objectif numéro 1.
@@ -99,16 +101,23 @@
     const boom=kind=>{const goal=kind==='jump'?'vertical':'speed',big=b.top(goal);
       // Sauts : une série au début, deux dès que les premières séances sont passées sans douleur.
       const two=kind==='jump'?(big||jump.clean>=2)&&!light:big&&!light;
-      out.push({kind,ids:kind==='jump'?JUMPS[day==='B'?'out':'up'][Math.min(4,Math.max(1,jump.level))-1]:LISTS[kind][step],role:'explosivité',explosive:true,goal,sets:two?2:1,min:1,reps:kind==='jump'?(two?[4,4,5,4]:[6,6,6,5])[i]:(big?[3,3,4,3]:[4,4,5,3])[i],rank:b.lead===goal?90:75,vary:true,optional:true});};
+      out.push({kind,ids:kind==='jump'?JUMPS[day==='B'?'out':'up'][Math.min(4,Math.max(1,jump.level))-1]:LISTS[kind][step],role:'explosivité',explosive:true,goal,sets:two?2:1,min:1,reps:kind==='jump'?(two?[4,4,5,4]:[6,6,6,5])[i]:(big?[3,3,4,3]:[4,4,5,3])[i],rank:b.lead===goal?90:75,vary:true,optional:true,
+        // Lot 68 : semaine complète : les sauts du lundi ne sortent plus jamais faute de temps. 3 séries de 4 dès que les premières passent bien.
+        ...(plus&&!light&&kind==='jump'?{sets:jump.clean>=2?3:2,min:2,reps:4,rest:50}:{}),...(plus?{keep:true}:{})});};
     boom(first);if(['vertical','speed'].includes(b.lead)) boom(first==='jump'?'sprint':'jump');
     const MAINSETS=strong?4:3,mainO={rank:100,min:3,goal:'strength',rest:90,main:true},up={rank:80,rest:60,goal:'strength',vary:true},base={...up,vary:!strong};
     // Le deuxième objectif change l'accompagnement du jour B, le premier celui du jour A.
     const h1=helper(b.order[0],'squat'),h2=helper(b.order[1]||b.order[0],full?'hinge':'squat');
-    const acc=(kind,o={})=>{if(kind==='breath') out.push({kind,ids:LISTS.breath,role:'souffle',goal:'endurance',sets:1,min:1,seconds:[360,420,480,360][i],rank:62,last:true});
-      else add(kind,kind==='single'||kind==='knee'?'unilatéral':kind==='ham'?'prévention':'puissance',3,kind==='ham'?r.prev:kind==='power'?[10,10,12,10]:r.side,{goal:WHY[kind],rank:62,vary:true,...o});};
+    const keep=plus?{rank:78,keep:true}:{},acc=(kind,o={})=>{if(kind==='breath') out.push({kind,ids:LISTS.breath,role:'souffle',goal:'endurance',sets:1,min:1,seconds:[360,420,480,360][i],rank:62,last:true});
+      else add(kind,kind==='single'||kind==='knee'?'unilatéral':kind==='ham'?'prévention':'puissance',3,kind==='ham'?r.prev:kind==='power'?[10,10,12,10]:r.side,{goal:WHY[kind],rank:62,vary:true,...(['single','knee'].includes(kind)?keep:{}),...o});};
+    const calves=()=>out.push({kind:'calf',ids:LISTS.calf,role:'prévention',goal:'injury',sets:S(3),min:2,reps:r.prev[i],rest:45,rank:66,vary:true,optional:true,pair:'repos'});
     const care=(kind,o={})=>{if(b.score.injury>0||kind==='align') out.push({kind,ids:LISTS[kind]||[],role:kind==='align'?'kiné':'prévention',goal:'injury',sets:S(b.lead==='injury'?3:2),min:2,reps:r.prev[i],rest:45,rank:b.top('injury')?64:35,vary:true,optional:true,...o});};
-    const core=()=>out.push({kind:'core',ids:[],role:'gainage',goal:null,sets:S(3),min:2,rest:35,rank:b.top('injury')?63:55,optional:true});
-    if(full) {
+    const core=()=>out.push({kind:'core',ids:[],role:'gainage',goal:null,sets:S(3),min:2,rest:35,rank:plus?30:b.top('injury')?63:55,optional:true});
+    if(full&&plus) {
+      if(day==='A'){add('squat','force',MAINSETS,r.main,mainO);add('push','force',3,r.upper,{...base,pair:'repos'});calves();add('pull','force',3,r.upper,{...base,pair:'dos'});acc('single',{pair:'dos'});}
+      if(day==='B'){add('hinge','force',MAINSETS,r.main,mainO);add('pushUp','force',3,r.upper,{...up,pair:'repos'});calves();add('pullUp','force',3,r.upper,{...up,pair:'dos'});acc('knee',{pair:'dos'});}
+      if(day==='C'){add('squat','force',3,r.main,mainO);add('hinge','force',3,r.main,mainO);add('push','force',3,r.upper,{...base,pair:'repos'});calves();add('pull','force',3,r.upper,base);care('ham',{rank:62});}
+    } else if(full) {
       if(day==='A'){add('squat','force',MAINSETS,r.main,mainO);add('push','force',3,r.upper,base);add('pull','force',3,r.upper,base);acc(h1);care('align');}
       if(day==='B'){add('hinge','force',MAINSETS,r.main,mainO);add('pullUp','force',3,r.upper,up);add('pushUp','force',3,r.upper,up);acc(h2);care('calf');}
       if(day==='C'){add('squat','force',3,r.main,mainO);add('hinge','force',3,r.main,mainO);add('push','force',3,r.upper,{...base,shift:1});add('pull','force',3,r.upper,{...base,shift:1});if(h1==='breath')acc(h1);else care('ham');}
@@ -120,6 +129,8 @@
     core();
     return out;
   }
+  // Semaine complète (décrassage, isométrie, WOD) active à cette date ?
+  function plusOn(state,date) {const SP=lib('SeasonPlan','./season-plan.js');return !!(SP&&SP.extraOn&&SP.extraOn(state,date,'iso'));}
   // Variantes compatibles, dans un ordre qui avance d'un cran par bloc. Lot 67 : toute la liste y passe (6 au plus), au lieu des 3 premières.
   function rotate(list,block,shift=0) {const n=Math.min(6,list.length);if(n<2) return list;const k=(block+shift)%n;return [...list.slice(k,n),...list.slice(0,k),...list.slice(n)];}
 
@@ -141,7 +152,7 @@
     const low=ok=>list.filter(ok).sort((a,b)=>a.rank-b.rank)[0];
     while(over()){
       const cut=low(e=>e.sets>e.minSets&&e.rank<80);if(cut){cut.sets--;continue;}
-      const out=list.length>5?low(e=>e.rank<80):null;if(out){list.splice(list.indexOf(out),1);dropped.push(out);continue;}
+      const out=list.length>5?low(e=>e.rank<80&&!e.keep):null;if(out){list.splice(list.indexOf(out),1);dropped.push(out);continue;}
       const last=low(e=>e.sets>Math.max(2,e.minSets));if(last){last.sets--;continue;}
       break;
     }
@@ -170,5 +181,5 @@
     return {kind,ids:[...pool.slice(turn),...pool.slice(0,turn)],sets:2,reps,rest:45,total:2*reps,level:lvl+1,goal:jumpDay?'vertical':'speed'};
   }
 
-  return {GOALS,TAG,LISTS,JUMPS,jumpLevel,TARGET_MINUTES,brief,fullBody,dayInfo,slots,rotate,setup,raw,minutes,fit,reason,clubDose};
+  return {plusOn,GOALS,TAG,LISTS,JUMPS,jumpLevel,TARGET_MINUTES,brief,fullBody,dayInfo,slots,rotate,setup,raw,minutes,fit,reason,clubDose};
 });

@@ -170,7 +170,10 @@
     if(item&&item.type==='cardio'&&(item.soft||rec.avoidImpact)&&rec.streak>=3) return `${rec.streak} jours de club d’affilée : cardio sans impact, pour relancer sans choc.`;
     if(rec.reasons.length&&item&&item.type!=='warmup') return rec.reasons[0];
     if(t.match) return 'Match aujourd’hui : seulement l’échauffement avant le match.';
-    if(item&&item.type==='warmup') return 'Club ce soir : 12 min d’échauffement avant, pour arriver prêt et protéger genou et hanche.';
+    if(item&&item.type==='flush') return 'Club ce soir : on fait circuler et on dérouille la hanche. Facile, sans fatigue.';
+    if(item&&item.type==='iso') return t.any?'Club ce soir : des positions tenues, sans impact. Tu renforces genoux, mollets et tronc sans te vider.':'Des positions tenues, sans impact : genoux, mollets et tronc.';
+    if(item&&item.kind==='wod') return 'Ta séance pour te vider : tout le corps, sans pause. La technique passe avant le chrono.';
+    if(item&&item.type==='warmup') return `Club ce soir : ${item.minutes||12} min d’échauffement avant, pour arriver prêt et protéger genou et hanche.`;
     if(t.practice&&item) return 'Club ce soir : séance courte, sans jambes lourdes.';
     if(item&&item.legs==='heavy'&&n.any) return `${n.match?'Match':'Club'} demain : séance de jambes maintenant, garde 2 répétitions en réserve sur chaque série.`;
     if(item&&item.legs==='heavy') return 'Jambes fraîches aujourd’hui : c’est le bon jour pour la force du bas du corps.';

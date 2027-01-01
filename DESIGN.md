@@ -12,7 +12,7 @@ Application de training, dense et visuelle. Charbon neutre, photographie sportiv
 - Photos prises sur le web (Pexels, YouTube pour les démos), hommes uniquement, même en arrière-plan ; dans le doute, refusées. Sources dans `media/ui/SOURCES.json`.
 - Étalonnage commun (sharp : saturation 0,88, contraste 0,94, WebP), recadrage 960×600 pour les tuiles, 720×960 pour la carte joueur.
 - Voile sombre en dégradé sur chaque photo pour garder le texte lisible (AA) ; repli sur le fond charbon si l'image manque.
-- Accueil : la séance du jour en grande photo, une seule grande action ; coach en ligne compacte ; QI et carte joueur en tuiles côte à côte. Hub Plan : 8 tuiles photo. « Moi » : carte joueur (poste, profil, qualités en 3 niveaux tirées des tests et réponses, jamais de note inventée).
+- Accueil : la séance du jour en grande photo, une seule grande action ; coach en ligne compacte ; QI et carte joueur en tuiles côte à côte. Plan (lot 69) : un seul écran « Mon programme », trois onglets (Ma semaine, Mon étape, Réglages) ; la semaine est une liste de sept lignes, le jour ouvert montre les exercices, les séries et la charge. Ne pas recréer d'écran de planning ou de réglages à part. « Moi » : carte joueur (poste, profil, qualités en 3 niveaux tirées des tests et réponses, jamais de note inventée).
 
 ## Typographie
 - Barlow Condensed 700/800 italic : titres sportifs, 2 lignes maximum sur l'accueil.

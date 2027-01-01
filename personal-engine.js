@@ -42,7 +42,7 @@
   ex('wall-pushup','Pompes au mur','strength','push',['bodyweight'],upper,['Mains au mur, à hauteur de poitrine.','Recule les pieds de deux pas.','Plie les coudes vers le mur, dos droit.'],{min:10,max:15});
   ex('db-press','Développé couché · haltères','strength','push',['dumbbells','bench'],upper,['Pieds stables, omoplates posées sur le banc.','Descends les haltères avec contrôle. Ne cherche pas l’échec en solo.'],{weighted:'dumbbells',media:'Dumbbell_Bench_Press'});
   ex('floor-press','Développé au sol · haltères','strength','push',['dumbbells'],upper,['Allongé au sol, genoux fléchis.','Descends jusqu’au contact doux des bras avec le sol, puis repousse.'],{weighted:'dumbbells',media:'Dumbbell_Floor_Press',floor:true});
-  ex('bb-press','Développé couché · barre','strength','push',['barbell','bench'],upper,['Utilise des sécurités réglées ou un pareur.','Garde une marge de répétitions ; ne bloque pas sous la barre.'],{weighted:'barbell',level:2,media:'Barbell_Bench_Press_-_Medium_Grip',needsSafety:true});
+  ex('bb-press','Développé couché · barre','strength','push',['barbell','bench'],upper,['Sécurités réglées ou pareur, si tu en as.','Garde 2 répétitions en réserve à chaque série.','Seul : ne serre pas les disques, ils glissent si tu bloques.'],{weighted:'barbell',level:2,media:'Barbell_Bench_Press_-_Medium_Grip',needsSafety:true});
   ex('db-row','Rowing un bras · haltère','strength','pull',['dumbbells','bench'],upper,['Une main et un genou en appui stable.','Tire le coude vers la hanche sans tourner le buste.'],{weighted:'dumbbells',unilateral:true,media:'One-Arm_Dumbbell_Row'});
   ex('bb-row','Rowing · barre','strength','pull',['barbell'],upper.concat('hip'),['Incline le buste depuis les hanches, dos stable.','Tire vers le bas du ventre sans lancer le corps.'],{weighted:'barbell',level:2,media:'Bent_Over_Barbell_Row'});
   ex('band-row','Tirage · élastique','strength','pull',['bands'],upper,['Vérifie la solidité de l’ancrage et l’état de l’élastique.','Ramène les coudes vers l’arrière sans hausser les épaules.'],{min:10,max:15});
@@ -56,7 +56,7 @@
   ex('squat','Squat au poids du corps','strength','squat',['bodyweight'],lower,['Pieds posés à une largeur confortable.','Fléchis hanches et genoux sans décoller les talons. Ne force pas l’amplitude.'],{media:'Bodyweight_Squat',min:10,max:15});
   ex('goblet','Goblet squat · kettlebell','strength','squat',['kettlebell'],lower.concat('shoulder','wrist'),['Tiens la kettlebell près de la poitrine.','Descends avec contrôle, talons au sol, puis remonte.'],{weighted:'kettlebell',media:'Goblet_Squat'});
   ex('db-squat','Squat · haltères','strength','squat',['dumbbells'],lower.concat('wrist'),['Haltères le long du corps, pieds stables.','Descends avec contrôle sans arrondir le dos.'],{weighted:'dumbbells'});
-  ex('bb-squat','Squat · barre','strength','squat',['barbell'],lower.concat('shoulder','wrist'),['Barre posée dans un rack avec sécurités adaptées.','Choisis une amplitude contrôlée. Ne cherche pas l’échec en solo.'],{weighted:'barbell',level:2,needsSafety:true});
+  ex('bb-squat','Squat · barre','strength','squat',['barbell'],lower.concat('shoulder','wrist'),['Rack avec sécurités, ou espace libre derrière toi.','Descends avec contrôle, à l’amplitude que tu tiens.','Seul : 2 répétitions en réserve, jamais l’échec.'],{weighted:'barbell',level:2,needsSafety:true});
   ex('reverse-lunge','Fente arrière · poids du corps','strength','squat',['bodyweight'],lower,['Recule un pied, garde ton équilibre.','Fléchis à une amplitude confortable puis reviens en appui stable.'],{unilateral:true,min:6,max:10});
   ex('db-lunge','Fente arrière · haltères','strength','squat',['dumbbells'],lower.concat('wrist'),['Haltères le long du corps.','Recule un pied et descends lentement.','Le genou arrière frôle le sol, sans le cogner.'],{weighted:'dumbbells',unilateral:true,min:6,max:10});
   ex('rdl','Soulevé de terre roumain · haltères','strength','hinge',['dumbbells'],lower.concat('wrist'),['Genoux légèrement fléchis, haltères proches des jambes.','Recule les hanches en gardant le dos stable, puis redresse-toi.'],{weighted:'dumbbells'});
@@ -790,6 +790,13 @@
   }
   // Profil joueur renseigné : une zone douloureuse garde les mouvements qu'elle tolère (renforcement) au lieu d'être exclue en bloc.
   function tolerance(state) {if(!state.player||!state.player.position) return null;const g=typeof globalThis!=='undefined'?globalThis:{};return g.PlayerProfile||tryRequire('./player-profile.js');}
+  // Au moins deux jours de club (ou de match) dans les 10 derniers jours, annulations déduites.
+  function clubLately(state,now) {
+    const g=typeof globalThis!=='undefined'?globalThis:{},TL=g.TrainingLoad||tryRequire('./training-load.js');
+    if(!TL||!TL.club||!state.basketProfile) return false;
+    const day=i=>{const d=new Date(`${now}T12:00:00`);d.setDate(d.getDate()-i);return dateKey(d);};
+    return Array.from({length:10},(_,i)=>TL.club(state,day(i+1))).filter(c=>c.any).length>=2;
+  }
   function context(state, check=state.checkIn, now=dateKey()) {
     // guided : étape du parcours basket. Ses critères de passage tiennent lieu de feu vert pour les impacts et la reprise.
     const guided=Number(check&&check.guided)||0,tol=tolerance(state);
@@ -800,10 +807,13 @@
     const upcomingHard=guided?upcoming.filter(e=>e.type==='match'):upcoming;
     const recentLegs=recent.some(s=>!guided && s.focus==='basket' || s.source==='external' && (guided?['match']:['match','club']).includes(s.eventType) || s.exercises.some(e=>['squat','hinge','jump'].includes(e.pattern) && (s.entries[e.id]||[]).some(r=>r.done)));
     const last=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date))[0];
-    const returning=!!last && dayDiff(now,last.date)>10 || state.profile.experience==='returning' && !guided;
+    // Lot 68 : dans le parcours, un joueur qui va au club n'est pas à l'arrêt, même sans séance dans l'app depuis 10 jours.
+    const returning=!!last && dayDiff(now,last.date)>10 && !(guided && clubLately(state,now)) || state.profile.experience==='returning' && !guided;
     const hardRecently=recent.some(s=>Number(s.effort)>=8);
     // Pic de charge (7 jours > 1,5 × la moyenne) : même allègement qu'après un effort élevé.
-    const loadSpike=trainingLoad(state,now).zone==='spike';
+    // Lot 68 : dans le parcours, plus de « pic de charge » : le calcul ignore le club, et trois séances après une coupure suffisaient à le déclencher.
+    // Restent : la douleur, le lendemain « pire », l'effort de 8 ou plus la veille, les 48 h entre deux séances de jambes.
+    const loadSpike=!guided && trainingLoad(state,now).zone==='spike';
     const low=check.energy==='low' || returning || hardRecently || loadSpike || state.sessions.some(s=>dayDiff(now,s.date)>=0 && dayDiff(now,s.date)<=2 && s.nextDay==='worse');
     // Warm Up basket : les appuis et petits sauts font partie de l'échauffement, même la veille ou le jour d'un match ; seule une douleur les retire.
     if(check&&check.warmup) return {now,recent,upcoming,active,low,returning,hardRecently,loadSpike,protectLegs:false,avoidImpact:active.active.length>0 && !tol};
@@ -831,7 +841,8 @@
     if(exercise.impact && ((ctx.avoidImpact && !check.impactCleared) || check.constraints.includes('no-impact') || check.constraints.includes('quiet'))) return false;
     if(exercise.floor && check.constraints.includes('no-floor')) return false;
     if(exercise.level>1 && state.profile.experience==='beginner' && !(Number(check&&check.guided)>=2)) return false;
-    if(exercise.needsSafety && !state.profile.safeties) return false;
+    // Lot 68 : barbellSolo = le joueur a l'habitude de la barre sans rack (son choix, réglable). Une barre bloquée contre des sécurités demande toujours un rack.
+    if(exercise.needsSafety && !state.profile.safeties && !(state.profile.barbellSolo && exercise.weighted)) return false;
     if(state.preferences.avoids.includes(exercise.id)) return false;
     if(ctx.low && ['bike-interval','defense'].includes(exercise.id)) return false;
     return true;
@@ -863,6 +874,7 @@
       const work=e.measure==='seconds'?e.seconds:e.measure==='shots'?e.seconds:(e.targetMax||e.max)*3*(e.unilateral?2:1);
       const rest=format==='superset' && i%2===0 && i+1<exercises.length?15:e.rest;
       total+=(work*(e.unilateral && e.measure==='seconds'?2:1)+rest)*e.sets+20;
+      if(format==='classic' && e.pair && exercises[i+1]?.pair===e.pair) total-=Math.max(0,rest-15)*Math.min(e.sets,exercises[i+1].sets);
     });
     return total;
   }
@@ -970,9 +982,13 @@
     if(format!==check.format && check.format!=='auto' && ['muscle','mixed','core'].includes(check.focus)) reasons.push('Le format demandé a été remplacé par des séries contrôlées compte tenu du contexte.');
     return {id:uid(),title:check.zone==='upper'?'Haut du corps':check.zone==='lower'?'Bas du corps':titles[check.focus],source:'generated',focus:check.focus,format,exercises:selected,check:clone(check),reasons,warmupSeconds,blockSeconds:['amrap','emom'].includes(format)?Math.floor(budget/60)*60:null,estimatedMinutes:Math.ceil((warmupSeconds+60+(['amrap','emom'].includes(format)?Math.floor(budget/60)*60:estimateSeconds(selected,format)))/60),status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
+  const SOLO_SWAP={'bb-squat':['db-squat','goblet','front-squat'],'front-squat':['goblet','db-squat','bb-squat'],'bb-press':['db-press','floor-press','incline'],'close-grip-press':['diamond-pushup','skullcrusher']};
   function alternatives(exercise,state,check,exclude=[]) {
     const ctx=context(state,check);
-    return allExercises(state).filter(e=>e.id!==exercise.id && (!e.protocolOnly || exercise.protocolOnly) && !exclude.includes(e.id) && e.pattern===exercise.pattern && allowed(e,state,check,ctx));
+    const list=allExercises(state).filter(e=>e.id!==exercise.id && (!e.protocolOnly || exercise.protocolOnly) && !exclude.includes(e.id) && e.pattern===exercise.pattern && allowed(e,state,check,ctx));
+    // Lot 68 : pas de barre aujourd'hui : le même geste aux haltères ou au kettlebell passe en premier.
+    const first=SOLO_SWAP[exercise.id];
+    return first?list.sort((a,b)=>(first.includes(a.id)?first.indexOf(a.id):99)-(first.includes(b.id)?first.indexOf(b.id):99)):list;
   }
   function fromProgram(program,week,letter,state,check=state.checkIn) {
     const source=program.blocks[Math.floor((week-1)/4)][letter],ctx=context(state,check);
@@ -1033,12 +1049,19 @@
   // Hausse : deux séances de suite réussies à la même charge (trois si le palier dépasse 10 % et 2,5 kg), sans douleur, effort 8/10 au plus.
   // Jamais de hausse un jour de fatigue, de reprise ou de gêne. Plus de 3 semaines sans l'exercice : on repart environ 10 % plus bas,
   // sauf si le même geste a été chargé au moins 2 fois dans ces 3 semaines (variante qui revient) : la force est là, même charge. Au-delà de 8 semaines, toujours plus bas.
+  // Exercice à la barre → même geste aux haltères, et part de la charge totale à reprendre (haltères : poids d'un seul).
+  const START_FROM={'bb-squat':['db-squat',2],'front-squat':['db-squat',1.7],'bb-press':['db-press',1.8],'close-grip-press':['db-press',1.5]};
   function loadAdvice(exercise,state,check=state.checkIn,now=dateKey()) {
     if(!exercise.weighted || !['reps','seconds'].includes(exercise.measure) || !['classic','superset'].includes(exercise.format||'classic')) return null;
     const ctx=context(state,check,now), records=recordsFor(state,exercise).map(x=>({...x,rows:carryLoads(x.rows)}));
     if(!allowed(exercise,state,check,ctx)) return {action:'blocked',value:null,text:'Mouvement écarté avec les contraintes actuelles.'};
     const latest=records.find(x=>x.rows.some(r=>bounded(r.weight,.1,1500)));
-    if(!latest) return {action:'calibrate',value:null,text:'Première fois : choisis une charge que tu maîtrises.'};
+    if(!latest) {
+      // Lot 68 : premier passage à la barre : on part de ce que tu tiens déjà aux haltères, un peu en dessous.
+      const from=START_FROM[exercise.id],kg=from&&lastLoad({id:from[0]},state),start=kg&&loadLevels(exercise,state).filter(n=>n<=kg*from[1]).pop();
+      if(start) return {action:'start',value:start,text:`Première fois à la barre : pars de ${start} kg, tu tiens déjà 2 × ${kg} kg aux haltères.`};
+      return {action:'calibrate',value:null,text:'Première fois : choisis une charge que tu maîtrises.'};
+    }
     const loaded=latest.rows.filter(r=>bounded(r.weight,.1,1500)),last=Number(loaded[loaded.length-1].weight),levels=loadLevels(exercise,state,last);
     const lower=max=>levels.filter(n=>n<last&&n<=max).pop()??null,next=levels.find(n=>n>last)??null;
     const hold=text=>({action:'hold',value:last,last,text});
@@ -1057,9 +1080,16 @@
     const low=ctx.low||latest.session.nextDay==='worse';
     if(low) return hold('Fatigue, reprise ou gêne récente : garde cette charge aujourd’hui.');
     const top=exercise.targetMax||exercise.max;
-    const successful=x=>x && !x.session.partial && x.session.nextDay!=='worse' && !(Number(x.session.effort)>8) && x.rows.length>=(x.ex.sets||1) && x.rows.every(r=>!r.pain && r.result==='passed' && !(r.rir!=='' && r.rir!=null && Number(r.rir)<2) && Number(r.weight)===last && (x.ex.unilateral?Math.min(Number(r.left),Number(r.right)):Number(r.reps))>=top);
+    // Lot 68 : une série d'abdos sautée ailleurs dans la séance ne bloque plus la hausse : seules les séries de cet exercice comptent.
+    const successful=x=>x && x.session.nextDay!=='worse' && !(Number(x.session.effort)>8) && x.rows.length>=(x.ex.sets||1) && x.rows.every(r=>!r.pain && r.result==='passed' && !(r.rir!=='' && r.rir!=null && Number(r.rir)<2) && Number(r.weight)===last && (x.ex.unilateral?Math.min(Number(r.left),Number(r.right)):Number(r.reps))>=top);
     const streak=records.slice(records.indexOf(latest)).findIndex(x=>!successful(x)),wins=streak<0?records.length-records.indexOf(latest):streak;
-    if(next && wins>=(next-last<=Math.max(2.5,last*.1)?2:3)) return {action:'increase',value:next,last,text:`Réussi ${wins} fois à ${last} kg : essaie ${next} kg.`};
+    // Lot 68 : l'effort noté compte. 6/10 ou moins : une seule réussite suffit. 5/10 ou moins à la barre, sur les jambes : deux paliers d'un coup, 12 % au plus.
+    const effort=Number(latest.session.effort)||0,small=next&&next-last<=Math.max(2.5,last*.1);
+    if(next && wins && effort>0 && effort<=6 && (small||wins>=2)) {
+      const two=levels[levels.indexOf(next)+1],value=effort<=5&&['barbell','trapbar'].includes(exercise.weighted)&&['squat','hinge'].includes(exercise.pattern)&&two&&two-last<=Math.max(5,last*.12)?two:next;
+      return {action:'increase',value,last,text:`Effort ${effort}/10 la dernière fois : tu as de la marge, essaie ${value} kg.`};
+    }
+    if(next && wins>=(small?2:3)) return {action:'increase',value:next,last,text:`Réussi ${wins} fois à ${last} kg : essaie ${next} kg.`};
     return hold(wins?'Réussi : encore une fois à cette charge avant de monter.':'Garde cette charge.');
   }
   function schedule(exercises,format) {
@@ -1067,7 +1097,14 @@
     if(['superset','circuit','hiit','emom','amrap'].includes(format)) {
       const groups=format==='superset'?Array.from({length:Math.ceil(exercises.length/2)},(_,i)=>exercises.slice(i*2,i*2+2)):[exercises];
       groups.forEach(group=>{for(let r=0;r<Math.max(...group.map(e=>e.sets));r++) group.forEach((e,i)=>{if(r<e.sets)out.push({id:e.id,set:r,rest:format==='superset' && i<group.length-1?15:format==='circuit' && i<group.length-1?15:e.rest});});});
-    } else exercises.forEach(e=>{for(let r=0;r<e.sets;r++)out.push({id:e.id,set:r,rest:e.rest});});
+    } else for(let i=0;i<exercises.length;i++) {
+      const e=exercises[i],n=exercises[i+1];
+      // Lot 68 : paire (même clé « pair », côte à côte) : une série de l'un, puis une série de l'autre pendant qu'il récupère.
+      if(e.pair && n && n.pair===e.pair) {
+        for(let r=0;r<Math.max(e.sets,n.sets);r++) {if(r<e.sets)out.push({id:e.id,set:r,rest:r<n.sets?15:e.rest});if(r<n.sets)out.push({id:n.id,set:r,rest:n.rest});}
+        i++;
+      } else for(let r=0;r<e.sets;r++) out.push({id:e.id,set:r,rest:e.rest});
+    }
     return out;
   }
   function newRows(e) {return Array.from({length:e.sets},()=>({done:false,reps:'',left:'',right:'',weight:'',seconds:'',attempts:'',made:'',rir:'',losses:'',result:'',reason:'',pain:false}));}
@@ -1142,7 +1179,8 @@
   function todayPlan(state,now=dateKey()) {
     const active=safety(state),load=trainingLoad(state,now);
     // Lot 62 : la routine hanche est facultative, elle ne remplace pas la séance du jour.
-    const todays=state.sessions.filter(s=>s.date===now&&!s.hipRoutine);
+    // Lot 68 : ni les séances courtes des jours de club.
+    const todays=state.sessions.filter(s=>s.date===now&&!s.hipRoutine&&!s.weekItem);
     const eventsOn=d=>state.events.filter(e=>!e.completed && e.date===d && ['match','club'].includes(e.type));
     const tomorrow=(()=>{const d=new Date(`${now}T12:00:00`);d.setDate(d.getDate()+1);return dateKey(d);})();
     const yesterdayHard=state.sessions.some(s=>dayDiff(now,s.date)===1 && Number(s.effort)>=8);
@@ -1160,14 +1198,15 @@
     if(active.active.length&&!cared) return {kind:'rehab',title:'Soigne la zone qui gêne.',why:[`${active.regions.map(r=>regions[r]).join(', ')} : un protocole court et progressif passe avant une séance complète.`],action:'rehab',region:active.regions[0],load};
     if(todays.length&&tl&&tl.primary==='muscu'&&tl.pathwayToday) return {kind:'light',title:'Complément muscu : haut du corps.',why:[...tl.notes,...careWhy],action:'program',load};
     if(todays.length) return {kind:'rest',title:'C’est fait pour aujourd’hui.',why:[`${todays.length>1?`${todays.length} activités`:'Une activité'} déjà enregistrée${todays.length>1?'s':''} aujourd’hui. La progression se fait aussi pendant la récupération.`],action:'mobility',load};
-    if(load.zone==='spike') return {kind:'rest',title:'Récupération active.',why:[`Ta charge des 7 derniers jours est ${String(load.ratio).replace('.',',')} fois ta moyenne : on laisse le corps absorber.`,'10 min de mobilité, pas d’intensité.'],action:'mobility',load};
+    // Lot 68 : avec un parcours, c'est le planning qui décide : ni ce « pic », ni l'objectif hebdomadaire ne remplacent une séance prévue par du repos.
+    if(load.zone==='spike'&&!pathway) return {kind:'rest',title:'Récupération active.',why:[`Ta charge des 7 derniers jours est ${String(load.ratio).replace('.',',')} fois ta moyenne : on laisse le corps absorber.`,'10 min de mobilité, pas d’intensité.'],action:'mobility',load};
     // Lot 63 : avec un parcours, la séance prévue reste, allégée (TrainingLoad.recovery) ; l'accueil ne dit plus « repos » à côté d'une séance entière.
     if(worse&&pathway) return {kind:'light',title:'Une séance allégée.',why:['Une gêne a augmenté après une séance récente : séries réduites, sans saut, pendant 48 h.',...careWhy],action:'pathway',load};
     if(worse) return {kind:'rest',title:'Récupération active.',why:['Une gêne a augmenté après une séance récente : on lève le pied 48 h.'],action:'mobility',load};
     if(yesterdayHard) return {kind:'light',title:'Une séance légère.',why:['Effort élevé hier : volume réduit et pas d’impacts aujourd’hui.'],action:'session',load};
     if(eventsOn(tomorrow).length||tl&&tl.club.tomorrow.match) return {kind:'light',title:'Veille de match : haut du corps et gainage.',why:[`${eventsOn(tomorrow)[0]?eventsOn(tomorrow)[0].title:'Match'} demain : les jambes restent fraîches.`,...careWhy],action:program?'program':'session',load};
     if(tl&&tl.primary==='skills') return {kind:'train',title:'Séance skills basket.',why:[...tl.notes,tl.skills==='light'?'Version légère : tir et dribble sur place, sans saut.':'Ton point faible d’abord, au panier si tu en as un aujourd’hui.',...careWhy],action:'skills',light:tl.skills==='light',load};
-    if(week.sessions>=week.target) return {kind:'rest',title:'Objectif de la semaine atteint.',why:[`${week.sessions} séances sur ${week.target} : repos ou mobilité. Une séance de plus reste possible si tu te sens frais.`],action:'mobility',load};
+    if(week.sessions>=week.target&&!pathway) return {kind:'rest',title:'Objectif de la semaine atteint.',why:[`${week.sessions} séances sur ${week.target} : repos ou mobilité. Une séance de plus reste possible si tu te sens frais.`],action:'mobility',load};
     const plan=tl&&tl.primary==='muscu'&&program?'program':pathway?'pathway':program?'program':'session';
     const clubWhy=tl&&tl.club.today.practice?['Entraînement au club ce soir : séance courte, sans jambes lourdes.']:[];
     return {kind:'train',title:plan==='pathway'?'Ta séance du parcours t’attend.':plan==='program'?'Ta séance du programme t’attend.':'Feu vert pour t’entraîner.',why:[load.zone==='low'?'Ta charge récente est sous ta moyenne : tu peux reprendre le rythme, sans rattraper d’un coup.':load.zone==='rising'?'Charge en hausse : garde une intensité maîtrisée.':(cared?'Pas de match proche : séance prévue, avec le soin.':'Pas de douleur, pas de match proche : séance normale.'),...clubWhy,...careWhy],action:plan,load};

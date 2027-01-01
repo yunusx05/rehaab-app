@@ -189,7 +189,7 @@ function PTClubOff({data,update,go,notify}){
   const apply=()=>{update(s=>{const x=SPL.cancelClub(s,start,end,now);return x.ok?x.state:s;});notify(r.why);go('today');};
   return <section className="stack club-off">
     {pause&&<div className="notice stack-sm"><p>{pause.text}</p><button className="text-button" onClick={resume}>Le club reprend : tout rétablir</button></div>}
-    {!next.length?<p className="fine">{pause?'Aucun autre entraînement prévu dans les 2 prochains mois.':'Aucun jour de club n’est réglé. Tu peux les ajouter dans Moi, « Ma semaine ».'}</p>:<>
+    {!next.length?<p className="fine">{pause?'Aucun autre entraînement prévu dans les 2 prochains mois.':'Aucun jour de club n’est réglé. Tu peux les ajouter dans Plan, « Réglages ».'}</p>:<>
       <PTCoachQ title="Combien de temps ?"><PTChips options={[{value:'day',label:'Un seul jour'},{value:'period',label:'Une période'}]} value={mode} onChange={setMode}/></PTCoachQ>
       {mode==='day'?<PTCoachQ title="Quel entraînement ?"><PTChips options={next.map(d=>({value:d,label:d===now?'Aujourd’hui':SPL.longDay(d)}))} value={day} onChange={setDay}/></PTCoachQ>
         :<><PTChips options={[1,2,3,4].map(n=>({value:n,label:`${n} semaine${n>1?'s':''}`}))} value={weeks} onChange={n=>setTo(SPL.at(from||now,7*n-1))}/>

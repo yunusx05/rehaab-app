@@ -23,16 +23,16 @@ test('planning : le cardio apparaît, le joueur règle la fréquence et le nombr
   await seed(page,joueur());
   await page.setViewportSize({width:390,height:844});
   await page.goto('/#calendar');
-  await expect(page.getByRole('heading',{name:'Mon planning.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mon programme.'})).toBeVisible();
   await expect(page.locator('.calendar-item',{hasText:'Cardio · corde à sauter'}).first()).toBeVisible();
   // Lot 46 : une séance par jour : le 3e cardio peut passer en version sans impact, son libellé change.
   expect(await page.locator('.calendar-item',{hasText:'Cardio ·'}).count()).toBeGreaterThanOrEqual(2);
   // Lot 46 : réglage dans « Ma semaine » (cardio, club compris).
-  await page.getByRole('button',{name:/Ma semaine/}).first().click();
+  await page.getByRole('button',{name:'Réglages'}).click();
   const row=page.locator('section',{hasText:'Cardio, club compris'});
   await expect(row.getByRole('button',{name:'3'})).toHaveAttribute('aria-pressed','true');
   await row.getByRole('button',{name:'1'}).click();
-  await page.getByRole('button',{name:'Voir mon planning'}).click();
+  await page.getByRole('button',{name:'Ma semaine'}).click();
   await expect(page.locator('.calendar-item',{hasText:'Cardio ·'})).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);

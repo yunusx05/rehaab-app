@@ -88,8 +88,9 @@ test('écrans : 4 onglets, Extra lance la séance affichée, le Plan montre la s
   const draft = (await state(page)).draft;
   expect(draft.exercises.map(e => e.name)).toEqual(shown);
   await page.locator('.bottom-nav button', {hasText:'Plan'}).click();
-  await expect(page.locator('.plan-days li')).toHaveCount(7);
-  await expect(page.locator('.plan-day.is-today')).toHaveCount(1);
+  // Les jours d'avant le début du plan ne sont pas listés.
+  await expect(page.locator('.calendar-day').first()).toBeVisible();
+  await expect(page.locator('.calendar-day.is-today')).toHaveCount(1);
   await noOverflow(page);
   expect(errors).toEqual([]);
 });

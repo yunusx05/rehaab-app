@@ -94,7 +94,7 @@
       {id:'pushups',chapter:'body',type:'single',label:'Pompes propres d’affilée',options:o([['20+','20 ou plus'],['10-19','10 à 19'],['1-9','1 à 9'],['0','Aucune']])},
       {id:'plank',chapter:'body',type:'single',label:'Planche sur les avant-bras',options:o([['60+','Plus d’une minute'],['30-60','30 s à 1 min'],['<30','Moins de 30 s']])},
       // 6. Ta semaine
-      {id:'sessions',chapter:'life',type:'single',label:'Séances possibles par semaine, en plus du club',options:o([['2','2'],['3','3'],['4','4'],['5','5'],['6','6']])},
+      {id:'sessions',chapter:'life',type:'single',label:'Séances possibles par semaine, en plus du club',hint:'Si un rythme est actif dans Plan, « Réglages », c’est lui qui fixe le nombre.',options:o([['2','2'],['3','3'],['4','4'],['5','5'],['6','6']])},
       {id:'freeDays',chapter:'life',type:'days',label:'Tes jours libres pour t’entraîner'},
       {id:'slot',chapter:'life',type:'single',label:'Plutôt…',options:o([['morning','Le matin'],['noon','Le midi'],['evening','Le soir'],['variable','Ça change']])},
       {id:'maxMinutes',chapter:'life',type:'single',label:'Durée maximale d’une séance',options:o([['20','20 min'],['30','30 min'],['45','45 min'],['60','1 h'],['75','1 h 15'],['90','1 h 30']])},

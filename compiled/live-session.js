@@ -1622,7 +1622,15 @@ function PTSession({
     className: "dock-chip",
     "aria-label": "Ajuster la s\xE9rie",
     onClick: openLog
-  }, "Ajuster"), phase === 'warmup' && /*#__PURE__*/React.createElement("button", {
+  }, "Ajuster"), phase === 'work' && !countdown && !row.done && !allDone && swapChoices.length > 0 && /*#__PURE__*/React.createElement("button", {
+    className: "dock-chip swap",
+    "aria-label": `Changer d’exercice : ${exercise.name}`,
+    onClick: () => {
+      setMenu(true);
+      setSwapOpen(true);
+      ptScrollTo(0, 0);
+    }
+  }, "Remplacer"), phase === 'warmup' && /*#__PURE__*/React.createElement("button", {
     className: "dock-chip",
     onClick: () => {
       setDraft(d => ({
@@ -1656,8 +1664,9 @@ function PTSession({
     "aria-label": "Passer \xE0 un mouvement compatible"
   }, "Autre exercice"), /*#__PURE__*/React.createElement("button", {
     className: "dock-chip pain",
+    "aria-label": "Une douleur ?",
     onClick: reportPain
-  }, "Une douleur ?"))), listOpen && /*#__PURE__*/React.createElement(PTLiveGuide, {
+  }, "Douleur ?"))), listOpen && /*#__PURE__*/React.createElement(PTLiveGuide, {
     title: "Ta s\xE9ance",
     label: "Ta s\xE9ance",
     onClose: () => setListOpen(false)

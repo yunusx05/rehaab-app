@@ -298,7 +298,9 @@
     // À la maison : ce qui demande le terrain, le parcours extérieur ou le sable est écarté.
     const owned=(state.owned||['bodyweight']).filter(n=>!['court','outdoor','sand','hoop'].includes(n));
     const impact=forceSoft?{ok:false,why:'Semaine chargée : le circuit de cette semaine se fait sans sauts.'}:impactStatus(state,phase), lv=levelOf(state,'wod',now);
-    const level=impact.ok&&impact.gentle?Math.min(lv.level,1):lv.level;
+    // Lot 68 : WOD du planning (semaine complète) : on part du niveau 2, c'est la séance faite pour se vider.
+    const SPw=lib('SeasonPlan','./season-plan.js'),planned=!!(SPw&&SPw.extraOn&&SPw.extraOn(state,now,'wod'));
+    const level=impact.ok&&impact.gentle?Math.min(lv.level,1):planned&&impact.ok?Math.max(1,lv.level):lv.level;
     const check={...state.checkIn,equipment:owned,focus:'cardio',format:'circuit',minutes:25,date:now,guided:2,constraints:state.checkIn&&state.checkIn.constraints||[],impactCleared:impact.ok};
     const ctx={...PT.context(state,check),low:false,avoidImpact:!impact.ok};
     const all=PT.allExercises(state),ok=e=>e&&!(e.impact&&!impact.ok)&&PT.allowed(e,state,check,ctx)&&(!PP||PP.tolerates(e,safety.active));
@@ -310,7 +312,8 @@
     const order=format==='emom'?['power','push','pull','engine']:['power','legs','push','pull','engine','core'];
     const taken=[],moves=[];
     order.forEach(slot=>{const e=pick(slot,taken);if(e){taken.push(e.id);moves.push(e);}});
-    const count=format==='amrap'?5:format==='emom'?4:6;
+    // Lot 68 : WOD du planning : 5 mouvements par tour, pour tenir en 25 à 30 min avec l'échauffement et la routine hanche.
+    const count=format==='amrap'?5:format==='emom'?4:planned?5:6;
     const list=moves.slice(0,count);
     if(list.length<3) return {error:'Pas assez de mouvements compatibles avec ton matériel et tes douleurs pour un circuit.'};
     const reps=[8,10,12,15][level];

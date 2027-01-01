@@ -137,7 +137,7 @@ test('écran : calendrier à 320 px, lancement de la séance du jour, plan de sa
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:320,height:740});
   await page.goto('/#calendar');
-  await expect(page.getByRole('heading',{name:'Mon planning.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mon programme.'})).toBeVisible();
   await expect(page.locator('.calendar-day')).toHaveCount(7);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.goto('/#plan');

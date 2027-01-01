@@ -16,11 +16,13 @@ const advice=(d,id)=>PT.loadAdvice(rx(d,id),d,check(d),NOW);
 
 test('proposition : pareil après une réussite, un palier de plus après deux, jamais sans raison',()=>{
   expect(advice(F.yunus(),'db-press')).toMatchObject({action:'calibrate',value:null});
-  expect(advice(past(F.yunus(),'db-press',25),'db-press')).toMatchObject({action:'hold',value:25,last:25});
-  expect(advice(past(F.yunus(),'db-press',25,{n:2}),'db-press')).toMatchObject({action:'increase',value:27.5,last:25});
-  expect(advice(past(F.yunus(),'bb-row',35,{n:2}),'bb-row')).toMatchObject({action:'increase',value:37.5});
+  // Lot 68 : effort de 7 ou 8 : deux réussites, comme avant.
+  const over={effort:7};
+  expect(advice(past(F.yunus(),'db-press',25,{over}),'db-press')).toMatchObject({action:'hold',value:25,last:25});
+  expect(advice(past(F.yunus(),'db-press',25,{n:2,over}),'db-press')).toMatchObject({action:'increase',value:27.5,last:25});
+  expect(advice(past(F.yunus(),'bb-row',35,{n:2,over}),'bb-row')).toMatchObject({action:'increase',value:37.5});
   // Kettlebell : 16 → 18 kg passe à 2 séances, 20 → 24 kg (+20 %) en demande 3.
-  expect(advice(past(F.yunus(),'goblet',20,{n:2}),'goblet').action).not.toBe('increase');
+  expect(advice(past(F.yunus(),'goblet',20,{n:2,over}),'goblet').action).not.toBe('increase');
 });
 test('proposition : douleur, série trop dure, effort de 9 ou coupure bloquent la hausse',()=>{
   expect(advice(past(F.yunus(),'db-press',25,{n:2,row:{pain:true,done:true}}),'db-press')).toMatchObject({action:'review',value:null,last:25});

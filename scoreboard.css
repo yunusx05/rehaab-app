@@ -247,3 +247,5 @@
   .load-options>button{height:44px}
 }
 @media(max-width:374px){.live-session.live-stage .live-dock>.btn{font-size:.98rem}.live-session.live-stage .live-dock>.btn>svg{display:none}.live-session.live-stage .session-transport>button{flex-basis:42px;width:42px}}
+/* Lot 68 : sous 375 px, « Remplacer » reste dans « Arrêter » : quatre boutons ne tiennent pas sur une ligne. */
+@media(max-width:374px){.live-stage .dock-chip.swap{display:none}}

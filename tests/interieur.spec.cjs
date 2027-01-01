@@ -115,12 +115,13 @@ test('écran : le jour du cardio, l’app demande le lieu ; on peut changer d’
 });
 test('écran « Ma semaine » : couper l’extérieur change le planning',async({page})=>{
   const {s}=friday();await F.open(page,s,{route:'themes'});
-  await page.getByRole('button',{name:'Non, tout à la maison'}).click({timeout:20000});
+  await page.getByText('Où je m’entraîne').click({timeout:20000});
+  await page.getByRole('button',{name:'Non, tout à la maison'}).click();
   await page.getByRole('button',{name:'Sans bruit'}).click();
   await page.waitForTimeout(400);const c=(await F.stored(page)).calendar;expect(c.outside).toBe(false);expect(c.homeQuiet).toBe(true);
   await page.getByRole('heading',{name:'Exercices en extérieur'}).scrollIntoViewIfNeeded();
   await page.screenshot({path:'test-results/interieur-reglage.png'});
-  await page.getByRole('button',{name:'Voir mon planning'}).click();
+  await page.getByRole('button',{name:'Ma semaine'}).click();
   await expect(page.locator('.calendar-item',{hasText:/Cardio maison/}).first()).toBeAttached();
   await expect(page.locator('.calendar-week')).not.toContainText('navettes');
 });

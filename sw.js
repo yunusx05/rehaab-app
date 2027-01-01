@@ -1,4 +1,4 @@
-const CACHE = 'rehaab-v120-variete';
+const CACHE = 'rehaab-v122-programme';
 const PRECACHE = [
   './',
   './index.html',

@@ -72,6 +72,7 @@ function PTSportToday({data,update,go,notify}){
       return <button className={`constraint-strip${gene?' is-quiet':''}`} onClick={()=>go('symptoms')}><PTIcon name="pain" size={gene?16:18}/><span>{ctx.active.blocked?'Fais le point avant de démarrer':gene?'Gêne légère · '+symptoms.map(s=>PT.regions[s.region]).join(' · '):symptoms.map(s=>PT.regions[s.region]).join(' · ')+' : séance adaptée'}</span><PTIcon name="arrow" size={16}/></button>;})()}
     {typeof PTDoneToday==='function'&&<PTDoneToday data={data} go={go}/>}
     {typeof PTFlareFix==='function'&&<PTFlareFix data={data} update={update} notify={notify}/>}
+    {typeof PTNewWeek==='function'&&<PTNewWeek data={data} update={update} go={go} notify={notify}/>}
     <section className="week-hub sport-reveal" aria-label="Ma semaine et la séance du jour">
       {/* Lot 64 : une séance prête mais pas commencée ne cache plus le reste : la force manquée passe devant. */}
       {data.draft?.status==='preview'&&typeof PTReserve==='function'&&<PTReserve data={data} update={update} go={go} notify={notify}/>}

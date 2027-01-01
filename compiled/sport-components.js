@@ -242,6 +242,11 @@ function PTSportToday({
     data: data,
     update: update,
     notify: notify
+  }), typeof PTNewWeek === 'function' && /*#__PURE__*/React.createElement(PTNewWeek, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
   }), /*#__PURE__*/React.createElement("section", {
     className: "week-hub sport-reveal",
     "aria-label": "Ma semaine et la s\xE9ance du jour"

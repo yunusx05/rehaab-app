@@ -1,4 +1,4 @@
-/* Lot 14 : calendrier de la semaine (route « calendar ») et plan de saison (route « plan »).
+/* Lot 69 : « Mon programme » (onglet Plan) : ma semaine, mon étape, réglages. Les routes « calendar », « themes » et « plan » ouvrent le bon onglet.
    Toute la logique est dans season-plan.js ; ces écrans affichent, lancent et déplacent les séances. */
 const SP=window.SeasonPlan;
 const ptCalIcon={pathway:'weight',reset:'body',muscu:'weight',vivacite:'spark',cardio:'run',skills:'court',care:'heart',shooting:'basket',warmup:'body'};
@@ -29,6 +29,11 @@ function ptCalendarPlan(data,item,day){
 // day : le jour du calendrier. S'il porte déjà une séance skills, la séance du parcours n'ajoute pas son bloc skills (pas de doublon).
 function ptCalendarPlanBase(data,item,day){
   const BP=window.BasketPathway,JP=window.PlayerProfile,SK=window.BasketSkills;
+  // Lot 69 : séance à venir, ouverte dans « Mon programme » : calculée pour son jour.
+  if(item.date&&item.date>PT.dateKey()){
+    if(item.type==='pathway'&&data.pathway)return BP.sessionPlan(PT,JP,data,data.pathway,item.day,{date:item.date});
+    if(item.type==='cardio'&&window.BasketCardio)return item.kind==='wod'?window.BasketCardio.wodPlan(PT,JP,data,{phase:item.phase,minutes:item.minutes,now:item.date}):window.BasketCardio.plan(PT,JP,data,item.kind,{phase:item.phase,soft:item.soft,softWhy:item.softWhy,now:item.date});
+  }
   const ownSkills=!!day&&day.items.some(x=>x.type==='skills');
   const vivaToday=!!day&&day.items.some(x=>x.type==='vivacite'&&x.status==='planned');
   if(item.type==='pathway'&&data.pathway&&vivaToday&&BP.withVivacite){const base=ownSkills&&BP.sessionPlanCore?BP.sessionPlanCore(PT,JP,data,data.pathway,item.day):BP.sessionPlan(PT,JP,data,data.pathway,item.day);return BP.withVivacite(PT,JP,data,base);}
@@ -43,6 +48,9 @@ function ptCalendarPlanBase(data,item,day){
     return regroup({...plan,id:PT.uid(),source:'reset',pathwayId:undefined,pathwayStep:undefined,pathwayDay:undefined,title:item.label,exercises,reasons:['Remise en route : aucun saut ni sprint, les tendons d’abord.',...(plan.reasons||[]).filter(r=>!/saut|impact/i.test(r))],estimatedMinutes:Math.max(10,Math.round(PT.estimateSeconds(exercises,'classic')/60)+5)});
   }
   if(item.type==='vivacite')return BP.quickPlan(PT,JP,data,'vivacite');
+  // Lot 68 : séances courtes des jours de club.
+  if(item.type==='flush'&&window.RehabWarmup)return window.RehabWarmup.flushPlan(PT,JP,data,{date:item.date});
+  if(item.type==='iso'&&window.BasketCore)return window.BasketCore.isoSession(PT,JP,data,{date:item.date});
   // Lot 46 : échauffement « Avant entraînement » les jours de club.
   if(item.type==='warmup'&&window.RehabWarmup)return window.RehabWarmup.warmupPlan(PT,JP,data,item.warmupId||'practice');
   if(item.type==='cardio'&&item.kind==='wod'&&window.BasketCardio)return window.BasketCardio.wodPlan(PT,JP,data,{phase:item.phase,minutes:item.minutes});
@@ -133,8 +141,8 @@ function PTFlareFix({data,update,notify,plan}){
 
 // Lot 45 : thème de chaque séance (couleur et icône communes au planning, à « Mes thèmes » et à la légende).
 const ptThemeOf=item=>['pathway','muscu','reset'].includes(item.type)?'muscu':item.kind==='wod'?'circuit':item.type;
-const ptThemeLabel={muscu:'Force',skills:'Skills',shooting:'Tir',vivacite:'Vivacité',cardio:'Cardio',circuit:'Circuit',care:'Soin',warmup:'Échauffement club'};
-const ptThemeIcon={muscu:'weight',skills:'court',shooting:'basket',vivacite:'spark',cardio:'run',circuit:'run',care:'heart',warmup:'body'};
+const ptThemeLabel={muscu:'Force',skills:'Skills',shooting:'Tir',vivacite:'Vivacité',cardio:'Cardio',circuit:'Circuit',care:'Soin',warmup:'Échauffement club',flush:'Décrassage',iso:'Isométrie'};
+const ptThemeIcon={muscu:'weight',skills:'court',shooting:'basket',vivacite:'spark',cardio:'run',circuit:'run',care:'heart',warmup:'body',flush:'heart',iso:'body'};
 const ptLongDay=date=>new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'numeric'});
 
 // Ce qu'un changement de thèmes fait à la semaine en cours, d'aujourd'hui à dimanche.
@@ -154,7 +162,7 @@ function PTThemesOff({data,go}){
   const off=SP.themesOff(data,PT.dateKey());
   if(!off.length)return null;
   const text=off.map(t=>t.until?`${t.label} en pause jusqu’au ${ptLongDay(t.until)}`:`${t.label} éteint`).join(' · ');
-  return <button className="themes-off" onClick={()=>go('themes')}><span><small>Hors de ton planning</small><strong>{text}</strong></span><span className="themes-off-link">Ma semaine</span></button>;
+  return <button className="themes-off" onClick={()=>go('themes')}><span><small>Hors de ton planning</small><strong>{text}</strong></span><span className="themes-off-link">Réglages</span></button>;
 }
 
 // Un thème éteint libère des jours : l'app propose une seule chose, qu'on accepte ou non. Sinon, repos.
@@ -170,8 +178,40 @@ function PTThemeSuggestion({data,update,notify}){
   </div>;
 }
 
-function PTCalendar({data,update,go,notify}){
-  const [shift,setShift]=usePTState(0),[moving,setMoving]=usePTState(null),[confirm,setConfirm]=usePTState(null),[error,setError]=usePTState(''),[swapOpen,setSwapOpen]=usePTState(false),[picked,setPicked]=usePTState(null);
+// ——— Lot 69 : « Mon programme », un seul écran ———
+// Avant : Plan, Mon planning, Ma semaine, Plan de saison et Réglages se renvoyaient la balle. Maintenant trois onglets au même endroit :
+// la semaine (et ce que contient chaque séance), l'étape (ce qu'il reste pour passer), les réglages du programme.
+// Les anciennes adresses (calendar, themes, plan) ouvrent le bon onglet.
+const PT_PROGRAM_TABS=[['week','Ma semaine',null],['step','Mon étape','etape'],['settings','Réglages','reglages']];
+function PTProgram({tab:forced,roadmap=false,...props}){
+  const {go,id}=props,tab=forced||{etape:'step',reglages:'settings'}[id]||'week';
+  return <div className="program"><div className="page-head"><h1>Mon programme.</h1></div>
+    <div className="program-tabs" role="group" aria-label="Mon programme">{PT_PROGRAM_TABS.map(([key,label,sub])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>go('pathway',sub)}>{label}</button>)}</div>
+    {tab==='step'?<PTProgramStep {...props} roadmap={roadmap}/>:tab==='settings'?<PTProgramSettings {...props}/>:<PTProgramWeek {...props}/>}
+  </div>;
+}
+const PTCalendar=props=><PTProgram {...props} tab="week"/>;
+const PTThemes=props=><PTProgram {...props} tab="settings"/>;
+const PTSeasonPlan=props=><PTProgram {...props} tab="step" roadmap/>;
+
+// Ce que contient une séance, sans la lancer : exercices, séries, charge proposée.
+function PTDayContent({data,item,day}){
+  const plan=React.useMemo(()=>{try{return ptCalendarPlan(data,item,day);}catch(e){return null;}},[data,item.key,item.date]);
+  if(!plan||plan.error||!(plan.exercises||[]).length)return plan?.error?<p className="fine">{plan.error}</p>:null;
+  const later=item.date!==PT.dateKey(),block=plan.blockSeconds?Math.round(plan.blockSeconds/60):0;
+  const how=plan.format==='amrap'?`Le plus de tours possible en ${block} min.`:plan.format==='emom'?`Un exercice par minute, ${block} min.`:plan.format==='hiit'?`${plan.exercises[0].sets} tours, sans pause longue.`:plan.format==='circuit'?`${plan.exercises[0].sets} tours du circuit.`:'';
+  const rounds=!!how;
+  return <div className="day-content">
+    {plan.dayAdjust&&<p className="fine">{plan.dayAdjust.why}</p>}
+    {how&&<p className="fine">{how}</p>}
+    <ol>{plan.exercises.map(e=>{const a=e.weighted&&PT.loadAdvice?PT.loadAdvice(e,data,plan.check):null,n=e.measure==='seconds'?`${e.seconds} s`:String(e.targetMax||e.max||'');
+      return <li key={e.id}><span>{e.name}</span><em>{rounds||Number(e.sets)===1?n:`${e.sets} × ${n}`}{e.unilateral?' par côté':''}{a&&a.value!=null?` · ${ptKg(a.value)} kg`:''}</em></li>;})}</ol>
+    {later&&<p className="fine">Le contenu s’ajuste d’ici là, selon tes séances faites.</p>}
+  </div>;
+}
+
+function PTProgramWeek({data,update,go,notify,id}){
+  const [shift,setShift]=usePTState(id==='prochaine'?1:0),[moving,setMoving]=usePTState(null),[confirm,setConfirm]=usePTState(null),[error,setError]=usePTState(''),[swapOpen,setSwapOpen]=usePTState(false),[picked,setPicked]=usePTState(null);
   if(!SP)return <p className="empty">Calendrier indisponible.</p>;
   const now=PT.dateKey(),monday=SP.at(SP.mondayOf(now),shift*7);
   const week=SP.weekSchedule(data,monday,now),phase=week.phase.phase;
@@ -199,7 +239,10 @@ function PTCalendar({data,update,go,notify}){
   const visible=week.days.filter(d=>!(d.before&&d.items.length===0));
   const open=visible.find(d=>d.date===picked)?.date||visible.find(d=>d.date===now)?.date||visible.find(d=>diff0(d.date,now)>=0)?.date||visible[0]?.date;
   const pick=date=>{setPicked(date);setMoving(null);setConfirm(null);setSwapOpen(false);const el=document.getElementById(`day-${date}`);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});};
-  const themesInWeek=[...new Set(week.days.flatMap(d=>d.items.map(ptThemeOf)))];
+  // Lot 55 : pourquoi la semaine a bougé (club, consigne médicale, séance placée malgré une règle, séance sans jour).
+  const TLp=window.TrainingLoad,recNow=shift===0&&TLp&&TLp.recovery?TLp.recovery(data,now):null;
+  const adjustments=[...new Set([...(recNow?recNow.reasons:[]),...week.days.flatMap(d=>d.items.filter(x=>x.softWhy).map(x=>`${d.label} : ${x.softWhy}`)),...week.days.flatMap(d=>d.items.filter(x=>x.forced&&x.warning).map(x=>`${d.label} · ${x.label} : ${x.warning}`)),...week.warnings])];
+  const hint=x=>x.status==='done'?'Faite':x.status==='missed'?'Manquée':x.status==='skipped'?'Pas faite, c’était un bonus':`${x.minutes} min`;
   const movePanel=(item,here)=><div className="calendar-move stack-sm" role="group" aria-label={`Choisir le jour de ${item.label}`}>
             <div className="calendar-move-days">{week.days.map(x=>{const past=diff0(x.date,now)<0,isHere=x.date===here,rule=!past&&!isHere?SP.ruleBreakAt(data,monday,item.key,x.date):null;
               return <button key={x.date} className={`calendar-move-day${rule?' has-rule':''}`} disabled={past||isHere} aria-pressed={isHere} onClick={()=>moveTo(item,x.date)}><strong>{ptLongDay(x.date)}</strong><small>{isHere?'Jour actuel':past?'Passé':rule?'⚠ règle':x.club.match?'Match':x.club.practice?'Club':free.includes(x.weekday)?'Libre':'Jour off'}</small></button>;})}</div>
@@ -207,22 +250,13 @@ function PTCalendar({data,update,go,notify}){
             {item.moved&&<button className="text-button" onClick={()=>reset(item)}>Laisser l’app choisir le jour</button>}
             <p className="fine">Pour une autre semaine, change de semaine avec les flèches en haut.</p>
           </div>;
-  return <><PTPageHead onBack={()=>go('pathway')} eyebrow={phase?`${phase.name} · semaine ${week.phase.week}`:'Mon plan'} title="Mon planning.">Ta semaine d’un coup d’œil. Touche un jour pour ses séances.</PTPageHead>
-    <div className="stack-lg">
-      <div className="stack-sm">
-        <div className="calendar-nav"><button className="icon-button" aria-label="Semaine précédente" onClick={()=>{setShift(shift-1);setPicked(null);}}><PTIcon name="back" size={18}/></button><strong>Semaine du {ptShortDay(monday)}</strong><button className="icon-button" aria-label="Semaine suivante" onClick={()=>{setShift(shift+1);setPicked(null);}}><PTIcon name="arrow" size={18}/></button></div>
-        <div className="calendar-grid" role="group" aria-label="Ta semaine">{week.days.map(d=>{const items=d.items.filter(x=>x.type!=='care'),past=diff0(d.date,now)<0;
-          return <button key={d.date} className={`calendar-cell${d.date===now?' is-today':''}${d.date===open?' is-open':''}${past?' is-past':''}${d.before?' is-before':''}`} aria-pressed={d.date===open} aria-label={`${d.label} ${ptShortDay(d.date)} : ${items.length?items.map(x=>x.label).join(', '):d.club.match?'match':d.club.practice?'club':'repos'}`} disabled={d.before&&!d.items.length} onClick={()=>pick(d.date)}>
-            <small>{d.label.slice(0,3)}</small><em>{Number(d.date.slice(8))}</em>
-            <i aria-hidden="true">{items.map(x=><b key={x.key} className={`theme-dot theme-${ptThemeOf(x)} is-${x.status}`}><PTIcon name={ptThemeIcon[ptThemeOf(x)]||'weight'} size={12}/></b>)}{!items.length&&!d.club.match&&!d.club.practice&&<b className="theme-dot is-rest"/>}</i>
-            {d.club.match?<span className="cell-tag is-match">Match</span>:d.club.practice?<span className="cell-tag">Club</span>:null}
-          </button>;})}</div>
-        {themesInWeek.length>0&&<p className="calendar-legend">{themesInWeek.map(t=><span key={t} className={`theme-${t}`}><b className="theme-dot"><PTIcon name={ptThemeIcon[t]||'weight'} size={12}/></b>{ptThemeLabel[t]||t}</span>)}</p>}
-      </div>
+  return <div className="stack-lg program-week">
+      {data.draft?.status==='active'&&<button className="resume-workout" onClick={()=>go('session')}><span><small>Séance en cours</small><strong>{data.draft.title}</strong></span><PTIcon name="arrow" size={18}/></button>}
+      <div className="calendar-nav"><button className="icon-button" aria-label="Semaine précédente" onClick={()=>{setShift(shift-1);setPicked(null);}}><PTIcon name="back" size={18}/></button><h2>{shift===0?'Cette semaine':shift===1?'Semaine prochaine':`Semaine du ${ptShortDay(monday)}`}</h2><button className="icon-button" aria-label="Semaine suivante" onClick={()=>{setShift(shift+1);setPicked(null);}}><PTIcon name="arrow" size={18}/></button></div>
       <PTThemesOff data={data} go={go}/>
       {shift===0&&<PTThemeSuggestion data={data} update={update} notify={notify}/>}
       {week.skills.placed<week.skills.wanted&&<p className="notice warning">{week.skills.wanted-week.skills.placed} séance{week.skills.wanted-week.skills.placed>1?'s':''} skills sans place cette semaine : règle un jour sur « Skills » ou « Muscu + skills ».</p>}
-      {week.warnings.length>0&&<div className="notice warning"><ul className="reason-list">{week.warnings.map(w=><li key={w}>{w}</li>)}</ul></div>}
+      {adjustments.length>0&&<div className="plan-adjust stack-sm"><h3>Ajustements cette semaine</h3><ul className="reason-list">{adjustments.map(a=><li key={a}>{a}</li>)}</ul></div>}
       {error&&<p className="error" role="alert">{error}</p>}
       {(()=>{const gone=week.days.filter(d=>d.before&&d.items.length===0);return gone.length>0&&<p className="fine calendar-before">{gone.length>1?`${gone[0].label} → ${gone[gone.length-1].label}`:gone[0].label} : avant le début de ton plan.</p>;})()}
       {(week.unplaced||[]).length>0&&<div className="card stack-sm calendar-unplaced-day"><strong>À placer cette semaine</strong>{week.unplaced.map(item=><div key={item.key} className={`calendar-item calendar-unplaced is-planned theme-${ptThemeOf(item)}`}>
@@ -233,33 +267,30 @@ function PTCalendar({data,update,go,notify}){
       </div>)}</div>}
       <ol className="calendar-week">{visible.map(d=>{const isOpen=d.date===open,future=diff0(d.date,now)>=0;
         return <li key={d.date} id={`day-${d.date}`} className={`calendar-day${d.date===now?' is-today':''}${d.club.match?' is-match':''}${isOpen?' is-open':' is-closed'}`}>
-        <div className="calendar-day-head">{isOpen?<strong>{d.label}</strong>:<button className="calendar-day-toggle" aria-expanded={false} onClick={()=>pick(d.date)}><strong>{d.label}</strong></button>}<span className="caption">{ptShortDay(d.date)}</span>
+        <div className="calendar-day-head">{isOpen?<><strong>{d.label}</strong><span className="caption">{ptShortDay(d.date)}</span></>:<button className="calendar-day-toggle" aria-expanded={false} aria-label={`Ouvrir ${d.label.toLowerCase()} ${ptShortDay(d.date)}`} onClick={()=>pick(d.date)}><strong>{d.label.slice(0,3)}</strong><span>{Number(d.date.slice(8))}</span></button>}
           {isOpen&&!d.club.match&&future&&<select className="calendar-day-mode" aria-label={`Type de journée, ${d.label.toLowerCase()} ${ptShortDay(d.date)}`} value={d.mode==='auto'&&!d.free?'off':d.mode} onChange={e=>setMode(d.date,e.target.value)}>{modeOptions(d.date).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>}
-          {d.club.match&&<span className="badge">Match</span>}{d.club.practice&&<span className="badge quiet">Club</span>}{!d.free&&!d.club.match&&!d.club.practice&&<span className="caption">non dispo</span>}{isOpen&&d.weighIn&&window.BodyWeight&&<button className="text-button calendar-weigh" onClick={()=>go('weight')}>Pesée du matin</button>}</div>
+          {d.club.match&&<span className="badge">Match</span>}{d.club.practice&&<span className="badge quiet">Club</span>}{isOpen&&!d.free&&!d.club.match&&!d.club.practice&&<span className="caption">Jour de repos</span>}{isOpen&&d.weighIn&&window.BodyWeight&&<button className="text-button calendar-weigh" onClick={()=>go('weight')}>Pesée du matin</button>}</div>
         {isOpen&&d.date===now&&typeof PTMishap==='function'&&d.items.some(x=>x.status!=='done')&&<button className="text-button calendar-mishap" onClick={()=>go('mishap')}>Je ne peux pas aujourd’hui →</button>}
         {isOpen&&d.date===now&&SP.swapOptions&&<button className="text-button calendar-swap" aria-expanded={swapOpen} onClick={()=>setSwapOpen(!swapOpen)}>Faire la séance d’un autre jour</button>}
         {isOpen&&d.date===now&&swapOpen&&<PTSwapPicker data={data} update={update} notify={notify} after={()=>setSwapOpen(false)}/>}
-        {d.items.length===0&&<p className="fine">{d.before?'Avant le début de ton plan.':d.club.match?'Échauffement avant match, rien d’autre.':d.club.practice?'Entraînement au club.':'Repos'}</p>}
+        <div className="calendar-day-items">{d.items.length===0&&<p className="fine">{d.before?'Avant le début de ton plan.':d.club.match?'Échauffement avant match, rien d’autre.':d.club.practice?'Entraînement au club.':'Repos'}</p>}
         {d.items.map(item=><div key={item.key} className={`calendar-item is-${item.status} theme-${ptThemeOf(item)}`} onClick={isOpen?undefined:()=>pick(d.date)}>
           <PTIcon name={ptThemeIcon[ptThemeOf(item)]||'weight'} size={18}/>
-          <span><strong>{item.label}</strong><small>{item.minutes} min · {ptCalStatus[item.status]}{item.moved?' · placée par toi':''}{item.legs==='heavy'?' · jambes':''}</small>{isOpen&&item.warning&&<small className="calendar-warning">⚠ {item.warning}</small>}</span>
+          <span><strong>{item.label}</strong><small>{hint(item)}{isOpen&&item.moved?' · placée par toi':''}</small>{isOpen&&item.warning&&<small className="calendar-warning">⚠ {item.warning}</small>}</span>
+          {isOpen&&item.status!=='done'&&future&&!['care','muscu','shooting','warmup'].includes(item.type)&&<PTDayContent data={data} item={item} day={d}/>}
           {isOpen&&item.status!=='done'&&future&&<span className="calendar-actions">
             {d.date===now&&<PTButton primary={d.items.filter(x=>x.status!=='done').indexOf(item)===0} onClick={()=>launch(item,d)}>Lancer</PTButton>}
             {d.date===now&&typeof PTMishap!=='function'&&<button className="chip-action" onClick={()=>cannot(item)}>Je ne peux pas aujourd’hui</button>}
-            <button className="text-button calendar-move-btn" aria-expanded={moving===item.key} onClick={()=>{setConfirm(null);setMoving(moving===item.key?null:item.key);}}>Choisir le jour</button>
+            {item.type!=='warmup'&&<button className="text-button calendar-move-btn" aria-expanded={moving===item.key} onClick={()=>{setConfirm(null);setMoving(moving===item.key?null:item.key);}}>Changer de jour</button>}
           </span>}
           {isOpen&&shift===0&&item.status==='missed'&&!data.draft&&<span className="calendar-actions"><PTButton onClick={()=>catchUp(item)}>La faire aujourd’hui</PTButton></span>}
           {isOpen&&confirm?.catchUp&&confirm.item.key===item.key&&<div className="notice warning stack-sm" role="alert"><p>{confirm.why} La faire quand même aujourd’hui ?</p><div className="button-row"><PTButton primary onClick={()=>catchUp(item,true)}>Oui, aujourd’hui</PTButton><PTButton quiet onClick={()=>setConfirm(null)}>Non</PTButton></div></div>}
           {isOpen&&moving===item.key&&movePanel(item,d.date)}
-        </div>)}
+        </div>)}</div>
       </li>;})}</ol>
-      <div className="home-options">
-        <button className="home-action" onClick={()=>go('themes')}><PTIcon name="spark"/><span><strong>Ma semaine</strong><small>Jours de club, jours de repos, nombre de séances.</small></span><PTIcon name="arrow" size={18}/></button>
-        <button className="home-action" onClick={()=>go('plan')}><PTIcon name="chart"/><span><strong>Mon plan de saison</strong><small>Les phases, où tu en es, et pourquoi ce plan.</small></span><PTIcon name="arrow" size={18}/></button>
-        <button className="home-action" onClick={exportIcs}><PTIcon name="today"/><span><strong>Ajouter à mon agenda</strong><small>Fichier .ics des 4 prochaines semaines, avec les rappels de ton téléphone.</small></span><PTIcon name="arrow" size={18}/></button>
-      </div>
-      <details className="disclosure"><summary>Les règles du calendrier</summary><div><ul className="reason-list"><li>Pas de jambes lourdes la veille ni le lendemain d’un match.</li><li>48 heures entre deux séances de jambes lourdes.</li><li>Une seule séance par jour, et autant de séances que tu en as choisi (force + cardio).</li><li>Un jour de club : pas de jambes lourdes ni de cardio (le club en fait déjà), une force légère possible, et l’échauffement avant l’entraînement.</li><li>Skills, tir, vivacité et circuit se font à la carte, dans Extra : ils ne sont plus au planning.</li><li>Le soin reste toujours là tant qu’une douleur est active.</li></ul><p className="fine">Ce sont des conventions d’entraînement courantes, pas des normes médicales (voir les sources du plan).</p></div></details>
-    </div></>;
+      <button className="text-button" onClick={exportIcs}>Ajouter 4 semaines à mon agenda →</button>
+      <details className="disclosure"><summary>Les règles du calendrier</summary><div><ul className="reason-list"><li>Pas de jambes lourdes la veille ni le lendemain d’un match.</li><li>48 heures entre deux séances de jambes lourdes.</li><li>Une seule séance par jour, et autant de séances que tu en as choisi (force + cardio).</li><li>Un jour de club : pas de jambes lourdes ni de cardio (le club en fait déjà), une force légère possible, et l’échauffement avant l’entraînement.</li><li>Décrassage et isométrie les jours de club : des bonus, jamais comptés comme manqués.</li><li>Skills, tir et vivacité se font à la carte, dans Extra.</li><li>Le soin reste toujours là tant qu’une douleur est active.</li></ul><p className="fine">Ce sont des conventions d’entraînement courantes, pas des normes médicales (voir les sources du plan).</p></div></details>
+    </div>;
 }
 
 // Lot 61 : rythme durable. Le coach compare ta semaine à ce qui tient 6 à 12 mois, dit pourquoi, et propose. Rien ne change sans toi.
@@ -272,8 +303,8 @@ function PTRhythm({data,update,notify}){
   const now=PT.dateKey(),a=React.useMemo(()=>SP&&SP.rhythmAdvice?SP.rhythmAdvice(data,now):null,[data,now]);
   if(!a)return null;
   return <section className={`card stack-sm rhythm is-${a.verdict}`} aria-labelledby="rhythm-title">
-    <h2 id="rhythm-title">{a.label}.</h2>
-    <ul className="reason-list">{a.reasons.map(r=><li key={r}>{r}</li>)}</ul>
+    <h2 id="rhythm-title">{a.pending?'Mon rythme':a.label}.</h2>
+    {!a.pending&&<ul className="reason-list">{a.reasons.map(r=><li key={r}>{r}</li>)}</ul>}
     {a.pending?<p className="notice" role="status">Rythme « {SP.RHYTHMS[a.pending.level].name} » à partir du {ptLongDay(a.pending.from)}.</p>:<>
       <h3>{a.change?`Conseillé : « ${a.name} »`:`Ton rythme : « ${a.name} »`}</h3>
       <PTRhythmAdvised advice={a}/>
@@ -286,9 +317,34 @@ function PTRhythm({data,update,notify}){
     </div></details>
   </section>;
 }
+// Lot 68 : la nouvelle semaine, proposée sur l'accueil jusqu'à ce qu'elle soit activée. Un seul appui fait tout ; rien ne change avant.
+// Elle montre la vraie semaine de lundi prochain, calculée avec ses réglages.
+function ptFullWeek(s,{barbell,now=PT.dateKey()}){
+  const a=(s.dossier&&s.dossier.answers)||{},rest=(a.priorities||[]).filter(g=>g!=='strength'),priorities=['strength',...['injury','vertical'].filter(g=>rest.includes(g)),...rest.filter(g=>!['injury','vertical'].includes(g))].slice(0,3);
+  const measurable=(a.measurable||[]).filter(x=>x!=='dunk');
+  return {...s,calendar:SP.setExtra(s,{},now),profile:{...s.profile,...(barbell?{barbellSolo:true}:{})},dossier:{...s.dossier,answers:{...a,priorities,...(a.measurable?{measurable}:{})}},
+    ...(s.player?{player:{...s.player,goals:priorities}}:{})};
+}
+function PTNewWeek({data,update,go,notify}){
+  const now=PT.dateKey(),[barbell,setBarbell]=usePTState(true),cal=SP?SP.validateCalendar(data.calendar)||SP.blankCalendar():{},FO=window.SessionFocus;
+  const ready=!!SP&&!!SP.setExtra&&!cal.extra&&data.draft?.status!=='active'&&!(cal.extraNo&&PT.dayDiff(now,cal.extraNo)<7)&&!!FO&&!!FO.brief(data)&&!PT.safety(data).blocked&&!(window.TrainingLoad?.restrictions?.(data,now));
+  const next=React.useMemo(()=>ready?ptFullWeek(data,{barbell,now}):null,[data,barbell,ready]);
+  if(!next)return null;
+  const from=next.calendar.extra.from,days=SP.weekSchedule(next,from,now).days,hasBar=data.owned.includes('barbell')&&!data.profile.safeties;
+  const on=()=>{update(s=>ptFullWeek(s,{barbell:hasBar&&barbell,now}));notify(`Activée. Elle commence ${from===now?'aujourd’hui':`lundi ${Number(from.slice(8))}`}.`);go('calendar',from===now?null:'prochaine');};
+  const later=()=>{update(s=>({...s,calendar:{...(SP.validateCalendar(s.calendar)||SP.blankCalendar()),extraNo:now}}));notify('Je te la repropose dans une semaine.');};
+  return <section className="card stack-sm new-week sport-reveal" aria-labelledby="new-week-title">
+    <h2 id="new-week-title">Ta nouvelle semaine est prête.</h2>
+    <ol className="new-week-days">{days.map(d=>{const items=d.items.filter(x=>x.type!=='care'&&x.type!=='warmup');return <li key={d.date}><span>{d.label.slice(0,3)}</span><em>{[...items.map(x=>`${ptCleanTitle(x.label)}, ${x.minutes} min`),...(d.club.practice?['Club']:[])].join(' + ')||'Repos'}</em></li>;})}</ol>
+    <p className="fine">Objectifs : {(next.dossier.answers.priorities||[]).map(g=>FO.GOALS[g].toLowerCase()).join(', ')}.{(data.dossier?.answers?.measurable||[]).includes('dunk')?' Le dunk est décoché.':''}</p>
+    {hasBar&&<label className="check-label"><input type="checkbox" checked={barbell} onChange={e=>setBarbell(e.target.checked)}/>Squat et développé couché à la barre, sans rack : j’ai l’habitude.</label>}
+    <PTButton primary onClick={on}>{from===now?'Activer aujourd’hui':`Activer à partir de lundi ${Number(from.slice(8))}`}<PTIcon name="arrow" size={18}/></PTButton>
+    <button className="text-button" onClick={later}>Plus tard</button>
+  </section>;
+}
 // Accueil : la même proposition, courte, une fois. « Non merci » la range pour 4 semaines. Le bilan de la semaine passe d'abord.
 function PTRhythmCard({data,update,go,notify}){
-  const now=PT.dateKey(),a=React.useMemo(()=>!SP||!SP.rhythmAdvice||ptReviewWaiting(data)?null:SP.rhythmAdvice(data,now),[data,now]);
+  const now=PT.dateKey(),a=React.useMemo(()=>!SP||!SP.rhythmAdvice||ptReviewWaiting(data)||SP.rhythmLevel(data,now)===null&&!!data.calendar?.extra?null:SP.rhythmAdvice(data,now),[data,now]);
   if(!a||!a.card)return null;
   return <section className={`card stack-sm rhythm is-${a.verdict}`} aria-labelledby="rhythm-card-title">
     <h2 id="rhythm-card-title">{a.label}.</h2>
@@ -301,7 +357,7 @@ function PTRhythmCard({data,update,go,notify}){
 
 // Lot 46 : « Ma semaine » remplace « Mes thèmes ». Un seul endroit pour ce qui fixe la semaine :
 // jours de club, jour de match, jours de repos, nombre de séances (force + cardio). Skills, tir et circuit sont dans Extra.
-function PTThemes({data,update,go,notify}){
+function PTProgramSettings({data,update,go,notify}){
   if(!SP)return <p className="empty">Planning indisponible.</p>;
   const now=PT.dateKey(),monday=SP.mondayOf(now),BC=window.BasketCardio,BPF=window.BasketProfile;
   const bp=data.basketProfile||(BPF?BPF.blank():{practiceDays:[],matchDay:null});
@@ -329,15 +385,27 @@ function PTThemes({data,update,go,notify}){
   // Lot 61 : choisir soi-même un nombre de séances quitte le rythme conseillé (en gardant l'autre chiffre).
   const setSessions=n=>update(p=>{const s=SP.manualRhythm(p,now);return {...s,dossier:dossierWith(s,{sessions:String(n)}),profile:{...s.profile,weeklyTarget:n}};});
   const setCardio=n=>update(p=>{const s=SP.manualRhythm(p,now);return {...s,cardio:{...(s.cardio||{}),perWeek:n,chosen:true}};});
-  const rhythm=SP.rhythmWeek(data,now);
-  const sched=SP.weekSchedule(data,monday,now),items=sched.days.flatMap(d=>d.items);
-  const nForce=items.filter(x=>['pathway','reset','muscu'].includes(x.type)).length,nCardio=items.filter(x=>x.type==='cardio').length;
+  // Un rythme ou une semaine complète qui commence lundi : on montre cette semaine-là, pas celle qui se termine.
+  const cal0=SP.validateCalendar(data.calendar)||SP.blankCalendar(),coming=[...(cal0.rhythm||[]).map(r=>r.from),cal0.extra?.from].filter(d=>d&&d>monday&&d<=SP.at(monday,7)).sort().pop()||null,ref=coming||monday;
+  const sched=SP.weekSchedule(data,ref,now),items=sched.days.flatMap(d=>d.items);
+  const nForce=items.filter(x=>['pathway','reset','muscu'].includes(x.type)).length,nWod=items.filter(x=>x.kind==='wod').length,nCardio=items.filter(x=>x.type==='cardio').length-nWod,nSmall=items.filter(x=>x.small).length;
   const off=SP.themesOff?SP.themesOff(data,now):[];
   const dayChips=(on,toggle,label)=><div className="week-days-pick" role="group" aria-label={label}>{SP.DAYS.map((d,i)=><button key={d} type="button" className={`chip${on(i)?' is-selected':''}`} aria-pressed={on(i)} onClick={()=>toggle(i)}>{d.slice(0,3)}</button>)}</div>;
-  return <><PTPageHead onBack={()=>go('calendar')} title="Ma semaine.">Tes jours de club et de repos, et combien de séances tu veux. Le planning se refait seul.</PTPageHead>
-    <div className="stack-lg">
-      <PTRhythm data={data} update={update} notify={notify}/>
-      <section className="card stack-sm"><strong>Cette semaine : {nForce} force{nForce>1?'s':''} + {nCardio} cardio</strong><p className="fine">Une séance par jour au plus. Skills, tir et circuit se font à la carte, dans Extra.</p></section>
+  const rhythm=SP.rhythmWeek(data,ref),extra=cal0.extra||null,picked=extra?['flush','iso','wod'].filter(k=>extra[k]):[];
+  const setExtra=list=>update(s=>({...s,calendar:SP.setExtra(s,{flush:list.includes('flush'),iso:list.includes('iso'),wod:list.includes('wod')},now)}));
+  const goals=(data.dossier?.answers?.priorities||[]).map(g=>window.SessionFocus?.GOALS[g]).filter(Boolean);
+  const parts=[`${nForce} force${nForce>1?'s':''}`,...(nCardio||!nWod?[`${nCardio} cardio`]:[]),...(nWod?['1 WOD']:[]),...(nSmall?[`${nSmall} courte${nSmall>1?'s':''}`]:[])];
+  return <div className="stack-lg program-settings">
+      <section className="stack-sm"><h2>{coming?'Dès lundi':'Cette semaine'} : {parts.join(' + ')}</h2><p className="fine">Change un réglage : la semaine se refait seule.</p></section>
+      <section className="stack-sm"><h2 className="section-title">Séances en plus de la force</h2>
+        <PTChips multi value={picked} onChange={setExtra} options={[{value:'flush',label:'Décrassage'},{value:'iso',label:'Isométrie & gainage'},{value:'wod',label:'WOD'}]}/>
+        <p className="fine">Décrassage le 1er jour de club, isométrie le 2e, WOD un jour sans club.</p></section>
+      {data.owned.includes('barbell')&&<section className="stack-sm"><h2 className="section-title">Squat et développé couché</h2>
+        <PTChips value={!!(data.profile.barbellSolo||data.profile.safeties)} onChange={v=>{update(s=>({...s,profile:{...s.profile,barbellSolo:v,...(v?{}:{safeties:false})}}));notify(v?'À la barre dès la prochaine séance.':'Aux haltères dès la prochaine séance.');}} options={[{value:true,label:'À la barre'},{value:false,label:'Aux haltères'}]}/>
+        <p className="fine">À la barre, seul : 2 répétitions en réserve, disques non serrés. Juste pour une fois ? Touche « Remplacer » pendant la séance.</p></section>}
+      <section className="stack-sm"><h2 className="section-title">Mes objectifs</h2>
+        {goals.length>0?<ol className="program-goals">{goals.map(g=><li key={g}>{g}</li>)}</ol>:<p className="fine">Pas encore choisis.</p>}
+        <button className="text-button" onClick={()=>go('dossier-q','goals')}>Changer mes objectifs →</button></section>
       {off.map(t=><div key={t.id} className="theme-undo" role="status"><p>{t.label} {t.until?`en pause jusqu’au ${ptLongDay(t.until)}`:'éteint'} : rien de ce thème au planning.</p><button className="text-button" onClick={()=>update(s=>({...s,themes:SP.setTheme(s,t.id,true,{now})}))}>Rallumer</button></div>)}
       <section className="stack-sm"><h2 className="section-title">Entraînements au club</h2>{dayChips(i=>club.includes(i),toggleClub,'Jours d’entraînement au club')}<p className="fine">Ces jours-là : échauffement avant le club, pas de jambes lourdes ni de cardio en plus.</p>{club.length>0&&<button className="text-button" onClick={()=>go('mishap','cluboff')}>{SP.clubPause(data,now)?`${SP.clubPause(data,now).text} Modifier →`:'Entraînement annulé, un jour ou une période ? →'}</button>}</section>
       <section className="stack-sm"><h2 className="section-title">Jour de match</h2><div className="chips" role="group" aria-label="Jour de match"><button type="button" className={`chip${matchDay===null?' is-selected':''}`} aria-pressed={matchDay===null} onClick={()=>setClub(club,null)}>Aucun</button>{SP.DAYS.map((d,i)=><button key={d} type="button" className={`chip${matchDay===i?' is-selected':''}`} aria-pressed={matchDay===i} onClick={()=>setClub(club,i)}>{d.slice(0,3)}</button>)}</div></section>
@@ -347,14 +415,16 @@ function PTThemes({data,update,go,notify}){
       {BC&&<section className="stack-sm"><h2 className="section-title">Cardio, club compris</h2><PTChips value={rhythm?null:cardioN} onChange={setCardio} options={[1,2,3].map(n=>({value:n,label:String(n)}))}/><p className="fine">Chaque entraînement au club compte comme un cardio ; il en reste au moins un à faire toi-même.</p></section>}
       </>;
         return rhythm?<details className="disclosure"><summary>Régler moi-même le nombre de séances</summary><div className="stack-lg"><p className="fine">Ça met ton rythme conseillé en pause, dès cette semaine.</p>{manual}</div></details>:manual;})()}
+      <details className="disclosure program-place"><summary>Où je m’entraîne</summary><div className="stack-lg">
       {SP.setOutside&&<section className="stack-sm"><h2 className="section-title">Exercices en extérieur</h2>
         <PTChips value={SP.validateCalendar(data.calendar)?.outside!==false} onChange={v=>{update(s=>({...s,calendar:SP.setOutside(s,v)}));notify(v?'Je te demande avant chaque séance : dehors ou à la maison.':'Tout se fait à la maison : même travail, dans 2 m × 2 m.');}} options={[{value:true,label:'Me demander'},{value:false,label:'Non, tout à la maison'}]}/>
         <p className="fine">Me demander : avant chaque séance de terrain ou de course, tu choisis dehors ou à la maison. À la maison, c’est le même travail, dans 2 m × 2 m.</p>
         <PTChips value={!!data.calendar?.homeQuiet} onChange={v=>update(s=>{const {homeQuiet,...cal}=SP.validateCalendar(s.calendar)||SP.blankCalendar();return {...s,calendar:v?{...cal,homeQuiet:true}:cal};})} options={[{value:false,label:'Je peux sauter'},{value:true,label:'Sans bruit'}]}/>
         <p className="fine">Sans bruit : aucun saut dans les séances à la maison (voisins, tard le soir).</p></section>}
-      <details className="disclosure"><summary>Terrain de basket</summary><div className="stack-sm"><PTChips value={!!(data.calendar&&data.calendar.courtNear)} onChange={v=>update(s=>({...s,calendar:{...(SP.validateCalendar(s.calendar)||SP.blankCalendar()),courtNear:v}}))} options={[{value:false,label:'Loin de chez moi'},{value:true,label:'À côté'}]}/><p className="fine">Loin : chaque séance se fait à un seul endroit.</p></div></details>
-      <PTButton primary onClick={()=>go('calendar')}>Voir mon planning</PTButton>
-    </div></>;
+        <section className="stack-sm"><h2 className="section-title">Terrain de basket</h2><PTChips value={!!(data.calendar&&data.calendar.courtNear)} onChange={v=>update(s=>({...s,calendar:{...(SP.validateCalendar(s.calendar)||SP.blankCalendar()),courtNear:v}}))} options={[{value:false,label:'Loin de chez moi'},{value:true,label:'À côté'}]}/><p className="fine">Loin : chaque séance se fait à un seul endroit.</p></section>
+      </div></details>
+      <PTRhythm data={data} update={update} notify={notify}/>
+    </div>;
 }
 
 const diff0=(a,b)=>PT.dayDiff(a,b);
@@ -392,7 +462,7 @@ function ptArchitectSlots(data){
   return out;
 }
 
-function PTSeasonPlan({data,update,go,notify}){
+function PTRoadmap({data,update,go,notify}){
   const [loading,setLoading]=usePTState(false),[error,setError]=usePTState(''),[allPhases,setAllPhases]=usePTState(false);
   if(!SP)return <p className="empty">Plan indisponible.</p>;
   const built=SP.build(data),arch=data.seasonPlan?.architect,BP=window.BasketPathway;
@@ -410,8 +480,8 @@ function PTSeasonPlan({data,update,go,notify}){
     setLoading(false);
   };
   const set=patch=>update(s=>({...s,seasonPlan:{...(SP.validate(s.seasonPlan)||SP.blank()),...patch}}));
-  return <><PTPageHead onBack={()=>go('calendar')} eyebrow="Plan de saison" title="Ton plan.">{built.returnRange?`Repère : ${built.returnRange.min} à ${built.returnRange.max} semaines jusqu’au retour au jeu, si les tests suivent. Ce n’est pas une promesse.`:'Les phases s’enchaînent à ton rythme, validées par tes tests.'}</PTPageHead>
-    <div className="stack-lg">
+  return <div className="stack-lg">
+      <p className="fine">{built.returnRange?`Repère : ${built.returnRange.min} à ${built.returnRange.max} semaines jusqu’au retour au jeu, si les tests suivent. Ce n’est pas une promesse.`:'Les phases s’enchaînent à ton rythme, validées par tes tests.'}</p>
       {built.need.reasons.length>0&&<details className="disclosure"><summary>Pourquoi ce plan</summary><div><ul className="reason-list">{built.need.reasons.map(r=><li key={r}>{r}</li>)}</ul></div></details>}
       <ol className="roadmap">{built.phases.map((ph,i)=>{const near=allPhases||i===built.current.index||i===built.current.index+1;return <li key={ph.id} className={`roadmap-step${i===built.current.index?' is-current':i<built.current.index?' is-done':''}`}>
         <span className="roadmap-dot" aria-hidden="true"/>
@@ -435,7 +505,7 @@ function PTSeasonPlan({data,update,go,notify}){
         {error&&<p className="error" role="alert">{error}</p>}
         <PTButton primary={!arch} disabled={loading} onClick={ask}>{loading?'L’architecte réfléchit…':arch?'Refaire le plan avec l’architecte':'Demander à l’architecte'}</PTButton>
       </section>
-    </div></>;
+    </div>;
 }
 
 // Bilan de la semaine passée encore affiché sur l'accueil ?
@@ -482,7 +552,7 @@ function PTWeekReview({data,update,notify}){
 // Lot 47 : une ligne « Ma progression · x/N cette semaine » à la place du radar de l'accueil.
 function PTProgressLine({data,go}){
   if(!SP)return null;
-  const now=PT.dateKey(),items=SP.weekSchedule(data,now,now).days.flatMap(d=>d.items).filter(x=>x.type!=='care'&&x.type!=='warmup');
+  const now=PT.dateKey(),items=SP.weekSchedule(data,now,now).days.flatMap(d=>d.items).filter(SP.counted);
   const done=items.filter(x=>x.status==='done').length;
   return <button className="progress-line sport-reveal" onClick={()=>go('progress')}>
     <PTIcon name="chart" size={18}/><span><small>Ma progression</small><strong>{done}/{items.length} cette semaine</strong></span><PTIcon name="arrow" size={16}/>

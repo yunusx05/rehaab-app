@@ -190,7 +190,7 @@
     {title:'Arrière de hanche et rotation externe',steps:[M(['hp-capsule'],{seconds:45}),M(['hp-lumbar-flexext'],{reps:10}),M(['hp-car-lying'],{reps:5}),M(['pigeon','box-pigeon'],{seconds:45}),M(['hp-tension-re'],{seconds:30})]},
     {title:'Flexion et avant de hanche',steps:[M(['cobra'],{seconds:45}),M(['hp-hip-flexion'],{reps:10}),M(['hp-lateral-glide'],{reps:10}),M(['hp-fadir'],{reps:10}),M(['hip-flexor'],{seconds:30})]}
   ];
-  const routinesDone = (state,now=today()) => {const st=status(state,now);return st?(state.sessions||[]).filter(s=>s&&s.date>=st.startedAt&&!s.hipSession&&(s.hipRoutine||['cardio','warmup'].includes(s.source)&&hipIn(s))):[];};
+  const routinesDone = (state,now=today()) => {const st=status(state,now);return st?(state.sessions||[]).filter(s=>s&&s.date>=st.startedAt&&!s.hipSession&&(s.hipRoutine||(['cardio','warmup'].includes(s.source)||s.weekItem)&&hipIn(s))):[];};
   function nextRoutine(state,now=today()) {return routinesDone(state,now).length%ROUTINES.length;}
   function routineMoves(PT,JP,state,st,r,{now,equipment=state.owned}) {
     const {hostCheck:check,ctx,find}=picker(PT,JP,state,{...state.checkIn,equipment,focus:'mobility',format:'classic',minutes:10,date:now,guided:2}),exercises=[];
