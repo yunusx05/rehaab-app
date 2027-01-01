@@ -657,7 +657,7 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Semaines sans club : le cardio alterne navettes et dehors (côte, escaliers, sable si coché). Rien d'ajouté les semaines de club.
 - Tests : `tests/seances-ciblees.spec.cjs`.
 
-## 2027-01-01 — Lot 68 « Semaine complète, charges selon l'effort » (v122, pas en ligne)
+## 2027-01-01 — Lot 68 « Semaine complète, charges selon l'effort » (v122, mis en ligne le 01/01)
 
 **Demande** : hanche et genou vont mieux, programme plus exigeant ; moins de garde-fous ; isométrie, gainage, WOD une fois par semaine, décrassage un jour de club ; squat et développé couché à la barre sans rack (il a l'habitude), avec les exercices de remplacement si besoin.
 
@@ -680,7 +680,7 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 
 **Ce qui baisse** (12 semaines, son profil) : sauts dans les séances de force 88 → 58 répétitions (ceux d'avant le club ne changent pas), alignement du genou 4 → 0 série. Tout le reste monte ou ne bouge pas.
 
-## 2027-01-01 — Lot 69 « Mon programme » (v122, pas en ligne)
+## 2027-01-01 — Lot 69 « Mon programme » (v122, mis en ligne le 01/01)
 
 **Demande** : tout ce qui concerne le programme au même endroit, sans chercher.
 
