@@ -17,7 +17,7 @@ function ptHipEnd(data,plan){
 }
 function ptHipLaunch({data,update,go,notify}){
   if(data.draft?.status==='active'){go('session');notify('Ta séance en cours est conservée.');return;}
-  const plan=HIPP.routinePlan(PT,window.PlayerProfile,data);
+  const plan=HIPP.routinePlan(PT,window.PlayerProfile,ptGear(data));
   if(plan.error){notify(plan.error);return;}
   update(s=>({...s,draft:plan}));go('preview');
 }
@@ -56,7 +56,7 @@ function PTHipRow(props){
   if(st.due)return <button className="hip-card is-due" onClick={()=>go('hip')}><PTIcon name="heart" size={18}/><span><strong>Protocole hanche : ton bilan</strong><small>{st.weeks} semaines passées. On continue ou on arrête ?</small></span><PTIcon name="arrow" size={16}/></button>;
   if(st.blocked)return <button className="hip-card" onClick={()=>go('symptoms')}><PTIcon name="pain" size={18}/><span><strong>Protocole hanche en pause</strong><small>Douleur forte ou signe inhabituel : fais le point.</small></span><PTIcon name="arrow" size={16}/></button>;
   if(t.done||t.force||t.cardio)return <button className="hip-card is-quiet" onClick={()=>go('hip')}><PTIcon name={t.done?'check':'heart'} size={18}/><span><strong>Protocole hanche · {week}</strong><small>{t.done?'Fait aujourd’hui.':!t.force?'Inclus à la fin de ton cardio.':st.light?'Aujourd’hui : son échauffement seulement, version allégée.':'Inclus dans ta séance du jour.'}{count}{trend}</small></span><PTIcon name="arrow" size={16}/></button>;
-  const plan=HIPP.routinePlan(PT,window.PlayerProfile,data);
+  const plan=HIPP.routinePlan(PT,window.PlayerProfile,ptGear(data));
   return <button className="hip-card" onClick={()=>ptHipLaunch(props)}><PTIcon name="heart" size={18}/><span><strong>Routine hanche{plan.error?'':` · ${plan.estimatedMinutes} min`}</strong><small>{t.club?'Maintenant, ou dans ton échauffement avant le club.':'À faire aujourd’hui.'}{count}{st.light?' Version allégée.':''}{trend}</small></span><PTIcon name="play" size={16}/></button>;
 }
 
@@ -93,7 +93,7 @@ function PTHipProtocol(props){
         {source}
       </div></>;
   }
-  const t=ptHipToday(data),plan=st.blocked?null:HIPP.routinePlan(PT,window.PlayerProfile,data),done=HIPP.routinesDone(data,now).length;
+  const t=ptHipToday(data),plan=st.blocked?null:HIPP.routinePlan(PT,window.PlayerProfile,ptGear(data)),done=HIPP.routinesDone(data,now).length;
   const answer=choice=>{update(s=>HIPP.review(s,{pain,choice,now}));notify(choice==='stop'?'Protocole arrêté : tes séances reviennent comme avant.':'C’est reparti pour 6 semaines.');if(choice==='stop')go('today');else setPain(null);};
   return <><PTPageHead onBack={()=>go('extra')} title="Protocole hanche.">Semaine {Math.min(st.week,st.weeks)} sur {st.weeks} · {hipSideLabel[st.side]}.</PTPageHead>
     <div className="stack-lg hip-page">

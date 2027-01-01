@@ -692,3 +692,23 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 **À savoir**
 - Pas testé sur iPhone. Tests : `tests/semaine-complete.spec.cjs`.
 - Reste de l'audit : les tests d'étape dans les séances, la détente mesurée chaque mois. Le nombre de séances demandé dans le dossier est toujours ignoré quand un rythme est actif.
+
+## 2027-01-02 — Lot 70 « Déplacement » (v123, mis en ligne le 02/01)
+
+**Demande** : dans les imprévus, une option « déplacement » avec la durée ; sans matériel sur place, l'entraînement prévu se raccourcit et se fait sans matériel ou à l'élastique (à demander).
+
+**Mesuré avant** : la version « sans matériel » existante donne 3 exercices et 2 × 8 squats à vide (2 × 5 à l'étape 3). Trop léger : il fallait une vraie séance, pas seulement un bouton.
+
+**Fait**
+- `season-plan.js` : `calendar.trips` {from, to, minutes, gear, club}. Les séances gardent leur jour et leur nombre ; un entraînement de club manqué ne rajoute rien (`away`). Retour à la normale seul, ou « Je suis de retour ».
+- `trip-session.js` (nouveau) : force en circuit de 2 ou 3 tours, une jambe à la fois, descentes lentes ; les deux exercices du protocole hanche gardés (un seul pour le haut du corps) ; les exercices tournent à chaque séance. Cardio, WOD, isométrie et décrassage : versions sur place, ramenées à la durée choisie.
+- Écran : Un imprévu → Déplacement (aussi dans « Autre empêchement », un jour de repos et dans Mon programme). L'effet sur la semaine est montré avant de valider.
+- Échauffement, récup, hanche seule, coach et Extra : seulement avec ce qui est dans la valise (`tripState`).
+- Accueil : « Un imprévu » reste visible quand une séance est déjà préparée (il était caché). Une séance préparée avant le départ est refaite.
+
+**À savoir**
+- Une force en déplacement coche la semaine, sans compter pour changer d'étape (comme la version 10 min).
+- Sans élastique long, aucun tirage : l'écran le dit.
+- Un seul déplacement à la fois. Les matchs du calendrier ne sont pas touchés.
+- « Pas de salle ni de matériel » (un seul jour) garde l'ancienne séance, trop légère : à reprendre si demandé.
+- Tests : `tests/deplacement.spec.cjs` (8). Suite : 425 OK, 2 KO liés à la date, identiques sur la v122 (`insights:48`, `equilibre:122`). Pas testé sur iPhone.

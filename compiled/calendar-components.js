@@ -48,6 +48,16 @@ function ptCalendarPlan(data, item, day) {
   const TL = window.TrainingLoad,
     today = PT.dateKey(),
     forToday = !item.date || item.date === today;
+  // Lot 70 : jour de déplacement : même séance, en plus court, avec ce qui est dans la valise (trip-session.js).
+  if (SP.tripOn && SP.tripOn(data, item.date || today)) {
+    const rec = forToday && item.type === 'cardio' && item.kind !== 'wod' && !item.soft && TL && TL.recovery ? TL.recovery(data, today) : null;
+    const away = ptTripPlan(data, rec && rec.avoidImpact ? {
+      ...item,
+      soft: true,
+      softWhy: rec.reasons[0]
+    } : item);
+    if (away) return forToday && item.type !== 'cardio' ? ptDayAdjust(data, away) : away;
+  }
   // Cardio d'aujourd'hui après un club intense ou 3 jours d'affilée : la version sans impact, avec la raison.
   if (forToday && item.type === 'cardio' && item.kind !== 'wod' && !item.soft && TL && TL.recovery && window.BasketCardio) {
     const rec = TL.recovery(data, today);
@@ -278,7 +288,9 @@ function PTPlaceNote({
   });
   if (!it) return null;
   const out = SP.outsideOn(data, now),
-    where = ptWhere(data, it);
+    where = ptWhere(data, it),
+    away = !!SP.tripOn(data, now),
+    here = away ? 'sur place' : 'à la maison';
   const change = () => {
     const place = out ? 'in' : 'out',
       r = ptPlaceAnswer(data, {
@@ -294,17 +306,17 @@ function PTPlaceNote({
       calendar: SP.setPlaceDay(s, now, place),
       draft: plan ? r.draft : s.draft
     }));
-    notify(out ? 'Séance à la maison aujourd’hui : même travail, dans 2 m × 2 m.' : `Séance ${where} aujourd’hui.`);
+    notify(out ? `Séance ${here} aujourd’hui : même travail, dans 2 m × 2 m.` : `Séance ${where} aujourd’hui.`);
   };
   return /*#__PURE__*/React.createElement("p", {
     className: "rain-note place-note"
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: out ? 'court' : 'body',
     size: 18
-  }), /*#__PURE__*/React.createElement("span", null, out ? `Se fait ${where}.` : 'À la maison, dans 2 m × 2 m.'), /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", null, out ? `Se fait ${where}.` : `${away ? 'Sur place' : 'À la maison'}, dans 2 m × 2 m.`), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: change
-  }, out ? 'Faire à la maison' : `Finalement, ${where}`));
+  }, out ? `Faire ${here}` : `Finalement, ${where}`));
 }
 
 // Lot 64 : « Une gêne a augmenté » touché par erreur : ça allège tout pendant 48 h et bloque les charges de cette séance.
@@ -594,7 +606,7 @@ function PTProgramWeek({
   const week = SP.weekSchedule(data, monday, now),
     phase = week.phase.phase;
   const launch = (item, day) => {
-    if (item.type === 'muscu') {
+    if (item.type === 'muscu' && !item.trip) {
       go('program');
       return;
     }
@@ -781,7 +793,12 @@ function PTProgramWeek({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  }))), /*#__PURE__*/React.createElement(PTThemesOff, {
+  }))), typeof PTTripNote === 'function' && /*#__PURE__*/React.createElement(PTTripNote, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
+  }), /*#__PURE__*/React.createElement(PTThemesOff, {
     data: data,
     go: go
   }), shift === 0 && /*#__PURE__*/React.createElement(PTThemeSuggestion, {
@@ -853,7 +870,15 @@ function PTProgramWeek({
       className: "badge"
     }, "Match"), d.club.practice && /*#__PURE__*/React.createElement("span", {
       className: "badge quiet"
-    }, "Club"), isOpen && !d.free && !d.club.match && !d.club.practice && /*#__PURE__*/React.createElement("span", {
+    }, "Club"), d.trip && /*#__PURE__*/React.createElement("span", _extends({
+      className: "badge quiet trip-badge"
+    }, isOpen ? {} : {
+      role: 'img',
+      'aria-label': 'Déplacement'
+    }), isOpen ? 'Déplacement' : /*#__PURE__*/React.createElement(PTIcon, {
+      name: "pin",
+      size: 14
+    })), isOpen && !d.free && !d.club.match && !d.club.practice && /*#__PURE__*/React.createElement("span", {
       className: "caption"
     }, "Jour de repos"), isOpen && d.weighIn && window.BodyWeight && /*#__PURE__*/React.createElement("button", {
       className: "text-button calendar-weigh",
@@ -918,7 +943,10 @@ function PTProgramWeek({
       quiet: true,
       onClick: () => setConfirm(null)
     }, "Non"))), isOpen && moving === item.key && movePanel(item, d.date)))));
-  })), /*#__PURE__*/React.createElement("button", {
+  })), typeof PTTrip === 'function' && !SP.tripNext(data, now) && /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => go('mishap', 'trip')
+  }, "Je pars en d\xE9placement \u2192"), /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: exportIcs
   }, "Ajouter 4 semaines \xE0 mon agenda \u2192"), /*#__PURE__*/React.createElement("details", {

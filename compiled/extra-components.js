@@ -199,6 +199,8 @@ function ptExtraPlan(data, {
   if (!t) return {
     error: 'Choisis un thème.'
   };
+  // Lot 70 : en déplacement, seulement ce qui est dans la valise.
+  data = ptGear(data);
   // Lot 53 : matériel du jour (décoché = pas disponible aujourd'hui) ; le poids du corps reste toujours.
   const owned = gear ? ['bodyweight', ...(data.owned || []).filter(n => gear.includes(n))] : data.owned || ['bodyweight'],
     court = place === 'court';
@@ -316,7 +318,7 @@ function PTExtra({
   }), [data, theme, place, minutes, tier, myTier, gear]);
   const load = ptExtraLoad(data, t),
     hipKnee = ptHipKneeFits(data);
-  const owned = (data.owned || []).filter(n => n !== 'bodyweight');
+  const owned = (ptGear(data).owned || []).filter(n => n !== 'bodyweight');
   // Ce que le planning prévoit aujourd'hui : Extra vient en plus, jamais à la place sans le savoir.
   const SPL = window.SeasonPlan,
     now = PT.dateKey();

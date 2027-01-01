@@ -1,6 +1,16 @@
 /* Lot 18 : récupération et imprévus. Échauffement / retour au calme visibles dans l'aperçu, étirements ciblés sur le personnage,
    et « Un imprévu aujourd'hui ? » qui demande d'abord la raison. Décisions dans rehab-warmup.js (routines, récup) et season-plan.js (report). */
 
+// Lot 70 : en déplacement, l'état vu depuis la valise (poids du corps, élastiques emportés). Sinon, l'état tel quel.
+const ptGear=(data,date=PT.dateKey())=>window.SeasonPlan?.tripState?window.SeasonPlan.tripState(data,date):data;
+// Séance de déplacement du jour pour cet élément du planning, ou null hors déplacement. minutes : durée demandée à la place de celle du déplacement.
+function ptTripPlan(data,item,minutes=null){
+  const SPL=window.SeasonPlan,TS=window.TripSession,date=item?.date||PT.dateKey(),trip=SPL?.tripOn?SPL.tripOn(data,date):null;
+  if(!trip||!TS||!item)return null;
+  const state=minutes?{...data,calendar:{...data.calendar,trips:[{...trip,from:date,to:date,minutes:minutes<=15?15:minutes<=20?20:30}]}}:data;
+  return TS.plan(PT,window.PlayerProfile,state,item,{date});
+}
+
 // Aperçu d'une séance : ce que seront l'échauffement guidé et le retour au calme (mêmes mouvements qu'au lancement, choisis pour la journée).
 function PTRoutinePreview({data,plan}){
   const RW=window.RehabWarmup;
@@ -87,7 +97,7 @@ function ptRecoveryLaunch({data,update,go,notify},opts,before){
 }
 const ptFeelOptions=feel=>Object.entries(window.RehabWarmup.feelings).map(([value,f])=>({value,label:f.label})).concat(feel?[]:[{value:'pain',label:'Douleur'}]);
 function PTRecoveryBuilder({data,feel,setFeel,fixedFeel,zones,setZones,launch,label}){
-  const RW=window.RehabWarmup,owned=data.owned||[];
+  const RW=window.RehabWarmup,owned=ptGear(data).owned||[];
   const [minutes,setMinutes]=usePTState(feel==='tired'?15:20),[tens,setTens]=usePTState(owned.includes('tens'));
   const pain=feel==='pain';
   const rehabZones=[...new Set(zones.map(z=>RW.bodyZones[z].rehab))];
@@ -131,6 +141,7 @@ const ptMishapReasons=[
   {value:'basket',label:'Match ou entraînement ajouté',hint:'Ta séance glisse, place à l’échauffement',icon:'basket'},
   {value:'cluboff',label:'Entraînement de club annulé',hint:'Un seul jour ou toute une période : ton programme s’adapte',icon:'today'},
   {value:'nogym',label:'Pas de salle ni de matériel',hint:'Ta séance, au poids du corps',icon:'body'},
+  {value:'trip',label:'Déplacement',hint:'Un ou plusieurs jours sans ton matériel : séances plus courtes, même jour',icon:'pin'},
   {value:'busy',label:'Autre empêchement',hint:'Reporter ou annuler',icon:'today'}
 ];
 // Lot 31 : ce que la pluie change pour chaque séance prévue aujourd'hui.
@@ -142,6 +153,8 @@ function ptRainEffect(item){
 // Séance prévue aujourd'hui, refaite en plus court ou avec un autre matériel.
 function ptMishapPlan(data,item,{minutes,state=data}){
   const BP=window.BasketPathway,JP=window.PlayerProfile,PP=window.PersonalPrograms,SK=window.BasketSkills;
+  const away=item?ptTripPlan(state,{...item,date:PT.dateKey()},minutes):null;if(away&&!away.error)return away;
+  state=ptGear(state);
   const check={...state.checkIn,date:PT.dateKey(),equipment:state.owned,minutes};
   const st={...state,checkIn:check};
   let plan=null;
@@ -156,8 +169,8 @@ function ptMishapPlan(data,item,{minutes,state=data}){
 // Elle coche la séance de la semaine (la routine tient) mais ne compte pas pour le passage d'étape (plan.mini).
 const PT_MINI_MAX=12;
 function ptMiniPlan(data,item,day){
-  const today=PT.dateKey(),it=item?{...item,date:today}:null;
-  const base=it&&it.type!=='muscu'&&typeof ptCalendarPlan==='function'?ptCalendarPlan(data,it,day||null):ptMishapPlan(data,it,{minutes:15});
+  const today=PT.dateKey(),it=item?{...item,date:today}:null,away=!!window.SeasonPlan?.tripOn?.(data,today);
+  const base=it&&(it.type!=='muscu'||away)&&typeof ptCalendarPlan==='function'?ptCalendarPlan(data,it,day||null):ptMishapPlan(data,it,{minutes:15});
   if(!base||base.error)return base||{error:'Séance indisponible aujourd’hui.'};
   // Mouvements clés d'abord. Le soin d'une zone douloureuse passe avant tout ; sprints, sauts d'entrée et finisher attendent la séance complète.
   const list=base.exercises,care=list.filter(e=>e.pathwayRole==='soin').slice(0,1);
@@ -202,14 +215,51 @@ function PTClubOff({data,update,go,notify}){
   </section>;
 }
 
+// Lot 70 : déplacement. Les dates, l'élastique, le temps par séance ; l'effet sur la semaine est montré avant de valider.
+// Rien n'est ajouté ni déplacé : les séances prévues gardent leur jour, en plus court et sans le matériel.
+function PTTrip({data,update,go,notify}){
+  const SPL=window.SeasonPlan,now=PT.dateKey(),cur=SPL.tripNext(data,now),running=!!cur&&cur.from<=now,owned=data.owned||[];
+  const [from,setFrom]=usePTState(cur&&!running?cur.from:now),[to,setTo]=usePTState(cur?cur.to:SPL.at(now,2));
+  const [minutes,setMinutes]=usePTState(cur?cur.minutes:20),[gear,setGear]=usePTState(cur?cur.gear.join('+')||'none':null),[club,setClub]=usePTState(!!(cur&&cur.club));
+  const long=owned.includes('bands'),mini=owned.includes('miniband');
+  const gearOptions=long&&mini?[['none','Non'],['bands','Le long'],['miniband','Le mini'],['bands+miniband','Les deux']]:[['none','Non'],[mini?'miniband':'bands','Oui']];
+  const length=from&&to?PT.dayDiff(to,from)+1:0,days=[1,2,3,5,7,14].includes(length)?length:null;
+  const trip={from,to,minutes,club,gear:!gear||gear==='none'?[]:gear.split('+')},r=from&&to?SPL.setTrip(data,trip,now):null;
+  const normal={...data,calendar:SPL.endTrip(data,now)},practices=r&&r.ok?Array.from({length},(_,i)=>SPL.at(from,i)).filter(d=>SPL.clubOf(normal,d).practice):[];
+  // Une séance préparée mais pas commencée avait l'ancien matériel : elle est refaite au prochain lancement.
+  const idle=s=>s.draft?.status==='active'?s.draft:null;
+  const apply=()=>{update(s=>{const x=SPL.setTrip(s,trip,now);return x.ok?{...s,calendar:x.calendar,draft:idle(s)}:s;});notify(r.why);go('today');};
+  const stop=()=>{update(s=>({...s,calendar:SPL.endTrip(s,now),draft:idle(s)}));notify('Tes séances reviennent comme avant.');go('today');};
+  const main=r&&r.ok?r.sessions.filter(x=>!x.small):[],shown=r&&r.ok?r.sessions.slice(0,5):[];
+  return <section className="stack trip-form">
+    {cur&&<div className="notice stack-sm"><p>{SPL.tripText(cur,now)}</p><button className="text-button" onClick={stop}>{running?'Je suis de retour : tout rétablir':'Annuler ce déplacement'}</button></div>}
+    <PTCoachQ title="Combien de temps ?"><PTChips options={[1,2,3,5,7,14].map(n=>({value:n,label:n===7?'1 semaine':n===14?'2 semaines':`${n} jour${n>1?'s':''}`}))} value={days} onChange={n=>setTo(SPL.at(from||now,n-1))}/></PTCoachQ>
+    <div className="form-grid"><PTField label="Départ" type="date" min={now} value={from} onChange={e=>{const v=e.target.value;if(v&&length>0)setTo(SPL.at(v,length-1));setFrom(v);}}/>
+      <PTField label="Dernier jour" type="date" min={from||now} value={to} onChange={e=>setTo(e.target.value)}/></div>
+    <PTCoachQ title="Tu emportes un élastique ?"><PTChips options={gearOptions.map(([value,label])=>({value,label}))} value={gear} onChange={setGear}/>
+      {gear&&!trip.gear.includes('bands')&&<p className="fine">Avec un élastique long dans la valise, tu gardes aussi le travail du dos.</p>}</PTCoachQ>
+    <PTCoachQ title="Temps par séance ?"><PTChips options={SPL.TRIP_MINUTES.map(n=>({value:n,label:`${n} min`}))} value={minutes} onChange={setMinutes}/></PTCoachQ>
+    {practices.length>0&&<PTCoachQ title={practices.length===1?`Le club ${SPL.longDay(practices[0])} ?`:`Tes ${practices.length} entraînements de club ?`}><PTChips options={[{value:false,label:'Je n’y vais pas'},{value:true,label:'J’y vais quand même'}]} value={club} onChange={setClub}/></PTCoachQ>}
+    {r&&!r.ok&&<p className="error" role="alert">{r.why}</p>}
+    {r&&r.ok&&gear&&<div className="notice stack-sm" role="status">
+      {shown.length?<><p><strong>{main.length?`${main.length} séance${main.length>1?'s':''} adaptée${main.length>1?'s':''}, le même jour qu’avant.`:'Seulement des séances courtes ces jours-là.'}</strong></p>
+        <ul className="reason-list">{shown.map(x=><li key={x.date+x.label}>{SPL.longDay(x.date)} : {x.label}, {x.minutes} min</li>)}{r.sessions.length>shown.length&&<li>et {r.sessions.length-shown.length} autre{r.sessions.length-shown.length>1?'s':''}</li>}</ul></>
+        :<p><strong>Aucune séance prévue à ces dates : rien ne change.</strong></p>}
+      <p className="fine">Aucune séance en plus. Retour à la normale {SPL.longDay(r.back)}.</p></div>}
+    {r&&r.ok&&!gear&&<p className="fine">Il manque ta réponse pour l’élastique.</p>}
+    <PTButton primary disabled={!r||!r.ok||!gear} onClick={apply}>{cur?'Mettre à jour':'Adapter mes séances'}<PTIcon name="arrow" size={18}/></PTButton>
+  </section>;
+}
+
 // Lot 65 : que le protocole hanche aujourd'hui. Jour de force : la séance du kiné, ou la routine courte. Les autres jours : la routine.
 // La séance prévue est reportée au lancement (comme pour « Grosse fatigue ») et l'écran dit où elle va avant de valider.
-function PTHipOnly({data,update,go,notify,planned,main}){
+function PTHipOnly({data:atHome,update,go,notify,planned,main}){
+  const data=ptGear(atHome);
   const HP=window.HipProtocol,SPL=window.SeasonPlan,JP=window.PlayerProfile,now=PT.dateKey(),st=HP?HP.status(data,now):null;
   if(!st)return <section className="stack"><p className="fine">Le protocole n’est pas encore lancé. Réponds à quelques questions (1 min), puis il entre dans ton programme.</p><PTButton primary onClick={()=>go('hip','front')}>Lancer le protocole<PTIcon name="arrow" size={18}/></PTButton></section>;
   if(st.blocked)return <section className="stack"><p className="notice warning" role="alert">{st.why}</p><PTButton primary onClick={()=>go('symptoms')}>Faire le point<PTIcon name="arrow" size={18}/></PTButton></section>;
   const force=!!main&&['pathway','reset','muscu'].includes(main.type),real=planned.some(x=>!['warmup','care'].includes(x.type));
-  const full=force?HP.sessionPlan(PT,JP,data,{day:main.day||'A',now}):null,short=HP.routinePlan(PT,JP,data,{now}),r=real?SPL.excuse(data,'postpone',now):null;
+  const full=force?HP.sessionPlan(PT,JP,data,{day:main.day||'A',now}):null,short=HP.routinePlan(PT,JP,data,{now}),r=real?SPL.excuse(atHome,'postpone',now):null;
   const launch=plan=>{
     if(data.draft?.status==='active'){go('session');notify('Ta séance en cours est conservée.');return;}
     if(plan.error){notify(plan.error);return;}
@@ -228,7 +278,7 @@ function PTMishap(props){
   const {data,update,go,notify}=props,SPL=window.SeasonPlan,RW=window.RehabWarmup,now=PT.dateKey();
   const planned=SPL?(SPL.weekSchedule(data,now,now).days.find(d=>d.date===now)?.items||[]).filter(x=>x.status==='planned'):[];
   const main=planned.find(x=>['pathway','muscu','skills','reset','vivacite','cardio'].includes(x.type))||planned[0]||null;
-  const [reason,setReason]=usePTState(['cluboff','flemme','hip'].includes(props.id)?props.id:null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
+  const [reason,setReason]=usePTState(['cluboff','flemme','hip','trip'].includes(props.id)?props.id:null),[minutes,setMinutes]=usePTState(20),[zones,setZones]=usePTState([]),[kind,setKind]=usePTState('match');
   const [feel,setFeel]=usePTState(null);
   // Report de la séance prévue (si elle existe), appliqué à l'état passé en paramètre.
   const excuseIn=(s,action)=>{if(!SPL||!planned.length)return s;const r=SPL.excuse(s,action,now);return r.ok?{...s,calendar:r.calendar}:s;};
@@ -291,6 +341,7 @@ function PTMishap(props){
         }}>Ajouter et voir mon échauffement<PTIcon name="arrow" size={18}/></PTButton>
       </section>}
       {reason==='cluboff'&&<PTClubOff {...props}/>}
+      {reason==='trip'&&<PTTrip {...props}/>}
       {reason==='nogym'&&<section className="stack">
         <PTCoachQ title="Temps disponible"><PTChips options={[15,20,30,45].map(n=>({value:n,label:`${n} min`}))} value={minutes} onChange={setMinutes}/></PTCoachQ>
         <p className="fine">Même intention, mouvements au poids du corps (un ballon et un terrain restent possibles s’ils sont dans ton matériel).</p>
@@ -301,6 +352,7 @@ function PTMishap(props){
         {planned.length?<><div className="button-row"><PTButton primary onClick={()=>simple('postpone')}><PTIcon name="clock" size={18}/>Reporter</PTButton><PTButton danger onClick={()=>simple('cancel')}><PTIcon name="close" size={18}/>Annuler</PTButton></div>
           <p className="fine">Reporter : prochain jour libre qui respecte les règles de charge. Sans jour libre, elle reste en réserve. Annuler : la séance saute cette semaine. Tu peux revenir en arrière dans la journée.</p></>
           :<p className="fine">Rien n’est prévu aujourd’hui dans ton planning : profite de ta journée.</p>}
+        <div className="stack-sm"><h3>Absent plusieurs jours ?</h3><PTButton quiet onClick={()=>pick('trip')}>Je pars en déplacement<PTIcon name="arrow" size={18}/></PTButton></div>
       </section>}
       {reason&&<button className="text-button" onClick={()=>setReason(null)}>Changer de raison</button>}
     </div></>;

@@ -900,6 +900,7 @@ function PTSession({
         date: session.date,
         partial: session.partial,
         mini: session.mini === true,
+        trip: session.trip === true,
         ratio: (() => {
           const rows = Object.values(session.entries || {}).flat();
           return rows.length ? rows.filter(r => r.done && !r.pain).length / rows.length : 1;

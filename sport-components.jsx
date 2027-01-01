@@ -77,7 +77,9 @@ function PTSportToday({data,update,go,notify}){
       {/* Lot 64 : une séance prête mais pas commencée ne cache plus le reste : la force manquée passe devant. */}
       {data.draft?.status==='preview'&&typeof PTReserve==='function'&&<PTReserve data={data} update={update} go={go} notify={notify}/>}
       {data.draft&&<button className="resume-workout" onClick={()=>go(data.draft.status==='active'?'session':'preview')}><PTThumbnail exercise={data.draft.exercises[0]}/><span><small>{data.draft.status==='active'?'Reprendre la séance':'Ta séance est prête'}</small><strong>{typeof ptCleanTitle==='function'?ptCleanTitle(data.draft.title):data.draft.title}</strong><span className="mini-progress"><i style={{transform:`scaleX(${total?done/total:0})`}}/></span></span><span className="round-play"><PTIcon name="play" size={20}/></span></button>}
-      {data.draft&&typeof PTDraftCancel==='function'&&<PTDraftCancel update={update} notify={notify} compact/>}
+      {/* Lot 70 : une séance prête mais pas commencée ne cache plus « Un imprévu », ni le rappel d'un déplacement. */}
+      {data.draft&&typeof PTDraftCancel==='function'&&<div className="draft-links"><PTDraftCancel update={update} notify={notify} compact/>{data.draft.status==='preview'&&<button className="text-button draft-cancel-link" onClick={()=>go('mishap')}>Un imprévu ? →</button>}</div>}
+      {data.draft?.status==='preview'&&typeof PTTripNote==='function'&&<PTTripNote data={data} update={update} go={go} notify={notify}/>}
       {!data.draft&&typeof PTTodayPlan==='function'&&<PTTodayPlan data={data} update={update} go={go} notify={notify}/>}
       {/* Lot 52 : la séance du jour d'abord, la semaine compacte ensuite (jours de club marqués). */}
       {data.draft?.status!=='active'&&typeof PTHipCard==='function'&&<PTHipCard data={data} update={update} go={go} notify={notify}/>}

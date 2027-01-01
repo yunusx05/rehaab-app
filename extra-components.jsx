@@ -64,6 +64,8 @@ const PT_EXTRA_CARRY=['bodyweight','bands','miniband','sliders','ball','rope','c
 
 function ptExtraPlan(data,{theme,place,minutes,tier,gear=null}){
   const t=PT_EXTRA.find(x=>x.id===theme);if(!t)return {error:'Choisis un thème.'};
+  // Lot 70 : en déplacement, seulement ce qui est dans la valise.
+  data=ptGear(data);
   // Lot 53 : matériel du jour (décoché = pas disponible aujourd'hui) ; le poids du corps reste toujours.
   const owned=gear?['bodyweight',...(data.owned||[]).filter(n=>gear.includes(n))]:(data.owned||['bodyweight']),court=place==='court';
   const equipment=court?[...new Set(['bodyweight',...owned.filter(n=>PT_EXTRA_CARRY.includes(n)||PT_EXTRA_OUT.includes(n))])]:owned.filter(n=>!PT_EXTRA_OUT.includes(n));
@@ -101,7 +103,7 @@ function PTExtra({data,update,go,notify}){
   // Calculée une fois par réglage : la liste affichée est exactement celle qui sera lancée.
   const plan=React.useMemo(()=>ptExtraPlan(data,{theme,place:t.courtOnly?'court':place,minutes,tier:tier||myTier,gear}),[data,theme,place,minutes,tier,myTier,gear]);
   const load=ptExtraLoad(data,t),hipKnee=ptHipKneeFits(data);
-  const owned=(data.owned||[]).filter(n=>n!=='bodyweight');
+  const owned=(ptGear(data).owned||[]).filter(n=>n!=='bodyweight');
   // Ce que le planning prévoit aujourd'hui : Extra vient en plus, jamais à la place sans le savoir.
   const SPL=window.SeasonPlan,now=PT.dateKey();
   const todayItems=SPL?(SPL.weekSchedule(data,now,now).days.find(d=>d.date===now)?.items||[]).filter(x=>x.status==='planned'&&x.type!=='care'):[];

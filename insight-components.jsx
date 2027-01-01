@@ -29,6 +29,15 @@ function PTClubPauseNote({data,update,notify}){
   return <p className="rain-note club-pause-note"><PTIcon name="today" size={18}/><span>{pause.text}</span><button className="text-button" onClick={()=>{update(s=>SPL.resumeClub(s,now));notify('Le club reprend : ton planning est remis comme avant.');}}>Le club reprend</button></p>;
 }
 
+// Lot 70 : déplacement en cours ou dans les 7 jours : rappel, réglage, et retour à la normale en un geste.
+function PTTripNote({data,update,go,notify}){
+  const SPL=window.SeasonPlan,now=PT.dateKey(),trip=SPL&&SPL.tripNext?SPL.tripNext(data,now):null;
+  if(!trip||PT.dayDiff(trip.from,now)>7)return null;
+  const running=trip.from<=now;
+  const stop=()=>{update(s=>({...s,calendar:SPL.endTrip(s,now),draft:s.draft?.status==='active'?s.draft:null}));notify('Tes séances reviennent comme avant.');};
+  return <p className="rain-note trip-note"><PTIcon name="pin" size={18}/><span>{SPL.tripText(trip,now)}</span><button className="text-button" onClick={()=>go('mishap','trip')}>Modifier</button><button className="text-button" onClick={stop}>{running?'Je suis de retour':'Annuler'}</button></p>;
+}
+
 // Lot 59 : jour manqué. Une seule séance montrée (la plus récente) : la faire aujourd'hui, en 10 min, plus tard, ou la laisser.
 // Dans la semaine on déplace ; d'une semaine à l'autre on ne cumule pas.
 function ptReserveCard(data,now){
@@ -50,7 +59,7 @@ function PTReserve({data,update,go,notify}){
   const ago=PT.dayDiff(now,e.date),day=ago===0?'Aujourd’hui':ago===1?'Hier':SPL.DAYS[SPL.weekday(e.date)];
   const run=mini=>{
     const next={...data,calendar:r.calendar},dayObj=SPL.weekSchedule(next,now,now).days.find(d=>d.date===now),item=dayObj?.items.find(x=>x.key===e.key)||{...e.item,date:now};
-    if(!mini&&item.type==='muscu'){update(s=>({...s,calendar:r.calendar}));go('program');return;}
+    if(!mini&&item.type==='muscu'&&!item.trip){update(s=>({...s,calendar:r.calendar}));go('program');return;}
     const plan=mini?ptMiniPlan(next,item,dayObj):ptCalendarPlan(next,item,dayObj);
     if(!plan||plan.error){notify(plan?.error||'Séance indisponible aujourd’hui.');return;}
     update(s=>({...s,calendar:r.calendar,draft:plan}));go('preview');notify(r.why);
@@ -82,13 +91,13 @@ function PTTodayPlan({data,update,go,notify}) {
   };
   const quick=(focus,minutes)=>{
     if(data.draft?.status==='active'){go('session');notify('Ta séance en cours est conservée.');return;}
-    const check={...data.checkIn,date:PT.dateKey(),equipment:data.owned,minutes,focus,motivation:'normal',energy:data.checkIn.date===PT.dateKey()?data.checkIn.energy:'normal'};
+    const check={...data.checkIn,date:PT.dateKey(),equipment:ptGear(data).owned,minutes,focus,motivation:'normal',energy:data.checkIn.date===PT.dateKey()?data.checkIn.energy:'normal'};
     const draft=PT.generate(data,check);if(draft.error){notify(draft.error);return;}
     update(s=>({...s,checkIn:check,draft}));go('preview');
   };
   // Séance du parcours : la prochaine séance prévue de la semaine, lancée directement.
   let next=null;
-  if(p&&BP){const step=BP.stepById(p.step),status=BP.weekStatus(p),day=step.days.find(d=>d.key===status.next);if(day)next={step,status,day,plan:BP.sessionPlan(PT,JP,data,p,day.key)};}
+  if(p&&BP){const step=BP.stepById(p.step),status=BP.weekStatus(p),day=step.days.find(d=>d.key===status.next);if(day)next={step,status,day,plan:ptTripPlan(data,{type:'pathway',day:day.key})||BP.sessionPlan(PT,JP,data,p,day.key)};}
   const ready=next&&!next.plan.error;
   const PPR=window.PersonalPrograms,prog=data.program&&data.program.status==='active'?data.program:null;
   const muscu=PPR&&prog?{progress:PPR.progressOf(prog),family:PPR.familyById(prog.familyId)}:null;
@@ -98,7 +107,7 @@ function PTTodayPlan({data,update,go,notify}) {
     warmup:['Lancer l’échauffement',()=>RW&&typeof rwLaunch==='function'?rwLaunch({data,update,go,notify},s=>RW.warmupPlan(PT,JP,s,RW.warmups[0].id)):go('today')],
     rehab:['Trouver mon protocole',()=>go('rehab')],
     mobility:['10 min de mobilité',()=>quick('mobility',15)],
-    session:[plan.kind==='light'?'Séance légère · 20 min':'Préparer ma séance',()=>plan.kind!=='light'&&data.player?.position&&JP?launch(JP.dailyBody(PT,data,{minutes:30})):quick('muscle',plan.kind==='light'?20:30)],
+    session:[plan.kind==='light'?'Séance légère · 20 min':'Préparer ma séance',()=>plan.kind!=='light'&&data.player?.position&&JP?launch(JP.dailyBody(PT,ptGear(data),{minutes:30})):quick('muscle',plan.kind==='light'?20:30)],
     pathway:[ready?'Préparer ma séance':'Ouvrir mon parcours',()=>ready?launch(next.plan):go('pathway')],
     // Programme muscu : le check-in de forme du programme fixe la version du jour (jambes protégées si la semaine l'exige).
     skills:['Lancer ma séance skills',()=>typeof ptSkillsLaunch==='function'?ptSkillsLaunch({data,update,go,notify},{light:!!plan.light}):go('skills')],
@@ -124,7 +133,7 @@ function PTTodayPlan({data,update,go,notify}) {
   // Choix de Yunus : quand le parcours est la séance du jour, l'accueil lance celle du parcours, pas la « Remise en route » du calendrier.
   const calPrimary=['train','light'].includes(plan.kind)?[...dayItems].filter(x=>x.status==='planned'&&ORDER.includes(x.type)&&!(showPathway&&x.type==='reset')).sort((a,b)=>ORDER.indexOf(a.type)-ORDER.indexOf(b.type))[0]||null:null;
   const calAction=!calPrimary?null:{
-    muscu:['Préparer ma séance muscu',actions.program[1]],
+    muscu:['Préparer ma séance muscu',calPrimary.trip?null:actions.program[1]],
     skills:['Lancer ma séance skills',null],pathway:['Préparer ma séance',null],vivacite:['Lancer la vivacité',null],
     cardio:['Préparer ma séance',null],warmup:['Lancer l’échauffement',null],flush:['Lancer le décrassage',null],iso:['Lancer la séance',null],
     // Lot 31 bis : un jour « Shooting », le bouton ouvre les séances de tir (dribble d'abord, puis les tirs comptés).
@@ -144,6 +153,7 @@ function PTTodayPlan({data,update,go,notify}) {
   // Lot 59 : carte « jour manqué » au-dessus de la séance du jour ; son bouton passe alors devant celui du jour.
   const waiting=ptReserveCard(data,now).length>0,reserveCard=waiting?<PTReserve data={data} update={update} go={go} notify={notify}/>:null;
   if(excused)return <>{reserveCard}<section className="today-plan kind-rest" aria-labelledby="today-plan-title">
+    <PTTripNote data={data} update={update} go={go} notify={notify}/>
     <span className="today-plan-tag">Repos</span>
     <h2 id="today-plan-title">{excused.action==='cancel'?'Séance annulée.':'Séance reportée.'}</h2>
     {excused.why&&<p className="fine">{excused.why}</p>}
@@ -165,12 +175,14 @@ function PTTodayPlan({data,update,go,notify}) {
     return <>{reserveCard}<section className="today-plan kind-rest" aria-labelledby="today-plan-title">
       <PTClubFeel data={data} update={update} notify={notify}/>
       <PTClubPauseNote data={data} update={update} notify={notify}/>
+      <PTTripNote data={data} update={update} go={go} notify={notify}/>
       <span className="today-plan-tag">{doneToday?'Fait':'Repos'}</span>
       <h2 id="today-plan-title">{doneToday?'Séance du jour faite.':dayObj.club.match?'Jour de match.':dayObj.club.practice?'Club ce soir.':'Repos aujourd’hui.'}</h2>
       {restWhy&&<p className="today-plan-why">{restWhy}</p>}
       <p className="fine">{nextItem?`Prochaine séance : ${next.label.toLowerCase()} · ${nextItem.label}.`:'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
       <button className="text-button" onClick={()=>go('extra')}>Ouvrir Extra →</button>
       {(data.basketProfile?.practiceDays||[]).length>0&&!SPL.clubPause(data,now)&&<button className="text-button" onClick={()=>go('mishap','cluboff')}>Entraînement de club annulé ? →</button>}
+      {!SPL.tripNext(data,now)&&<button className="text-button" onClick={()=>go('mishap','trip')}>Tu pars en déplacement ? →</button>}
     </section></>;
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
@@ -189,7 +201,8 @@ function PTTodayPlan({data,update,go,notify}) {
   const feelY=rec&&rec.feel&&TLx.FEEL_LABEL?TLx.FEEL_LABEL[rec.feel]:'';
   const painsNow=PT.activeSymptoms(data);
   const clubPause=SPL&&SPL.clubPause?SPL.clubPause(data,now):null;
-  const inputs=[clubPause?clubPause.text:null,clubDays.length?`Club : ${clubDays.join(', ')}${feelY?` · hier : ${feelY}`:''}.`:'Pas de club déclaré.',
+  const trip=SPL&&SPL.tripOn?SPL.tripOn(data,now):null;
+  const inputs=[trip?SPL.tripText(trip,now):null,clubPause?clubPause.text:null,clubDays.length?`Club : ${clubDays.join(', ')}${feelY?` · hier : ${feelY}`:''}.`:'Pas de club déclaré.',
     p&&BPx?`Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.`:null,
     painsNow.length?`Douleurs : ${painsNow.map(x=>`${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.`:'Douleurs : aucune signalée.',
     'Ta forme : demandée juste avant la séance.'].filter(Boolean);
@@ -200,7 +213,7 @@ function PTTodayPlan({data,update,go,notify}) {
   const asksPlace=!waiting&&!miniFirst&&!!calPrimary&&typeof ptAsksPlace==='function'&&ptAsksPlace(data,{item:calPrimary});
   return <>{reserveCard}<section className={`today-plan kind-${plan.kind}`} aria-labelledby="today-plan-title">
     <PTClubFeel data={data} update={update} notify={notify}/>
-    {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/>
+    {rainNote}{swapNote}<PTClubPauseNote data={data} update={update} notify={notify}/><PTTripNote data={data} update={update} go={go} notify={notify}/>
     <div className="today-plan-line"><span className="today-plan-tag">{plan.kind==='rest'?'Repos':plan.kind==='light'||lighter?'Version légère':plan.kind==='blocked'?'À vérifier':'Aujourd’hui'}{calPrimary&&!lighter?` · ${calPrimary.minutes} min`:''}</span>
       <details className="today-plan-more"><summary>Pourquoi ?</summary><ul className="reason-list">{whyAll.map(w=><li key={w}>{w}</li>)}</ul><p className="today-plan-inputs-title">Pris en compte</p><ul className="reason-list today-plan-inputs">{inputs.map(w=><li key={w}>{w}</li>)}</ul></details></div>
     <h2 id="today-plan-title">{calPrimary?calPrimary.label:showPathway?next.day.name:plan.title}</h2>

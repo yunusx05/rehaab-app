@@ -26,6 +26,13 @@
 .today-plan-links:empty{display:none}
 .today-plan-links .text-button{min-height:34px;font-size:.76rem}
 .week-hub .resume-workout{border-radius:0;background:none;border-top:1px solid var(--line);padding:.7rem .85rem}
+.draft-links{display:flex;flex-wrap:wrap}
+.draft-links>.notice{flex:1 1 100%}
+.week-hub>.trip-note{margin:0 .85rem .7rem}
+.rain-note.trip-note>span{flex:1 1 calc(100% - 2rem)}
+.rain-note.trip-note>.text-button{margin-right:.9rem}
+.rain-note.trip-note{row-gap:0}
+.trip-badge svg{display:block}
 .draft-cancel-link{justify-self:start;min-height:34px;padding:0 .95rem .5rem;font-size:.76rem}
 .home-fit .done-today{padding:.6rem .8rem}
 .home-fit .week-review{padding:.85rem 1rem}
@@ -155,7 +162,7 @@
 
 /* Lot 52 : accueil = tableau de bord du jour. Séance et bouton en haut de la carte, la semaine compacte dessous. */
 .week-hub .today-plan{border-top:0}
-.week-hub .today-plan+.week-strip,.week-hub .resume-workout~.week-strip,.week-hub .draft-cancel-link+.week-strip{border-top:1px solid var(--line)}
+.week-hub .today-plan+.week-strip,.week-hub .resume-workout~.week-strip,.week-hub .draft-links+.week-strip{border-top:1px solid var(--line)}
 .week-hub .resume-workout{border-top:0}
 .week-strip-day{position:relative}
 .week-strip-club{font-size:.58rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);line-height:1}

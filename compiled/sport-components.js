@@ -271,10 +271,20 @@ function PTSportToday({
   }, /*#__PURE__*/React.createElement(PTIcon, {
     name: "play",
     size: 20
-  }))), data.draft && typeof PTDraftCancel === 'function' && /*#__PURE__*/React.createElement(PTDraftCancel, {
+  }))), data.draft && typeof PTDraftCancel === 'function' && /*#__PURE__*/React.createElement("div", {
+    className: "draft-links"
+  }, /*#__PURE__*/React.createElement(PTDraftCancel, {
     update: update,
     notify: notify,
     compact: true
+  }), data.draft.status === 'preview' && /*#__PURE__*/React.createElement("button", {
+    className: "text-button draft-cancel-link",
+    onClick: () => go('mishap')
+  }, "Un impr\xE9vu ? \u2192")), data.draft?.status === 'preview' && typeof PTTripNote === 'function' && /*#__PURE__*/React.createElement(PTTripNote, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
   }), !data.draft && typeof PTTodayPlan === 'function' && /*#__PURE__*/React.createElement(PTTodayPlan, {
     data: data,
     update: update,

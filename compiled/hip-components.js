@@ -52,7 +52,7 @@ function ptHipLaunch({
     notify('Ta séance en cours est conservée.');
     return;
   }
-  const plan = HIPP.routinePlan(PT, window.PlayerProfile, data);
+  const plan = HIPP.routinePlan(PT, window.PlayerProfile, ptGear(data));
   if (plan.error) {
     notify(plan.error);
     return;
@@ -198,7 +198,7 @@ function PTHipRow(props) {
     name: "arrow",
     size: 16
   }));
-  const plan = HIPP.routinePlan(PT, window.PlayerProfile, data);
+  const plan = HIPP.routinePlan(PT, window.PlayerProfile, ptGear(data));
   return /*#__PURE__*/React.createElement("button", {
     className: "hip-card",
     onClick: () => ptHipLaunch(props)
@@ -366,7 +366,7 @@ function PTHipProtocol(props) {
     }), fit ? 'Aucun de ces signes, commencer' : 'Aucun de ces signes, commencer quand même')), source));
   }
   const t = ptHipToday(data),
-    plan = st.blocked ? null : HIPP.routinePlan(PT, window.PlayerProfile, data),
+    plan = st.blocked ? null : HIPP.routinePlan(PT, window.PlayerProfile, ptGear(data)),
     done = HIPP.routinesDone(data, now).length;
   const answer = choice => {
     update(s => HIPP.review(s, {

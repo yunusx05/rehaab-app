@@ -84,6 +84,40 @@ function PTClubPauseNote({
   }, "Le club reprend"));
 }
 
+// Lot 70 : déplacement en cours ou dans les 7 jours : rappel, réglage, et retour à la normale en un geste.
+function PTTripNote({
+  data,
+  update,
+  go,
+  notify
+}) {
+  const SPL = window.SeasonPlan,
+    now = PT.dateKey(),
+    trip = SPL && SPL.tripNext ? SPL.tripNext(data, now) : null;
+  if (!trip || PT.dayDiff(trip.from, now) > 7) return null;
+  const running = trip.from <= now;
+  const stop = () => {
+    update(s => ({
+      ...s,
+      calendar: SPL.endTrip(s, now),
+      draft: s.draft?.status === 'active' ? s.draft : null
+    }));
+    notify('Tes séances reviennent comme avant.');
+  };
+  return /*#__PURE__*/React.createElement("p", {
+    className: "rain-note trip-note"
+  }, /*#__PURE__*/React.createElement(PTIcon, {
+    name: "pin",
+    size: 18
+  }), /*#__PURE__*/React.createElement("span", null, SPL.tripText(trip, now)), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: () => go('mishap', 'trip')
+  }, "Modifier"), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: stop
+  }, running ? 'Je suis de retour' : 'Annuler'));
+}
+
 // Lot 59 : jour manqué. Une seule séance montrée (la plus récente) : la faire aujourd'hui, en 10 min, plus tard, ou la laisser.
 // Dans la semaine on déplace ; d'une semaine à l'autre on ne cumule pas.
 function ptReserveCard(data, now) {
@@ -123,7 +157,7 @@ function PTReserve({
         ...e.item,
         date: now
       };
-    if (!mini && item.type === 'muscu') {
+    if (!mini && item.type === 'muscu' && !item.trip) {
       update(s => ({
         ...s,
         calendar: r.calendar
@@ -260,7 +294,7 @@ function PTTodayPlan({
     const check = {
       ...data.checkIn,
       date: PT.dateKey(),
-      equipment: data.owned,
+      equipment: ptGear(data).owned,
       minutes,
       focus,
       motivation: 'normal',
@@ -288,7 +322,10 @@ function PTTodayPlan({
       step,
       status,
       day,
-      plan: BP.sessionPlan(PT, JP, data, p, day.key)
+      plan: ptTripPlan(data, {
+        type: 'pathway',
+        day: day.key
+      }) || BP.sessionPlan(PT, JP, data, p, day.key)
     };
   }
   const ready = next && !next.plan.error;
@@ -309,7 +346,7 @@ function PTTodayPlan({
     }, s => RW.warmupPlan(PT, JP, s, RW.warmups[0].id)) : go('today')],
     rehab: ['Trouver mon protocole', () => go('rehab')],
     mobility: ['10 min de mobilité', () => quick('mobility', 15)],
-    session: [plan.kind === 'light' ? 'Séance légère · 20 min' : 'Préparer ma séance', () => plan.kind !== 'light' && data.player?.position && JP ? launch(JP.dailyBody(PT, data, {
+    session: [plan.kind === 'light' ? 'Séance légère · 20 min' : 'Préparer ma séance', () => plan.kind !== 'light' && data.player?.position && JP ? launch(JP.dailyBody(PT, ptGear(data), {
       minutes: 30
     })) : quick('muscle', plan.kind === 'light' ? 20 : 30)],
     pathway: [ready ? 'Préparer ma séance' : 'Ouvrir mon parcours', () => ready ? launch(next.plan) : go('pathway')],
@@ -346,7 +383,7 @@ function PTTodayPlan({
   // Choix de Yunus : quand le parcours est la séance du jour, l'accueil lance celle du parcours, pas la « Remise en route » du calendrier.
   const calPrimary = ['train', 'light'].includes(plan.kind) ? [...dayItems].filter(x => x.status === 'planned' && ORDER.includes(x.type) && !(showPathway && x.type === 'reset')).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))[0] || null : null;
   const calAction = !calPrimary ? null : {
-    muscu: ['Préparer ma séance muscu', actions.program[1]],
+    muscu: ['Préparer ma séance muscu', calPrimary.trip ? null : actions.program[1]],
     skills: ['Lancer ma séance skills', null],
     pathway: ['Préparer ma séance', null],
     vivacite: ['Lancer la vivacité', null],
@@ -409,7 +446,12 @@ function PTTodayPlan({
   if (excused) return /*#__PURE__*/React.createElement(React.Fragment, null, reserveCard, /*#__PURE__*/React.createElement("section", {
     className: "today-plan kind-rest",
     "aria-labelledby": "today-plan-title"
-  }, /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PTTripNote, {
+    data: data,
+    update: update,
+    go: go,
+    notify: notify
+  }), /*#__PURE__*/React.createElement("span", {
     className: "today-plan-tag"
   }, "Repos"), /*#__PURE__*/React.createElement("h2", {
     id: "today-plan-title"
@@ -463,6 +505,11 @@ function PTTodayPlan({
       data: data,
       update: update,
       notify: notify
+    }), /*#__PURE__*/React.createElement(PTTripNote, {
+      data: data,
+      update: update,
+      go: go,
+      notify: notify
     }), /*#__PURE__*/React.createElement("span", {
       className: "today-plan-tag"
     }, doneToday ? 'Fait' : 'Repos'), /*#__PURE__*/React.createElement("h2", {
@@ -477,7 +524,10 @@ function PTTodayPlan({
     }, "Ouvrir Extra \u2192"), (data.basketProfile?.practiceDays || []).length > 0 && !SPL.clubPause(data, now) && /*#__PURE__*/React.createElement("button", {
       className: "text-button",
       onClick: () => go('mishap', 'cluboff')
-    }, "Entra\xEEnement de club annul\xE9 ? \u2192")));
+    }, "Entra\xEEnement de club annul\xE9 ? \u2192"), !SPL.tripNext(data, now) && /*#__PURE__*/React.createElement("button", {
+      className: "text-button",
+      onClick: () => go('mishap', 'trip')
+    }, "Tu pars en d\xE9placement ? \u2192")));
   }
   // Lot 31 : pluie notée aujourd'hui (depuis « Un imprévu ») : rappel, et retour en arrière possible.
   const rain = SPL && SPL.rainOn ? SPL.rainOn(data, now) : false;
@@ -527,7 +577,8 @@ function PTTodayPlan({
   const feelY = rec && rec.feel && TLx.FEEL_LABEL ? TLx.FEEL_LABEL[rec.feel] : '';
   const painsNow = PT.activeSymptoms(data);
   const clubPause = SPL && SPL.clubPause ? SPL.clubPause(data, now) : null;
-  const inputs = [clubPause ? clubPause.text : null, clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
+  const trip = SPL && SPL.tripOn ? SPL.tripOn(data, now) : null;
+  const inputs = [trip ? SPL.tripText(trip, now) : null, clubPause ? clubPause.text : null, clubDays.length ? `Club : ${clubDays.join(', ')}${feelY ? ` · hier : ${feelY}` : ''}.` : 'Pas de club déclaré.', p && BPx ? `Étape ${p.step} sur ${BPx.steps.length} · ${BPx.stepById(p.step).name}.` : null, painsNow.length ? `Douleurs : ${painsNow.map(x => `${PT.regions[x.region].toLowerCase()} ${x.severity}/10`).join(', ')}.` : 'Douleurs : aucune signalée.', 'Ta forme : demandée juste avant la séance.'].filter(Boolean);
   // « Pas envie ? » : la version 10 min de la séance du jour, en un geste. Après deux séances manquées de suite, elle passe devant.
   const canMini = !!calPrimary && calPrimary.type !== 'warmup' && !calPrimary.small && typeof ptMiniPlan === 'function',
     miniFirst = canMini && !waiting && !!SPL.missedStreak && SPL.missedStreak(data, now) >= 2;
@@ -546,6 +597,11 @@ function PTTodayPlan({
   }), rainNote, swapNote, /*#__PURE__*/React.createElement(PTClubPauseNote, {
     data: data,
     update: update,
+    notify: notify
+  }), /*#__PURE__*/React.createElement(PTTripNote, {
+    data: data,
+    update: update,
+    go: go,
     notify: notify
   }), /*#__PURE__*/React.createElement("div", {
     className: "today-plan-line"

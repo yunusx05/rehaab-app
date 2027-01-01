@@ -261,6 +261,7 @@
   }
   // Construit la séance : même schéma que les Quick Workout, sans filtrer la zone ciblée par sa propre douleur.
   function rehabPlan(PT,JP,state,protocolId,level=0,minutes=10,{targetPain=true}={}) {
+    state=packed(state,today());
     const protocol=byId(protocolId);if(!protocol) return {error:'Protocole introuvable.'};
     const safety=PT.safety(state);
     if(safety.blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};
@@ -481,6 +482,8 @@
     {id:'evening',title:'Avant de dormir',minutes:10,thumb:'childs-pose',sources:['behm'],
       steps:[['stretchBack',3,40],['stretchLegs',3,40],[['legs-up-wall'],1,120,{fixed:true}],['calm',1,90]]}
   ];
+  // Lot 70 : en déplacement, l'état vu depuis la valise (poids du corps, élastiques emportés).
+  const packed=(state,date)=>{const SP=planLib();return SP&&SP.tripState?SP.tripState(state,date):state;};
   function planLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.SeasonPlan) return g.SeasonPlan;try{return typeof require==='function'?require('./season-plan.js'):null;}catch(e){return null;}}
   // Lot 68 : décrassage, le 1er jour de club (12 min). Vélo facile, routine hanche du jour, puis on relâche cuisses et mollets.
   function flushPlan(PT,JP,state,{date=today()}={}) {
@@ -496,6 +499,7 @@
       sources:['recovery','behm'],warmupSeconds:0,estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'classic')+60)/60),status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
   function warmupPlan(PT,JP,state,id,{date=today()}={}) {
+    state=packed(state,date);
     const w=warmups.find(x=>x.id===id)||cooldowns.find(x=>x.id===id);if(!w) return {error:'Échauffement introuvable.'};
     const cool=cooldowns.includes(w);
     const safety=PT.safety(state);
@@ -545,6 +549,7 @@
   function focusLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.SessionFocus) return g.SessionFocus;try{return typeof require==='function'?require('./session-focus.js'):null;}catch(e){return null;}}
   function hipLib() {const g=typeof globalThis!=='undefined'?globalThis:{};if(g.HipProtocol) return g.HipProtocol;try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}}
   function sessionRoutines(PT,JP,state,plan,{date=today()}={}) {
+    state=packed(state,date);
     // Lot 65 : « Que le protocole hanche » arrive avec son propre échauffement.
     if(plan&&plan.warmupMoves) return {warmup:plan.warmupMoves,cooldown:plan.cooldownMoves||[]};
     if(!plan||plan.error||ROUTINE_SKIP.includes(plan.source)||plan.focus==='mobility') return {warmup:[],cooldown:[]};
@@ -624,6 +629,7 @@
   };
   const LEG_ZONES = ['quads','hamstrings','calves'];
   function recoveryPlan(PT,JP,state,{feel='sore',zones=[],minutes=20,tens=true,date=today()}={}) {
+    state=packed(state,date);
     const f=feelings[feel]||feelings.sore;
     const safety=PT.safety(state);
     if(safety.blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};

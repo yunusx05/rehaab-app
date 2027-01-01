@@ -151,11 +151,14 @@
     const rhythm=rhythmLog(v.rhythm);
     // Lot 68 : semaine complète. from = le lundi où elle commence ; chaque séance courte se coupe à part. extraNo = « Plus tard » sur l'accueil.
     const x=v.extra,extra=x&&typeof x==='object'&&isDay(x.from)?{from:mondayOf(x.from),flush:x.flush!==false,iso:x.iso!==false,wod:x.wod!==false}:null;
+    // Lot 70 : déplacements (dates, élastiques emportés, minutes par séance, club gardé ou non).
+    const trips=cleanTrips(v.trips);
     return {moves,skips,forced,week,dates,excused,rain,courtNear:v.courtNear===true,...(swapped?{swapped}:{}),...(clubOff.length?{clubOff}:{}),
       ...(v.outside===false?{outside:false}:{}),...(Object.keys(placeDays).length?{placeDays}:{}),...(v.homeQuiet===true?{homeQuiet:true}:{}),
       ...(kept.length?{kept}:{}),...(dropped.length?{dropped}:{}),...(isDay(v.reserveHidden)?{reserveHidden:v.reserveHidden}:{}),...(isDay(v.hipLater)?{hipLater:v.hipLater}:{}),
       ...(rhythm.length?{rhythm}:{}),...(isDay(v.rhythmNo)?{rhythmNo:v.rhythmNo}:{}),
-      ...(extra?{extra}:{}),...(isDay(v.extraNo)?{extraNo:v.extraNo}:{})};
+      ...(extra?{extra}:{}),...(isDay(v.extraNo)?{extraNo:v.extraNo}:{}),
+      ...(trips.length?{trips}:{})};
   }
   // ——— Lot 68 : semaine complète ———
   // En plus des séances de force : décrassage le 1er jour de club (13 min), isométrie et gainage le 2e (17 min, routine hanche comprise), un WOD corps entier par semaine.
@@ -173,6 +176,59 @@
     if(patch===null) {const {extra,...rest}=cal;return rest;}
     return {...cal,extra:{from:rhythmFrom(now),flush:true,iso:true,wod:true,...(cal.extra||{}),...patch}};
   }
+  // ——— Lot 70 : déplacement ———
+  // Quelques jours loin du matériel. Rien n'est ajouté ni déplacé : les séances prévues gardent leur jour, en plus court, au poids du corps
+  // ou avec les élastiques emportés. Le contenu est construit par trip-session.js.
+  const TRIP_MINUTES=[15,20,30],TRIP_GEAR=['bands','miniband'],TRIP_MAX=60;
+  function cleanTrips(list) {
+    const out=[];
+    (Array.isArray(list)?list:[]).filter(t=>t&&isDay(t.from)&&isDay(t.to)&&t.from<=t.to).map(t=>({from:t.from,to:t.to,minutes:TRIP_MINUTES.includes(t.minutes)?t.minutes:20,gear:TRIP_GEAR.filter(g=>Array.isArray(t.gear)&&t.gear.includes(g)),...(t.club===true?{club:true}:{})}))
+      .sort((a,b)=>a.from.localeCompare(b.from)).forEach(t=>{const last=out[out.length-1];if(!last||t.from>last.to)out.push(t);});
+    return out.slice(-20);
+  }
+  function tripOn(state,date=today()) {const c=state&&state.calendar;return c&&Array.isArray(c.trips)&&cleanTrips(c.trips).find(t=>t.from<=date&&date<=t.to)||null;}
+  // En cours, sinon le prochain.
+  function tripNext(state,now=today()) {const c=state&&state.calendar;return c&&Array.isArray(c.trips)&&cleanTrips(c.trips).find(t=>t.to>=now)||null;}
+  // L'état vu depuis le lieu du déplacement : seulement ce qui est dans la valise. Hors déplacement : l'état tel quel.
+  function tripState(state,date=today()) {
+    const t=tripOn(state,date);if(!t) return state;
+    const owned=['bodyweight',...t.gear];
+    return {...state,owned,checkIn:{...state.checkIn,equipment:owned}};
+  }
+  // Les jours passés d'un déplacement restent notés : l'historique garde son sens.
+  const tripsBefore=(cal,now)=>(cal.trips||[]).filter(t=>t.from<now).map(t=>({...t,to:t.to<now?t.to:at(now,-1)}));
+  function setTrip(state,{from,to,minutes=20,gear=[],club=false}={},now=today()) {
+    if(!isDay(from)||!isDay(to)) return {ok:false,why:'Choisis une date de départ et une date de retour.'};
+    if(diff(from,now)<0) return {ok:false,why:'La date de départ est déjà passée.'};
+    if(diff(to,from)<0) return {ok:false,why:'Le retour est avant le départ.'};
+    if(diff(to,from)>=TRIP_MAX) return {ok:false,why:'Deux mois maximum. Pour plus long, change ton matériel dans ton profil.'};
+    const cal=validateCalendar(state.calendar)||blankCalendar(),trip=cleanTrips([{from,to,minutes,gear,club}])[0];
+    const calendar={...cal,trips:cleanTrips([...tripsBefore(cal,now),trip])};
+    return {ok:true,calendar,trip,back:at(to,1),sessions:tripSessions({...state,calendar},trip,now),why:tripText(trip,now)};
+  }
+  // « Je suis rentré » (ou déplacement annulé) : tout revient à la normale dès aujourd'hui.
+  function endTrip(state,now=today()) {
+    const {trips,...cal}=validateCalendar(state.calendar)||blankCalendar(),left=tripsBefore({trips},now);
+    return {...cal,...(left.length?{trips:left}:{})};
+  }
+  // Séances prévues pendant le déplacement, à partir d'aujourd'hui.
+  function tripSessions(state,trip,now=today()) {
+    const out=[];
+    for(let m=mondayOf(trip.from>now?trip.from:now);m<=trip.to;m=at(m,7)) weekSchedule(state,m,now).days.forEach(d=>{if(d.date>=trip.from&&d.date<=trip.to&&d.date>=now)d.items.filter(x=>x.status==='planned'&&!['care','warmup'].includes(x.type)).forEach(x=>out.push({date:d.date,label:x.label,minutes:x.minutes,small:!!x.small}));});
+    return out;
+  }
+  const tripGearText=t=>t.gear.length>1?'avec tes élastiques':t.gear[0]==='miniband'?'avec ton mini-élastique':t.gear.length?'avec ton élastique':'sans matériel';
+  function tripText(t,now=today()) {
+    const one=t.from===t.to,when=t.from<=now?(t.to===now?'En déplacement aujourd’hui':`En déplacement jusqu’au ${longDay(t.to)}`):one?`Déplacement ${longDay(t.from)}`:`Déplacement du ${longDay(t.from)} au ${longDay(t.to)}`;
+    return `${when} : ${t.minutes} min par séance, ${tripGearText(t)}.`;
+  }
+  // Nom de la séance ces jours-là : ce qu'elle travaille, et avec quoi.
+  function tripLabel(state,item,trip,date) {
+    const gear=trip.gear.length?'élastique':'sans matériel';
+    if(['pathway','reset','muscu'].includes(item.type)) {const TS=lib('TripSession','./trip-session.js');return `${TS?TS.NAMES[TS.partOf(state,item,date)]:'Force'} · ${gear}`;}
+    if(item.type==='cardio'&&item.kind!=='wod') return outsideOn(state,date)&&itemOutside(state,{...item,date})?'Cardio · course dehors':item.soft?'Cardio sur place · sans impact':'Cardio sur place';
+    return item.label;
+  }
   function mergeRanges(list) {
     const out=[];
     (Array.isArray(list)?list:[]).filter(r=>r&&isDay(r.from)&&isDay(r.to)&&r.from<=r.to).map(r=>({from:r.from,to:r.to})).sort((a,b)=>a.from.localeCompare(b.from))
@@ -183,7 +239,8 @@
   // Lot 60 : dehors ou à la maison ? Le réglage du jour passe devant le réglage général. Sans réglage : dehors possible, comme avant.
   function outsideOn(state,date=today()) {
     const c=state&&state.calendar||{},day=c.placeDays&&c.placeDays[date];
-    return day==='in'?false:day==='out'?true:c.outside!==false;
+    // Lot 70 : en déplacement, tout se fait sur place ; seule la course peut repasser dehors, si tu le demandes.
+    return day==='in'?false:day==='out'?true:!tripOn(state,date)&&c.outside!==false;
   }
   function setOutside(state,on) {const {outside,...cal}=validateCalendar(state.calendar)||blankCalendar();return on?cal:{...cal,outside:false};}
   // Lot 64 : la réponse du jour est toujours gardée, même « dehors » : c'est elle qui dit que la question a été posée.
@@ -194,11 +251,12 @@
   // Lot 64 : faut-il demander « dehors ou à la maison ? » ce jour-là ? Non si la réponse est déjà donnée, ou si tout se fait à la maison.
   function placeOpen(state,date=today()) {
     const c=state&&state.calendar||{};
-    return c.outside!==false&&!(c.placeDays&&c.placeDays[date]);
+    return c.outside!==false&&!(c.placeDays&&c.placeDays[date])&&!tripOn(state,date);
   }
   // Cette séance du planning se fait-elle dehors ou au terrain ? (corde, vélo, circuit et séances de force à la maison : non)
   function itemOutside(state,item) {
     if(!item) return false;
+    if(tripOn(state,item.date)) return item.type==='cardio'&&['run','sand'].includes(item.kind)&&!item.soft;
     if(item.type==='cardio') return ['court','run','sand'].includes(item.kind)&&!(item.soft&&(state.owned||[]).includes('bike'));
     return ['pathway','muscu'].includes(item.type)&&!courtAway(state);
   }
@@ -283,7 +341,7 @@
   }
   function rhythmEntry(state,monday) {return rhythmLog(state&&state.calendar&&state.calendar.rhythm).filter(e=>e.from<=monday).pop()||null;}
   function rhythmLevel(state,date=today()) {const e=rhythmEntry(state,mondayOf(date));return e?e.level:null;}
-  function clubCount(state,monday) {return Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice||c.match).length;}
+  function clubCount(state,monday) {return Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice||c.away||c.match).length;}
   // Séances à faire soi-même cette semaine-là ; null en réglage manuel.
   function rhythmWeek(state,date=today()) {
     const monday=mondayOf(date),level=rhythmLevel(state,monday);if(level===null) return null;
@@ -310,7 +368,7 @@
     const log=rhythmLog([...rhythm.filter(e=>e.from<monday),{from:monday,level:null}]);
     const next={...state,calendar:{...rest,...(log.length?{rhythm:log}:{})}};
     if(!w) return next;
-    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length;
+    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>(c.practice||c.away)&&!c.match).length;
     const a=state.dossier&&state.dossier.answers;
     return {...next,profile:{...state.profile,weeklyTarget:w.force},...(a&&a.sessions?{dossier:{...state.dossier,answers:{...a,sessions:String(w.force)}}}:{}),
       cardio:{...(state.cardio||{}),perWeek:w.cardio?Math.min(3,w.cardio+practices):0,chosen:true}};
@@ -421,7 +479,7 @@
     // Lot 37 : chaque entraînement de club compte comme un cardio (1 h 30 de basket, c'est du souffle et des sprints). Il en reste au moins un à faire soi-même.
     // Lot 64 : un entraînement annulé compte encore ici. Avant, il était remplacé par un cardio : club en pause = 3 cardios pour 3 forces.
     // Les jours libérés vont d'abord à la force.
-    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>c.practice&&!c.match).length+clubLost(state,monday);
+    const practices=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).filter(c=>(c.practice||c.away)&&!c.match).length+clubLost(state,monday);
     // Lot 61 : en rythme durable, le nombre de cardios vient du niveau et des jours de club réels de la semaine.
     const rw=rhythmWeek(state,monday);
     const cardioWanted=CAR?CAR.perWeek(state):0,cardioOwn=rw?rw.cardio:cardioWanted>0?Math.max(1,cardioWanted-practices):0;
@@ -446,7 +504,7 @@
     for(let i=0;i<shots;i++) out.push({key:`T${i+1}`,type:'shooting',label:'Séance de tir · dribble puis full shoot',legs:'light',minutes:Math.min(max,40)});
     if(activePains(state).length) out.push({key:'C1',type:'care',label:'Soin de la zone sensible',legs:'light',minutes:10},{key:'C2',type:'care',label:'Soin de la zone sensible',legs:'light',minutes:10});
     // Lot 68 : séances courtes des jours de club, si la semaine complète est active.
-    const club=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).some(c=>c.practice&&!c.match);
+    const club=Array.from({length:7},(_,i)=>clubOf(state,at(monday,i))).some(c=>(c.practice||c.away)&&!c.match);
     ['flush','iso'].forEach(k=>{if(extraOn(state,monday,k)&&(k==='iso'||club)) out.push({...SMALL[k],minutes:SMALL[k].minutes+(k==='iso'?isoStep(state):0),type:k,legs:'light',small:true,optional:true});});
     // Lot 46 : une semaine qu'on peut tenir. Le planning ne garde que la force, le cardio et le soin ;
     // skills, tir et vivacité se font à la carte dans Extra. Lot 68 : le circuit revient, une fois par semaine, avec la semaine complète.
@@ -467,8 +525,10 @@
     const p=state.basketProfile||{},wd=weekday(date);
     const ev=(state.events||[]).filter(e=>e.date===date&&['match','club'].includes(e.type));
     const match=ev.some(e=>e.type==='match')||p.matchDay===wd;
-    const practice=!match&&(ev.some(e=>e.type==='club')||!clubOffOn(state,date)&&(p.practiceDays||[]).includes(wd));
-    return {match,practice};
+    const usual=!match&&!clubOffOn(state,date)&&(p.practiceDays||[]).includes(wd),trip=usual?tripOn(state,date):null;
+    const practice=!match&&(ev.some(e=>e.type==='club')||usual&&(!trip||!!trip.club));
+    // Lot 70, away : entraînement manqué pour cause de déplacement. Le planning automatique fait comme s'il avait lieu : aucune séance en plus.
+    return {match,practice,...(usual&&!practice?{away:true}:{})};
   }
   // Lot 57 : entraînements de club annulés. Même règle que TrainingLoad.club.
   function clubOffOn(state,date) {return !!(state.calendar&&Array.isArray(state.calendar.clubOff)&&state.calendar.clubOff.some(r=>r&&r.from<=date&&date<=r.to));}
@@ -562,8 +622,11 @@
     const rest=all.filter(x=>!x.physical);
     const queue=[...physical.sort((a,b)=>(b.legs==='heavy')-(a.legs==='heavy')),...rest.filter(x=>x.type==='vivacite'),...rest.filter(x=>x.type==='cardio'),...rest.filter(x=>x.type==='skills'),...rest.filter(x=>x.type==='shooting'),...rest.filter(x=>x.type==='care'),...rest.filter(x=>x.small)].filter(x=>!skips.includes(x.key));
     const placed=[],unplaced=[];
+    // Lot 70 : entraînement manqué pour cause de déplacement : le placement automatique garde ce jour comme un jour de club. Rien ne bouge, rien ne s'ajoute.
+    // Tes propres déplacements de séance (moves) voient, eux, un jour sans club.
+    const auto=days.some(d=>d.club.away)?Object.assign(days.map(d=>d.club.away?{...d,club:{...d.club,practice:true}}:d),{courtAway:days.courtAway,nextClub:days.nextClub,prevClub:days.prevClub,maxMinutes:days.maxMinutes}):days;
     // Lot 68 : le WOD prend le dernier jour libre sans club (le lendemain est du repos) ; la force passe avant, pas ce jour-là.
-    const last=extraOn(state,monday,'wod')?days.filter(d=>d.free&&!d.before&&!d.club.practice&&!d.club.match).pop():null;
+    const last=extraOn(state,monday,'wod')?auto.filter(d=>d.free&&!d.before&&!d.club.practice&&!d.club.match).pop():null;
     for(const item of queue){
       const moved=moves[item.key];
       const broken=moved?ruleBreak(item,moved,placed,days):null;
@@ -573,13 +636,13 @@
       if(moved) warnings.push(`${item.label} : déplacement annulé (${ruleBreak(item,moved,placed,days)})`);
       // Lot 68 : décrassage le 1er jour de club, isométrie le 2e ; sans club, l'isométrie va sur un jour sans autre séance. Pas de place : rien, sans alerte.
       if(item.small){
-        const club=days.filter(d=>d.club.practice&&!d.club.match),wish=item.type==='flush'?club.slice(0,1):[...club.slice(1,2),...days.filter(d=>d.free&&!d.club.practice&&!placed.some(x=>x.date===d.date&&counted(x)))];
-        const d=wish.find(d=>!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,days));
+        const club=auto.filter(d=>d.club.practice&&!d.club.match),wish=item.type==='flush'?club.slice(0,1):[...club.slice(1,2),...auto.filter(d=>d.free&&!d.club.practice&&!placed.some(x=>x.date===d.date&&counted(x)))];
+        const d=wish.find(d=>!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,auto));
         if(d) placed.push({...item,date:d.date});
         continue;
       }
       // Meilleur jour : libre, sans règle enfreinte, le plus éloigné des autres séances du même type de charge.
-      const optionsFor=item=>days.filter(d=>(d.free||item.type==='care')&&!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,days)&&!(item.type==='care'&&placed.some(x=>x.date===d.date))).map(d=>{
+      const optionsFor=item=>auto.filter(d=>(d.free||item.type==='care')&&!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,auto)&&!(item.type==='care'&&placed.some(x=>x.date===d.date))).map(d=>{
         const same=placed.filter(x=>x.physical===item.physical||x.legs===item.legs);
         const gap=same.length?Math.min(...same.map(x=>Math.abs(diff(x.date,d.date)))):7;
         const load=placed.filter(x=>x.date===d.date).length;
@@ -601,10 +664,10 @@
         const load=d=>placed.filter(x=>x.date===d.date&&x.type!=='care').reduce((n,x)=>n+x.minutes,0);
         let spot=null;
         for(let relax=1;relax<=2&&!spot;relax++){
-          const ok=days.filter(d=>d.free&&!d.before&&!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,days,{relax})).sort((a,b)=>load(a)-load(b)||a.weekday-b.weekday);
+          const ok=auto.filter(d=>d.free&&!d.before&&!(cal.excused&&cal.excused.date===d.date)&&!ruleBreak(item,d.date,placed,auto,{relax})).sort((a,b)=>load(a)-load(b)||a.weekday-b.weekday);
           if(ok.length) spot=ok[0];
         }
-        if(spot){placed.push({...item,date:spot.date,forced:true,fallback:true,warning:ruleBreak(item,spot.date,placed,days)});continue;}
+        if(spot){placed.push({...item,date:spot.date,forced:true,fallback:true,warning:ruleBreak(item,spot.date,placed,auto)});continue;}
       }
       // Cardio à impacts sans jour compatible (semaine de club et de match, jambes lourdes partout) : même séance, version sans impact.
       if(!options.length&&item.type==='cardio'&&item.legs==='impact'){
@@ -612,7 +675,7 @@
         if(alt.length){placed.push({...lite,date:alt[0].d.date});continue;}
       }
       // Skills sans jour à elles : elles passent après une séance physique, en version courte, plutôt que de disparaître.
-      const paired=!options.length&&item.type==='skills'?days.filter(d=>d.free&&!ruleBreak(item,d.date,placed,days,{ignoreMinutes:true})&&!placed.some(x=>x.date===d.date&&x.type==='skills')).sort((a,b)=>placed.filter(x=>x.date===a.date).length-placed.filter(x=>x.date===b.date).length||a.weekday-b.weekday):[];
+      const paired=!options.length&&item.type==='skills'?auto.filter(d=>d.free&&!ruleBreak(item,d.date,placed,auto,{ignoreMinutes:true})&&!placed.some(x=>x.date===d.date&&x.type==='skills')).sort((a,b)=>placed.filter(x=>x.date===a.date).length-placed.filter(x=>x.date===b.date).length||a.weekday-b.weekday):[];
       if(options.length) placed.push({...item,date:options[0].d.date});
       else if(paired.length) placed.push({...item,date:paired[0].date});
       // Lot 44 : un circuit sans jour sûr reste visible (« Choisir le jour »), même la semaine où le plan commence.
@@ -660,6 +723,9 @@
     placed.sort((a,b)=>a.date.localeCompare(b.date)).forEach(item=>{
       const s=match(item)||loose(item);if(s)used.add(s.id);
       item.status=s?'done':diff(item.date,now)<0?(item.small?'skipped':'missed'):'planned';item.doneDate=s?s.date:null;
+      // Lot 70 : en déplacement : même séance, même jour, en plus court et sans le matériel. Une séance manquée garde son vrai nom : elle se refait comme prévu.
+      const trip=item.type!=='care'&&item.status!=='missed'?tripOn(state,item.date):null;
+      if(trip) Object.assign(item,{trip:true,label:tripLabel(state,item,trip,item.date),minutes:Math.min(item.minutes,trip.minutes)});
       days.find(d=>d.date===item.date).items.push(item);
     });
     // Lot 46 : chaque jour de club a son échauffement « Avant entraînement ». Affiché, jamais compté comme manqué.
@@ -670,7 +736,7 @@
       const s=sessions.find(x=>!used.has(x.id)&&x.source==='warmup'&&x.warmupId==='practice'&&x.date===d.date);if(s)used.add(s.id);
       d.items.push({key:`W${d.weekday}`,type:'warmup',warmupId:'practice',label:'Échauffement avant le club',legs:'light',minutes:(hipOn&&!d.items.some(x=>x.small)?WARM.hip:WARM.base)+(extraOn(state,d.date)?hipOn&&!d.items.some(x=>x.small)?2:1:0),date:d.date,status:s?'done':diff(d.date,now)<0?'skipped':'planned',doneDate:s?s.date:null,optional:true});
     });
-    days.forEach(d=>{d.qi=!d.club.match;d.weighIn=d.weekday===0;});
+    days.forEach(d=>{d.qi=!d.club.match;d.weighIn=d.weekday===0;if(tripOn(state,d.date))d.trip=true;});
     delete days.nextClub;delete days.prevClub;delete days.maxMinutes;
     const skillsWanted=all.filter(x=>x.type==='skills'&&!skips.includes(x.key)).length,skillsPlaced=placed.filter(x=>x.type==='skills').length;
     return {monday,days,warnings,unplaced,target:tgt,skills:{wanted:skillsWanted,placed:skillsPlaced},phase:built.current,skipped:all.filter(x=>skips.includes(x.key)).map(x=>x.label)};
@@ -1090,5 +1156,5 @@
     return state;
   }
 
-  return {counted,SMALL,extraOn,setExtra,forceCount,DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,placeOpen,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
+  return {TRIP_MINUTES,TRIP_GEAR,tripOn,tripNext,tripState,setTrip,endTrip,tripSessions,tripText,tripGearText,counted,SMALL,extraOn,setExtra,forceCount,DAYS,CYCLES,MODES,THEMES,blankThemes,validateThemes,themeOn,themesOff,setTheme,modeAllowed,modesFor,themeSuggestion,applyThemeSuggestion,dismissThemeSuggestion,swapDays,unswap,swapOptions,cancelClub,resumeClub,clubPause,nextPractices,longDay,courtAway,outsideOn,setOutside,setPlaceDay,placeOpen,itemOutside,rainOn,setRain,restart,restartScope,dayMode,setDayMode,fitsMode,mondayOf,weekday,at,clubOf,freeDays,ruleBreakAt,unmove,resetNeed,blank,validate,validateArchitect,blankCalendar,validateCalendar,build,items,weekSchedule,violations,reschedule,missed,excuse,unexcuse,excusedToday,ics,review,applySuggestion,target,reserve,missedStreak,placeReserve,laterDay,dropReserve,hideReserve,RHYTHMS,rhythmPlan,rhythmLevel,rhythmWeek,rhythmForce,rhythmWeeks,rhythmAdvice,rhythmText,setRhythm,manualRhythm,refuseRhythm};
 });

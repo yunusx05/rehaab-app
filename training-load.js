@@ -23,7 +23,9 @@
     const match=events.some(e=>e.type==='match')||p.matchDay===wd;
     // Lot 57 : entraînement annulé (un jour ou une période, calendar.clubOff). Un entraînement ajouté à la main ce jour-là reste.
     const off=((state.calendar&&Array.isArray(state.calendar.clubOff))?state.calendar.clubOff:[]).some(r=>r&&r.from<=date&&date<=r.to);
-    const practice=!match&&(events.some(e=>e.type==='club')||!off&&(p.practiceDays||[]).includes(wd));
+    // Lot 70 : entraînement manqué pour cause de déplacement (calendar.trips). Même règle que SeasonPlan.clubOf.
+    const away=((state.calendar&&Array.isArray(state.calendar.trips))?state.calendar.trips:[]).some(t=>t&&t.from<=date&&date<=t.to&&t.club!==true);
+    const practice=!match&&(events.some(e=>e.type==='club')||!off&&!away&&(p.practiceDays||[]).includes(wd));
     return {match,practice,any:match||practice};
   }
 
