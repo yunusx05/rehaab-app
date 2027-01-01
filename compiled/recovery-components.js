@@ -2,6 +2,32 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
 /* Lot 18 : récupération et imprévus. Échauffement / retour au calme visibles dans l'aperçu, étirements ciblés sur le personnage,
    et « Un imprévu aujourd'hui ? » qui demande d'abord la raison. Décisions dans rehab-warmup.js (routines, récup) et season-plan.js (report). */
 
+// Lot 70 : en déplacement, l'état vu depuis la valise (poids du corps, élastiques emportés). Sinon, l'état tel quel.
+const ptGear = (data, date = PT.dateKey()) => window.SeasonPlan?.tripState ? window.SeasonPlan.tripState(data, date) : data;
+// Séance de déplacement du jour pour cet élément du planning, ou null hors déplacement. minutes : durée demandée à la place de celle du déplacement.
+function ptTripPlan(data, item, minutes = null) {
+  const SPL = window.SeasonPlan,
+    TS = window.TripSession,
+    date = item?.date || PT.dateKey(),
+    trip = SPL?.tripOn ? SPL.tripOn(data, date) : null;
+  if (!trip || !TS || !item) return null;
+  const state = minutes ? {
+    ...data,
+    calendar: {
+      ...data.calendar,
+      trips: [{
+        ...trip,
+        from: date,
+        to: date,
+        minutes: minutes <= 15 ? 15 : minutes <= 20 ? 20 : 30
+      }]
+    }
+  } : data;
+  return TS.plan(PT, window.PlayerProfile, state, item, {
+    date
+  });
+}
+
 // Aperçu d'une séance : ce que seront l'échauffement guidé et le retour au calme (mêmes mouvements qu'au lancement, choisis pour la journée).
 function PTRoutinePreview({
   data,
@@ -261,7 +287,7 @@ function PTRecoveryBuilder({
   label
 }) {
   const RW = window.RehabWarmup,
-    owned = data.owned || [];
+    owned = ptGear(data).owned || [];
   const [minutes, setMinutes] = usePTState(feel === 'tired' ? 15 : 20),
     [tens, setTens] = usePTState(owned.includes('tens'));
   const pain = feel === 'pain';
@@ -431,6 +457,11 @@ const ptMishapReasons = [{
   hint: 'Ta séance, au poids du corps',
   icon: 'body'
 }, {
+  value: 'trip',
+  label: 'Déplacement',
+  hint: 'Un ou plusieurs jours sans ton matériel : séances plus courtes, même jour',
+  icon: 'pin'
+}, {
   value: 'busy',
   label: 'Autre empêchement',
   hint: 'Reporter ou annuler',
@@ -451,6 +482,12 @@ function ptMishapPlan(data, item, {
     JP = window.PlayerProfile,
     PP = window.PersonalPrograms,
     SK = window.BasketSkills;
+  const away = item ? ptTripPlan(state, {
+    ...item,
+    date: PT.dateKey()
+  }, minutes) : null;
+  if (away && !away.error) return away;
+  state = ptGear(state);
   const check = {
     ...state.checkIn,
     date: PT.dateKey(),
@@ -488,8 +525,9 @@ function ptMiniPlan(data, item, day) {
     it = item ? {
       ...item,
       date: today
-    } : null;
-  const base = it && it.type !== 'muscu' && typeof ptCalendarPlan === 'function' ? ptCalendarPlan(data, it, day || null) : ptMishapPlan(data, it, {
+    } : null,
+    away = !!window.SeasonPlan?.tripOn?.(data, today);
+  const base = it && (it.type !== 'muscu' || away) && typeof ptCalendarPlan === 'function' ? ptCalendarPlan(data, it, day || null) : ptMishapPlan(data, it, {
     minutes: 15
   });
   if (!base || base.error) return base || {
@@ -651,16 +689,170 @@ function PTClubOff({
   }))));
 }
 
+// Lot 70 : déplacement. Les dates, l'élastique, le temps par séance ; l'effet sur la semaine est montré avant de valider.
+// Rien n'est ajouté ni déplacé : les séances prévues gardent leur jour, en plus court et sans le matériel.
+function PTTrip({
+  data,
+  update,
+  go,
+  notify
+}) {
+  const SPL = window.SeasonPlan,
+    now = PT.dateKey(),
+    cur = SPL.tripNext(data, now),
+    running = !!cur && cur.from <= now,
+    owned = data.owned || [];
+  const [from, setFrom] = usePTState(cur && !running ? cur.from : now),
+    [to, setTo] = usePTState(cur ? cur.to : SPL.at(now, 2));
+  const [minutes, setMinutes] = usePTState(cur ? cur.minutes : 20),
+    [gear, setGear] = usePTState(cur ? cur.gear.join('+') || 'none' : null),
+    [club, setClub] = usePTState(!!(cur && cur.club));
+  const long = owned.includes('bands'),
+    mini = owned.includes('miniband');
+  const gearOptions = long && mini ? [['none', 'Non'], ['bands', 'Le long'], ['miniband', 'Le mini'], ['bands+miniband', 'Les deux']] : [['none', 'Non'], [mini ? 'miniband' : 'bands', 'Oui']];
+  const length = from && to ? PT.dayDiff(to, from) + 1 : 0,
+    days = [1, 2, 3, 5, 7, 14].includes(length) ? length : null;
+  const trip = {
+      from,
+      to,
+      minutes,
+      club,
+      gear: !gear || gear === 'none' ? [] : gear.split('+')
+    },
+    r = from && to ? SPL.setTrip(data, trip, now) : null;
+  const normal = {
+      ...data,
+      calendar: SPL.endTrip(data, now)
+    },
+    practices = r && r.ok ? Array.from({
+      length
+    }, (_, i) => SPL.at(from, i)).filter(d => SPL.clubOf(normal, d).practice) : [];
+  // Une séance préparée mais pas commencée avait l'ancien matériel : elle est refaite au prochain lancement.
+  const idle = s => s.draft?.status === 'active' ? s.draft : null;
+  const apply = () => {
+    update(s => {
+      const x = SPL.setTrip(s, trip, now);
+      return x.ok ? {
+        ...s,
+        calendar: x.calendar,
+        draft: idle(s)
+      } : s;
+    });
+    notify(r.why);
+    go('today');
+  };
+  const stop = () => {
+    update(s => ({
+      ...s,
+      calendar: SPL.endTrip(s, now),
+      draft: idle(s)
+    }));
+    notify('Tes séances reviennent comme avant.');
+    go('today');
+  };
+  const main = r && r.ok ? r.sessions.filter(x => !x.small) : [],
+    shown = r && r.ok ? r.sessions.slice(0, 5) : [];
+  return /*#__PURE__*/React.createElement("section", {
+    className: "stack trip-form"
+  }, cur && /*#__PURE__*/React.createElement("div", {
+    className: "notice stack-sm"
+  }, /*#__PURE__*/React.createElement("p", null, SPL.tripText(cur, now)), /*#__PURE__*/React.createElement("button", {
+    className: "text-button",
+    onClick: stop
+  }, running ? 'Je suis de retour : tout rétablir' : 'Annuler ce déplacement')), /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: "Combien de temps ?"
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: [1, 2, 3, 5, 7, 14].map(n => ({
+      value: n,
+      label: n === 7 ? '1 semaine' : n === 14 ? '2 semaines' : `${n} jour${n > 1 ? 's' : ''}`
+    })),
+    value: days,
+    onChange: n => setTo(SPL.at(from || now, n - 1))
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-grid"
+  }, /*#__PURE__*/React.createElement(PTField, {
+    label: "D\xE9part",
+    type: "date",
+    min: now,
+    value: from,
+    onChange: e => {
+      const v = e.target.value;
+      if (v && length > 0) setTo(SPL.at(v, length - 1));
+      setFrom(v);
+    }
+  }), /*#__PURE__*/React.createElement(PTField, {
+    label: "Dernier jour",
+    type: "date",
+    min: from || now,
+    value: to,
+    onChange: e => setTo(e.target.value)
+  })), /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: "Tu emportes un \xE9lastique ?"
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: gearOptions.map(([value, label]) => ({
+      value,
+      label
+    })),
+    value: gear,
+    onChange: setGear
+  }), gear && !trip.gear.includes('bands') && /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Avec un \xE9lastique long dans la valise, tu gardes aussi le travail du dos.")), /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: "Temps par s\xE9ance ?"
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: SPL.TRIP_MINUTES.map(n => ({
+      value: n,
+      label: `${n} min`
+    })),
+    value: minutes,
+    onChange: setMinutes
+  })), practices.length > 0 && /*#__PURE__*/React.createElement(PTCoachQ, {
+    title: practices.length === 1 ? `Le club ${SPL.longDay(practices[0])} ?` : `Tes ${practices.length} entraînements de club ?`
+  }, /*#__PURE__*/React.createElement(PTChips, {
+    options: [{
+      value: false,
+      label: 'Je n’y vais pas'
+    }, {
+      value: true,
+      label: 'J’y vais quand même'
+    }],
+    value: club,
+    onChange: setClub
+  })), r && !r.ok && /*#__PURE__*/React.createElement("p", {
+    className: "error",
+    role: "alert"
+  }, r.why), r && r.ok && gear && /*#__PURE__*/React.createElement("div", {
+    className: "notice stack-sm",
+    role: "status"
+  }, shown.length ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, main.length ? `${main.length} séance${main.length > 1 ? 's' : ''} adaptée${main.length > 1 ? 's' : ''}, le même jour qu’avant.` : 'Seulement des séances courtes ces jours-là.')), /*#__PURE__*/React.createElement("ul", {
+    className: "reason-list"
+  }, shown.map(x => /*#__PURE__*/React.createElement("li", {
+    key: x.date + x.label
+  }, SPL.longDay(x.date), " : ", x.label, ", ", x.minutes, " min")), r.sessions.length > shown.length && /*#__PURE__*/React.createElement("li", null, "et ", r.sessions.length - shown.length, " autre", r.sessions.length - shown.length > 1 ? 's' : ''))) : /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Aucune s\xE9ance pr\xE9vue \xE0 ces dates : rien ne change.")), /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Aucune s\xE9ance en plus. Retour \xE0 la normale ", SPL.longDay(r.back), ".")), r && r.ok && !gear && /*#__PURE__*/React.createElement("p", {
+    className: "fine"
+  }, "Il manque ta r\xE9ponse pour l\u2019\xE9lastique."), /*#__PURE__*/React.createElement(PTButton, {
+    primary: true,
+    disabled: !r || !r.ok || !gear,
+    onClick: apply
+  }, cur ? 'Mettre à jour' : 'Adapter mes séances', /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })));
+}
+
 // Lot 65 : que le protocole hanche aujourd'hui. Jour de force : la séance du kiné, ou la routine courte. Les autres jours : la routine.
 // La séance prévue est reportée au lancement (comme pour « Grosse fatigue ») et l'écran dit où elle va avant de valider.
 function PTHipOnly({
-  data,
+  data: atHome,
   update,
   go,
   notify,
   planned,
   main
 }) {
+  const data = ptGear(atHome);
   const HP = window.HipProtocol,
     SPL = window.SeasonPlan,
     JP = window.PlayerProfile,
@@ -698,7 +890,7 @@ function PTHipOnly({
     short = HP.routinePlan(PT, JP, data, {
       now
     }),
-    r = real ? SPL.excuse(data, 'postpone', now) : null;
+    r = real ? SPL.excuse(atHome, 'postpone', now) : null;
   const launch = plan => {
     if (data.draft?.status === 'active') {
       go('session');
@@ -755,7 +947,7 @@ function PTMishap(props) {
     now = PT.dateKey();
   const planned = SPL ? (SPL.weekSchedule(data, now, now).days.find(d => d.date === now)?.items || []).filter(x => x.status === 'planned') : [];
   const main = planned.find(x => ['pathway', 'muscu', 'skills', 'reset', 'vivacite', 'cardio'].includes(x.type)) || planned[0] || null;
-  const [reason, setReason] = usePTState(['cluboff', 'flemme', 'hip'].includes(props.id) ? props.id : null),
+  const [reason, setReason] = usePTState(['cluboff', 'flemme', 'hip', 'trip'].includes(props.id) ? props.id : null),
     [minutes, setMinutes] = usePTState(20),
     [zones, setZones] = usePTState([]),
     [kind, setKind] = usePTState('match');
@@ -997,7 +1189,7 @@ function PTMishap(props) {
   }, "Ajouter et voir mon \xE9chauffement", /*#__PURE__*/React.createElement(PTIcon, {
     name: "arrow",
     size: 18
-  }))), reason === 'cluboff' && /*#__PURE__*/React.createElement(PTClubOff, props), reason === 'nogym' && /*#__PURE__*/React.createElement("section", {
+  }))), reason === 'cluboff' && /*#__PURE__*/React.createElement(PTClubOff, props), reason === 'trip' && /*#__PURE__*/React.createElement(PTTrip, props), reason === 'nogym' && /*#__PURE__*/React.createElement("section", {
     className: "stack"
   }, /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Temps disponible"
@@ -1054,7 +1246,15 @@ function PTMishap(props) {
     className: "fine"
   }, "Reporter : prochain jour libre qui respecte les r\xE8gles de charge. Sans jour libre, elle reste en r\xE9serve. Annuler : la s\xE9ance saute cette semaine. Tu peux revenir en arri\xE8re dans la journ\xE9e.")) : /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, "Rien n\u2019est pr\xE9vu aujourd\u2019hui dans ton planning : profite de ta journ\xE9e.")), reason && /*#__PURE__*/React.createElement("button", {
+  }, "Rien n\u2019est pr\xE9vu aujourd\u2019hui dans ton planning : profite de ta journ\xE9e."), /*#__PURE__*/React.createElement("div", {
+    className: "stack-sm"
+  }, /*#__PURE__*/React.createElement("h3", null, "Absent plusieurs jours ?"), /*#__PURE__*/React.createElement(PTButton, {
+    quiet: true,
+    onClick: () => pick('trip')
+  }, "Je pars en d\xE9placement", /*#__PURE__*/React.createElement(PTIcon, {
+    name: "arrow",
+    size: 18
+  })))), reason && /*#__PURE__*/React.createElement("button", {
     className: "text-button",
     onClick: () => setReason(null)
   }, "Changer de raison")));

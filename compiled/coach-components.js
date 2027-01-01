@@ -187,7 +187,10 @@ function ptCoachContext(data) {
       status = BP.weekStatus(p),
       day = step.days.find(d => d.key === status.next);
     if (day) {
-      const plan = BP.sessionPlan(PT, JP, data, p, day.key);
+      const plan = ptTripPlan(data, {
+        type: 'pathway',
+        day: day.key
+      }) || BP.sessionPlan(PT, JP, data, p, day.key);
       planned = {
         name: day.name,
         step: `${step.id}/5 · ${step.name}`,
@@ -413,11 +416,13 @@ async function ptCoachAsk(data, messages) {
 
 // Applique la décision : la séance du jour (parcours, sinon séance du profil joueur) est allégée, filtrée, ou remplacée.
 function ptCoachApply({
-  data,
+  data: full,
   update,
   go,
   notify
 }, entry) {
+  // Lot 70 : en déplacement, le coach part de ce qui est dans la valise.
+  const data = ptGear(full);
   const c = entry.checkin,
     plan = entry.plan,
     today = PT.dateKey();
@@ -505,7 +510,10 @@ function ptCoachApply({
     if ((!base || base.error) && p && BP) {
       const step = BP.stepById(p.step),
         day = step.days.find(d => d.key === BP.weekStatus(p).next);
-      if (day) base = BP.sessionPlan(PT, JP, state, p, day.key, {
+      if (day) base = ptTripPlan(full, {
+        type: 'pathway',
+        day: day.key
+      }, check.minutes) || BP.sessionPlan(PT, JP, state, p, day.key, {
         minutes: check.minutes
       });
     }

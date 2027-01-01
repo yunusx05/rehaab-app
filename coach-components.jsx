@@ -40,7 +40,7 @@ function ptCoachContext(data){
   const today=PT.dateKey(),BP=window.BasketPathway,JP=window.PlayerProfile,p=data.pathway;
   let planned=null;
   if(p&&BP){const step=BP.stepById(p.step),status=BP.weekStatus(p),day=step.days.find(d=>d.key===status.next);
-    if(day){const plan=BP.sessionPlan(PT,JP,data,p,day.key);planned={name:day.name,step:`${step.id}/5 · ${step.name}`,week:status.week,minutes:plan.estimatedMinutes,exercises:plan.error?[]:plan.exercises.map(e=>({name:e.name,sets:e.sets,regions:e.regions,impact:!!e.impact}))};}}
+    if(day){const plan=ptTripPlan(data,{type:'pathway',day:day.key})||BP.sessionPlan(PT,JP,data,p,day.key);planned={name:day.name,step:`${step.id}/5 · ${step.name}`,week:status.week,minutes:plan.estimatedMinutes,exercises:plan.error?[]:plan.exercises.map(e=>({name:e.name,sets:e.sets,regions:e.regions,impact:!!e.impact}))};}}
   return {
     today,
     profile:{age:data.profile.age,experience:data.profile.experience,basketLevel:data.profile.basketLevel},
@@ -117,7 +117,9 @@ async function ptCoachAsk(data,messages){
 }
 
 // Applique la décision : la séance du jour (parcours, sinon séance du profil joueur) est allégée, filtrée, ou remplacée.
-function ptCoachApply({data,update,go,notify},entry){
+function ptCoachApply({data:full,update,go,notify},entry){
+  // Lot 70 : en déplacement, le coach part de ce qui est dans la valise.
+  const data=ptGear(full);
   const c=entry.checkin,plan=entry.plan,today=PT.dateKey();
   if(data.draft?.status==='active'){notify('Une séance est déjà en cours : termine-la avant d’appliquer le coach.');go('session');return;}
   const check={...data.checkIn,date:today,equipment:data.owned,minutes:plan.minutes||c.minutes,energy:c.form<=2?'low':'normal',motivation:c.form<=2?'low':'normal'};
@@ -135,7 +137,7 @@ function ptCoachApply({data,update,go,notify},entry){
     if(plan.target==='skills'&&window.BasketSkills?.complete(data.skills)){const sk=window.BasketSkills.session(PT,state,{minutes:check.minutes,light:plan.avoidImpact||plan.intensity==='reduced'});if(!sk.error){update(s=>({...s,checkIn:check,draft:{...sk,coach:{decision:plan.decision,why:plan.why},reasons:[`Coach : ${plan.why||COACH_DECISIONS[plan.decision]}`,...sk.reasons]},coachLog:(s.coachLog||[]).map(x=>x.id===entry.id?{...x,applied:true}:x)}));go('preview');return;}}
     // Le coach peut choisir la muscu (veille de match, parcours déjà fait…) : séance du programme, jambes protégées si besoin.
     if(plan.target==='muscu'&&prog&&PP){const pr=PP.progressOf(prog);base=PP.sessionPlan(prog,pr.currentWeek,pr.nextDay,state,PP.checkFor(state,prog,{minutes:Math.min(prog.minutes,check.minutes),energy:check.energy}));}
-    if((!base||base.error)&&p&&BP){const step=BP.stepById(p.step),day=step.days.find(d=>d.key===BP.weekStatus(p).next);if(day)base=BP.sessionPlan(PT,JP,state,p,day.key,{minutes:check.minutes});}
+    if((!base||base.error)&&p&&BP){const step=BP.stepById(p.step),day=step.days.find(d=>d.key===BP.weekStatus(p).next);if(day)base=ptTripPlan(full,{type:'pathway',day:day.key},check.minutes)||BP.sessionPlan(PT,JP,state,p,day.key,{minutes:check.minutes});}
     if((!base||base.error)&&data.player?.position&&JP)base=JP.dailyBody(PT,state,{minutes:check.minutes});
     if(!base||base.error)base=PT.generate(state,{...check,focus:'muscle'});
   }

@@ -21,6 +21,12 @@ function ptDayAdjust(data,plan,date,{medicalOnly=false}={}){
 // Construit la séance correspondant à un élément du calendrier, ajustée au club pour aujourd'hui.
 function ptCalendarPlan(data,item,day){
   const TL=window.TrainingLoad,today=PT.dateKey(),forToday=!item.date||item.date===today;
+  // Lot 70 : jour de déplacement : même séance, en plus court, avec ce qui est dans la valise (trip-session.js).
+  if(SP.tripOn&&SP.tripOn(data,item.date||today)){
+    const rec=forToday&&item.type==='cardio'&&item.kind!=='wod'&&!item.soft&&TL&&TL.recovery?TL.recovery(data,today):null;
+    const away=ptTripPlan(data,rec&&rec.avoidImpact?{...item,soft:true,softWhy:rec.reasons[0]}:item);
+    if(away)return forToday&&item.type!=='cardio'?ptDayAdjust(data,away):away;
+  }
   // Cardio d'aujourd'hui après un club intense ou 3 jours d'affilée : la version sans impact, avec la raison.
   if(forToday&&item.type==='cardio'&&item.kind!=='wod'&&!item.soft&&TL&&TL.recovery&&window.BasketCardio){const rec=TL.recovery(data,today);if(rec.avoidImpact)return window.BasketCardio.plan(PT,window.PlayerProfile,data,item.kind,{phase:item.phase,soft:true,softWhy:rec.reasons[0]});}
   const plan=ptCalendarPlanBase(data,item,day);
@@ -105,14 +111,14 @@ function PTPlaceNote({data,update,notify,item,plan}){
   const now=PT.dateKey();
   if(!SP||!SP.placeOpen||SP.placeOpen(data,now))return null;
   const it=ptOutsideItem(data,{item,plan});if(!it)return null;
-  const out=SP.outsideOn(data,now),where=ptWhere(data,it);
+  const out=SP.outsideOn(data,now),where=ptWhere(data,it),away=!!SP.tripOn(data,now),here=away?'sur place':'à la maison';
   const change=()=>{
     const place=out?'in':'out',r=ptPlaceAnswer(data,{item:it,plan},place);
     if(r.error){notify(r.error);return;}
     update(s=>({...s,calendar:SP.setPlaceDay(s,now,place),draft:plan?r.draft:s.draft}));
-    notify(out?'Séance à la maison aujourd’hui : même travail, dans 2 m × 2 m.':`Séance ${where} aujourd’hui.`);
+    notify(out?`Séance ${here} aujourd’hui : même travail, dans 2 m × 2 m.`:`Séance ${where} aujourd’hui.`);
   };
-  return <p className="rain-note place-note"><PTIcon name={out?'court':'body'} size={18}/><span>{out?`Se fait ${where}.`:'À la maison, dans 2 m × 2 m.'}</span><button className="text-button" onClick={change}>{out?'Faire à la maison':`Finalement, ${where}`}</button></p>;
+  return <p className="rain-note place-note"><PTIcon name={out?'court':'body'} size={18}/><span>{out?`Se fait ${where}.`:`${away?'Sur place':'À la maison'}, dans 2 m × 2 m.`}</span><button className="text-button" onClick={change}>{out?`Faire ${here}`:`Finalement, ${where}`}</button></p>;
 }
 
 // Lot 64 : « Une gêne a augmenté » touché par erreur : ça allège tout pendant 48 h et bloque les charges de cette séance.
@@ -216,7 +222,7 @@ function PTProgramWeek({data,update,go,notify,id}){
   const now=PT.dateKey(),monday=SP.at(SP.mondayOf(now),shift*7);
   const week=SP.weekSchedule(data,monday,now),phase=week.phase.phase;
   const launch=(item,day)=>{
-    if(item.type==='muscu'){go('program');return;}
+    if(item.type==='muscu'&&!item.trip){go('program');return;}
     if(item.type==='care'){go('rehab');return;}
     if(item.type==='shooting'){go('shooting');return;}
     if(data.draft?.status==='active'){setError('Une séance est en cours : termine-la ou reprends-la avant d’en lancer une autre.');return;}
@@ -253,6 +259,7 @@ function PTProgramWeek({data,update,go,notify,id}){
   return <div className="stack-lg program-week">
       {data.draft?.status==='active'&&<button className="resume-workout" onClick={()=>go('session')}><span><small>Séance en cours</small><strong>{data.draft.title}</strong></span><PTIcon name="arrow" size={18}/></button>}
       <div className="calendar-nav"><button className="icon-button" aria-label="Semaine précédente" onClick={()=>{setShift(shift-1);setPicked(null);}}><PTIcon name="back" size={18}/></button><h2>{shift===0?'Cette semaine':shift===1?'Semaine prochaine':`Semaine du ${ptShortDay(monday)}`}</h2><button className="icon-button" aria-label="Semaine suivante" onClick={()=>{setShift(shift+1);setPicked(null);}}><PTIcon name="arrow" size={18}/></button></div>
+      {typeof PTTripNote==='function'&&<PTTripNote data={data} update={update} go={go} notify={notify}/>}
       <PTThemesOff data={data} go={go}/>
       {shift===0&&<PTThemeSuggestion data={data} update={update} notify={notify}/>}
       {week.skills.placed<week.skills.wanted&&<p className="notice warning">{week.skills.wanted-week.skills.placed} séance{week.skills.wanted-week.skills.placed>1?'s':''} skills sans place cette semaine : règle un jour sur « Skills » ou « Muscu + skills ».</p>}
@@ -269,7 +276,7 @@ function PTProgramWeek({data,update,go,notify,id}){
         return <li key={d.date} id={`day-${d.date}`} className={`calendar-day${d.date===now?' is-today':''}${d.club.match?' is-match':''}${isOpen?' is-open':' is-closed'}`}>
         <div className="calendar-day-head">{isOpen?<><strong>{d.label}</strong><span className="caption">{ptShortDay(d.date)}</span></>:<button className="calendar-day-toggle" aria-expanded={false} aria-label={`Ouvrir ${d.label.toLowerCase()} ${ptShortDay(d.date)}`} onClick={()=>pick(d.date)}><strong>{d.label.slice(0,3)}</strong><span>{Number(d.date.slice(8))}</span></button>}
           {isOpen&&!d.club.match&&future&&<select className="calendar-day-mode" aria-label={`Type de journée, ${d.label.toLowerCase()} ${ptShortDay(d.date)}`} value={d.mode==='auto'&&!d.free?'off':d.mode} onChange={e=>setMode(d.date,e.target.value)}>{modeOptions(d.date).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>}
-          {d.club.match&&<span className="badge">Match</span>}{d.club.practice&&<span className="badge quiet">Club</span>}{isOpen&&!d.free&&!d.club.match&&!d.club.practice&&<span className="caption">Jour de repos</span>}{isOpen&&d.weighIn&&window.BodyWeight&&<button className="text-button calendar-weigh" onClick={()=>go('weight')}>Pesée du matin</button>}</div>
+          {d.club.match&&<span className="badge">Match</span>}{d.club.practice&&<span className="badge quiet">Club</span>}{d.trip&&<span className="badge quiet trip-badge" {...(isOpen?{}:{role:'img','aria-label':'Déplacement'})}>{isOpen?'Déplacement':<PTIcon name="pin" size={14}/>}</span>}{isOpen&&!d.free&&!d.club.match&&!d.club.practice&&<span className="caption">Jour de repos</span>}{isOpen&&d.weighIn&&window.BodyWeight&&<button className="text-button calendar-weigh" onClick={()=>go('weight')}>Pesée du matin</button>}</div>
         {isOpen&&d.date===now&&typeof PTMishap==='function'&&d.items.some(x=>x.status!=='done')&&<button className="text-button calendar-mishap" onClick={()=>go('mishap')}>Je ne peux pas aujourd’hui →</button>}
         {isOpen&&d.date===now&&SP.swapOptions&&<button className="text-button calendar-swap" aria-expanded={swapOpen} onClick={()=>setSwapOpen(!swapOpen)}>Faire la séance d’un autre jour</button>}
         {isOpen&&d.date===now&&swapOpen&&<PTSwapPicker data={data} update={update} notify={notify} after={()=>setSwapOpen(false)}/>}
@@ -288,6 +295,7 @@ function PTProgramWeek({data,update,go,notify,id}){
           {isOpen&&moving===item.key&&movePanel(item,d.date)}
         </div>)}</div>
       </li>;})}</ol>
+      {typeof PTTrip==='function'&&!SP.tripNext(data,now)&&<button className="text-button" onClick={()=>go('mishap','trip')}>Je pars en déplacement →</button>}
       <button className="text-button" onClick={exportIcs}>Ajouter 4 semaines à mon agenda →</button>
       <details className="disclosure"><summary>Les règles du calendrier</summary><div><ul className="reason-list"><li>Pas de jambes lourdes la veille ni le lendemain d’un match.</li><li>48 heures entre deux séances de jambes lourdes.</li><li>Une seule séance par jour, et autant de séances que tu en as choisi (force + cardio).</li><li>Un jour de club : pas de jambes lourdes ni de cardio (le club en fait déjà), une force légère possible, et l’échauffement avant l’entraînement.</li><li>Décrassage et isométrie les jours de club : des bonus, jamais comptés comme manqués.</li><li>Skills, tir et vivacité se font à la carte, dans Extra.</li><li>Le soin reste toujours là tant qu’une douleur est active.</li></ul><p className="fine">Ce sont des conventions d’entraînement courantes, pas des normes médicales (voir les sources du plan).</p></div></details>
     </div>;
