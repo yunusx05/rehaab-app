@@ -123,10 +123,10 @@ test('écrans : planning réglable par jour, onglet Extra, remise à zéro, sans
   await page.setViewportSize({width:390,height:844});
   const s=player();
   await seed(page,s,'calendar');
-  // Lot 45 : la ligne « 4 muscu · 2 skills » est remplacée par la grille de la semaine et sa légende.
-  await expect(page.locator('.calendar-cell')).toHaveCount(7);
+  // Lot 69 : une seule liste de sept jours (la grille et sa légende la répétaient).
+  await expect(page.locator('.calendar-day')).toHaveCount(7);
   // Lot 46 : skills et tir sont dans Extra ; un jour se règle sur Auto, Muscu ou Repos.
-  await expect(page.locator('.calendar-legend')).toContainText('Force');
+  await expect(page.locator('.calendar-week')).toContainText('Force');
   const firstFree=page.locator('.calendar-day-mode').first();
   await firstFree.selectOption('off');
   expect(Object.values((await state(page)).calendar.dates)).toContain('off');

@@ -589,7 +589,7 @@ function PTClubOff({
     onClick: resume
   }, "Le club reprend : tout r\xE9tablir")), !next.length ? /*#__PURE__*/React.createElement("p", {
     className: "fine"
-  }, pause ? 'Aucun autre entraînement prévu dans les 2 prochains mois.' : 'Aucun jour de club n’est réglé. Tu peux les ajouter dans Moi, « Ma semaine ».') : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTCoachQ, {
+  }, pause ? 'Aucun autre entraînement prévu dans les 2 prochains mois.' : 'Aucun jour de club n’est réglé. Tu peux les ajouter dans Plan, « Réglages ».') : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PTCoachQ, {
     title: "Combien de temps ?"
   }, /*#__PURE__*/React.createElement(PTChips, {
     options: [{

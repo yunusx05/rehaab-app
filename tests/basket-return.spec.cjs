@@ -109,7 +109,7 @@ test('parcours dans l’app : lancer une séance, la terminer, le suivi avance',
   // Une gêne active ne remplace plus le parcours : le soin de la zone est intégré à la séance du jour.
   await expect(page.locator('.today-plan')).toContainText('soin intégré');
   await page.getByRole('button',{name:'Plan',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Fondations.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mon programme.'})).toBeVisible();
   await noOverflow(page);
   await launchStep(page);
   // Lot 64 : terrain à côté, donc des exercices dehors : l'app demande le lieu avant de démarrer.

@@ -1038,7 +1038,7 @@ function PTPreview({
   return /*#__PURE__*/React.createElement("div", {
     className: "visual-preview"
   }, /*#__PURE__*/React.createElement(PTPageHead, {
-    onBack: () => go(plan.extra ? 'extra' : plan.source === 'program' ? 'program-legacy' : plan.source === 'program-plan' ? 'program' : plan.source === 'pathway' ? 'pathway' : plan.source === 'skills' ? 'skills' : ['quick', 'rehab', 'warmup', 'recovery'].includes(plan.source) ? 'today' : plan.source === 'cardio' ? 'calendar' : 'prepare'),
+    onBack: () => go(plan.extra ? 'extra' : plan.source === 'program' ? 'program-legacy' : plan.source === 'program-plan' ? 'program' : plan.source === 'pathway' ? 'pathway' : plan.source === 'skills' ? 'skills' : ['quick', 'rehab', 'warmup', 'recovery'].includes(plan.source) ? 'today' : plan.source === 'cardio' ? 'calendar' : plan.weekItem ? 'today' : 'prepare'),
     eyebrow: "Ta s\xE9ance",
     title: ptCleanTitle(plan.title)
   }), /*#__PURE__*/React.createElement("div", {
@@ -2259,7 +2259,13 @@ function PTProfile({
     type: "checkbox",
     checked: form.safeties,
     onChange: e => set('safeties', e.target.checked)
-  }), "J\u2019ai un rack avec s\xE9curit\xE9s adapt\xE9es ou un pareur pour les mouvements \xE0 la barre."))), /*#__PURE__*/React.createElement("details", {
+  }), "J\u2019ai un rack avec s\xE9curit\xE9s adapt\xE9es ou un pareur pour les mouvements \xE0 la barre."), /*#__PURE__*/React.createElement("label", {
+    className: "check-label"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: !!form.barbellSolo,
+    onChange: e => set('barbellSolo', e.target.checked)
+  }), "J\u2019ai l\u2019habitude du squat et du d\xE9velopp\xE9 couch\xE9 \xE0 la barre, seul et sans rack."))), /*#__PURE__*/React.createElement("details", {
     className: "disclosure",
     id: "gear"
   }, /*#__PURE__*/React.createElement("summary", null, "Mon mat\xE9riel & mes vrais paliers de charge"), /*#__PURE__*/React.createElement("div", {
@@ -2502,11 +2508,11 @@ class PTErrorBoundary extends React.Component {
 }
 // Lot 41 : QI et nutrition retirés de la navigation (jamais utilisés) ; leurs données restent dans l'export. Extra prend leur place.
 const ptTabs = ['today', 'pathway', 'extra', 'profile'];
-const ptPlanRoutes = ['pathway', 'calendar', 'plan', 'pathway-test', 'bilan', 'library', 'program', 'program-new', 'program-checkin'];
+const ptPlanRoutes = ['pathway', 'calendar', 'themes', 'plan', 'pathway-test', 'bilan', 'library', 'program', 'program-new', 'program-checkin'];
 // Lot 47 : skills, tir, récup et soins s'ouvrent depuis Extra ; « Ma semaine » depuis Moi (et le planning).
 const ptExtraRoutes = ['extra', 'skills', 'skills-quiz', 'shooting', 'shooting-new', 'shooting-live', 'routines', 'rehab', 'stretch', 'hip'];
 function ptTabOf(route) {
-  return ptPlanRoutes.includes(route) ? 'pathway' : ptExtraRoutes.includes(route) ? 'extra' : route === 'themes' || route === 'basket-profile' || route === 'progress' || route === 'card' ? 'profile' : route === 'profile' || route === 'player' || route === 'weight' || route.startsWith('dossier') ? 'profile' : 'today';
+  return ptPlanRoutes.includes(route) ? 'pathway' : ptExtraRoutes.includes(route) ? 'extra' : route === 'basket-profile' || route === 'progress' || route === 'card' ? 'profile' : route === 'profile' || route === 'player' || route === 'weight' || route.startsWith('dossier') ? 'profile' : 'today';
 }
 function PersonalApp() {
   const initial = usePTRef(null);

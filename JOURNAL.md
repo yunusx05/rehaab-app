@@ -656,3 +656,39 @@ Demande : un vrai coach personnel, qui allège quand le club a été dur et expl
 - Avant le club : élan vers le cercle le 1er jour, vers l'avant et sur le côté le 3e.
 - Semaines sans club : le cardio alterne navettes et dehors (côte, escaliers, sable si coché). Rien d'ajouté les semaines de club.
 - Tests : `tests/seances-ciblees.spec.cjs`.
+
+## 2027-01-01 — Lot 68 « Semaine complète, charges selon l'effort » (v122, pas en ligne)
+
+**Demande** : hanche et genou vont mieux, programme plus exigeant ; moins de garde-fous ; isométrie, gainage, WOD une fois par semaine, décrassage un jour de club ; squat et développé couché à la barre sans rack (il a l'habitude), avec les exercices de remplacement si besoin.
+
+**Mesuré avant** (export du 01/01, 12 semaines simulées, un garde-fou coupé à la fois)
+- La prudence sur le poids, « je reprends » et « 3 clubs = pas de saut » ne changent presque rien.
+- Les vrais freins : limite de 45 min, effort noté ignoré, barre fermée sans rack, « pic de charge » (remplaçait la séance prévue par du repos sur l'accueil, club non compté), « objectif de la semaine atteint ».
+- 41 isométries possibles, 1 seule dans les listes : le lot 66 les avait retirées sans que ce soit dit.
+
+**Fait**
+- `season-plan.js` : `calendar.extra` {from, flush, iso, wod}. Décrassage le 1er jour de club (13 min), isométrie et gainage le 2e (17 min, routine hanche comprise), WOD le dernier jour libre (25 à 30 min). Les deux courtes (`small`) : bonus, jamais manquées ni comptées (`SP.counted`).
+- `basket-core.js` `isoSession` : 3 positions tenues + 2 exercices du tronc, 2 tours, 4 crans (un toutes les 2 séances). Sans barre bloquée (pas de rack).
+- `rehab-warmup.js` `flushPlan`, et échauffement avant le club réduit à l'essentiel (13 min ; 18 avec la routine hanche ; avant : 25 calculées pour 16 annoncées).
+- Force (`session-focus.js`, `plus`) : une jambe toujours gardée, mollets pendant les repos du développé, tirage et fentes enchaînés (`pair`, séries alternées dans `PT.schedule`), sauts du lundi jamais retirés faute de temps.
+- Charges : effort 6/10 ou moins = hausse après une seule réussite ; 5 ou moins à la barre, sur les jambes = deux paliers (12 % au plus). Une série sautée ailleurs dans la séance ne bloque plus. Premier passage à la barre calculé d'après les haltères.
+- Barre sans rack : `profile.barbellSolo`. Les exercices contre une barre bloquée restent fermés.
+- Garde-fous retirés dans le parcours : « pic de charge », « objectif atteint », et « 10 jours sans séance » quand il y a du club.
+- Gardés : douleur de 3/10 ou plus, lendemain « pire » (48 h), effort de 8 ou plus la veille, 48 h entre deux séances de jambes, match, consigne du kiné, pas de saut après 3 clubs d'affilée.
+- Accueil : carte « Ta nouvelle semaine est prête », un appui active tout (semaine, barre, force en premier, dunk décoché). Rien ne change avant.
+- Séance : bouton « Remplacer » à un appui, haltères d'abord.
+
+**Ce qui baisse** (12 semaines, son profil) : sauts dans les séances de force 88 → 58 répétitions (ceux d'avant le club ne changent pas), alignement du genou 4 → 0 série. Tout le reste monte ou ne bouge pas.
+
+## 2027-01-01 — Lot 69 « Mon programme » (v122, pas en ligne)
+
+**Demande** : tout ce qui concerne le programme au même endroit, sans chercher.
+
+**Fait**
+- L'onglet Plan ouvre « Mon programme » : Ma semaine, Mon étape, Réglages. Remplace Plan, Mon planning, Ma semaine, Plan de saison (les anciennes adresses ouvrent le bon onglet). Moi : « Mon programme » mène aux réglages.
+- Ma semaine : une liste de sept jours (la grille et sa légende la répétaient) ; un jour ouvert montre les exercices, séries et charges, calculés pour ce jour-là (`sessionPlan(..., {date})`).
+- Réglages : séances en plus, barre ou haltères, objectifs, club, match, repos ; le reste est replié. Si un changement commence lundi, c'est la semaine de lundi qui est résumée.
+
+**À savoir**
+- Pas testé sur iPhone. Tests : `tests/semaine-complete.spec.cjs`.
+- Reste de l'audit : les tests d'étape dans les séances, la détente mesurée chaque mois. Le nombre de séances demandé dans le dossier est toujours ignoré quand un rythme est actif.

@@ -71,6 +71,7 @@ test('écrans : consigne saisie dans « Mes douleurs » → accueil, Plan et cri
   await expect(page.locator('.today-plan-why')).toHaveText(/Consigne de ton professionnel de santé/,{timeout:20000});
   await page.goto('/#pathway');
   await expect(page.locator('.plan-adjust')).toContainText('Consigne de ton professionnel de santé');
+  await page.getByRole('button',{name:'Mon étape'}).click();
   await expect(page.locator('.criteria-list')).toContainText('Consigne de ton professionnel de santé levée');
   await expect(page.getByRole('button',{name:/Passer à l’étape/})).toHaveCount(0);
 });

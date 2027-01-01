@@ -96,7 +96,7 @@ test('avant le club : sauts le 1er et le 3e jour, départs le 2e, rien avec une 
 
 test('une variante qui revient garde sa charge si le geste a été travaillé entre-temps',()=>{
   const s=joueur(),e=PT.catalog.find(x=>x.id==='db-shoulder'),press=PT.catalog.find(x=>x.id==='db-press');
-  const done=(ex,i,kg)=>({id:`${ex.id}${i}`,date:day(i),source:'pathway',format:'classic',partial:false,nextDay:'same',effort:6,exercises:[{...ex,sets:1,targetMin:8,targetMax:8}],entries:{[ex.id]:[{done:true,reps:'8',weight:String(kg),result:'passed',rir:'',pain:false}]}});
+  const done=(ex,i,kg)=>({id:`${ex.id}${i}`,date:day(i),source:'pathway',format:'classic',partial:false,nextDay:'same',effort:7,exercises:[{...ex,sets:1,targetMin:8,targetMax:8}],entries:{[ex.id]:[{done:true,reps:'8',weight:String(kg),result:'passed',rir:'',pain:false}]}});
   s.sessions=[done(e,0,15)];const now=day(30),ask=()=>at(now,()=>PT.loadAdvice({...e,targetMin:8,targetMax:8},s,{...s.checkIn,equipment:s.owned,guided:2,date:now},now));
   expect(ask().action).toBe('recheck');
   s.sessions.push(done(press,14,25),done(press,24,25));expect(ask().value).toBe(15);

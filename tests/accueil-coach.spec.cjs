@@ -25,8 +25,10 @@ test('cohérence : la séance de l’accueil est celle du Plan et celle de l’a
   await open(page,yunus());
   const home=(await page.locator('#today-plan-title').textContent()).trim();
   await page.getByRole('button',{name:'Plan',exact:true}).click();
-  await expect(page.getByText('Aujourd’hui · comme sur l’accueil')).toBeVisible({timeout:20000});
-  await expect(page.locator('.plan-week').getByText(home,{exact:true}).first()).toBeVisible();
+  // Lot 69 : Plan ouvre la semaine, le jour même déplié, avec le contenu de la séance.
+  const today=page.locator('.calendar-day.is-today.is-open');
+  await expect(today.getByText(home,{exact:true}).first()).toBeVisible({timeout:20000});
+  expect(await today.locator('.day-content li').count()).toBeGreaterThan(3);
   await page.getByRole('button',{name:'Aujourd’hui',exact:true}).click();
   await page.getByRole('button',{name:/Préparer ma séance/}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText(new RegExp(home,'i'));

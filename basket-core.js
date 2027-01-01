@@ -67,6 +67,43 @@
       estimatedMinutes:Math.ceil((PT.estimateSeconds(exercises,'circuit')+120)/60),status:'preview',entries:{},createdAt:new Date().toISOString()};
   }
 
+  // ——— Lot 68 : isométrie et gainage (17 min, routine hanche comprise), le 2e jour de club ———
+  // Des positions tenues, sans impact : cuisses, mollets, arrière de cuisse ou côté de hanche, puis deux exercices pour le tronc.
+  // Aucune barre bloquée : ces versions demandent un rack. Un cran de plus toutes les 2 séances finies (5 secondes de plus).
+  const HOLDS = {
+    quads:['iso-split','db-wall-sit-heels','spanish-squat','ffe-split-hold','bb-split-yield','single-wall-sit','wall-sit'],
+    calf:['hatfield-ankle-iso','soleus-wall-iso','split-calf-iso','heavy-calf-iso','calf-hold'],
+    back:['ham-iso-bridge','glute-med-wall-iso','lateral-stepdown-iso']
+  };
+  // Déjà dans les séances de force (protocole hanche) : on ne les refait pas ici.
+  const HIP_CORE = ['side-plank','side-plank-full','deadbug','band-deadbug','copenhagen'];
+  const HOLD_SECONDS = [30,35,40,45];
+  function isoDone(state) {return (state.sessions||[]).filter(s=>s&&s.weekItem==='iso'&&!s.mini&&s.nextDay!=='worse'&&!Object.values(s.entries||{}).flat().some(r=>r&&r.pain)).length;}
+  function isoLevel(state) {return Math.min(3,Math.floor(isoDone(state)/2));}
+  function isoSession(PT,JP,state,{date=today()}={}) {
+    const safety=PT.safety(state);
+    if(safety.blocked) return {error:'Douleur importante ou signe inhabituel : pas de séance. Demande un avis médical.'};
+    const {check,ctx}=context(PT,state,{focus:'muscle',format:'circuit',minutes:17,date}),all=PT.allExercises(state),n=isoDone(state),lvl=isoLevel(state),max=17+lvl;
+    // À la maison : rien qui demande de marcher ou le terrain.
+    const ok=e=>e&&!(e.needs||[]).some(x=>['court','outdoor','sand','hoop'].includes(x))&&PT.allowed(e,state,check,ctx)&&(!JP||JP.tolerates(e,safety.active)),list=[];
+    Object.values(HOLDS).forEach((ids,i)=>{const c=ids.map(id=>all.find(e=>e.id===id)).filter(ok);if(c.length) list.push({...PT.makePrescription(c[n%c.length],'circuit',max,ctx),measure:'seconds',seconds:HOLD_SECONDS[lvl],rest:20,pathwayRole:'isométrie'});});
+    const last={};(state.sessions||[]).forEach(s=>(s&&s.exercises||[]).forEach(e=>{if(e&&ALL.includes(e.id)&&(!last[e.id]||s.date>last[e.id]))last[e.id]=s.date;}));
+    ['anti','rotation'].forEach(f=>{const e=candidates(PT,state,f,{check,ctx,lvl:Math.max(level(state),lvl>=1?2:1),date:'',exclude:HIP_CORE}).filter(ok).sort((a,b)=>(last[a.id]||'').localeCompare(last[b.id]||'')||FAMILIES[f].ids.indexOf(a.id)-FAMILIES[f].ids.indexOf(b.id))[0];if(e)list.push({...dose(PT,e,{sets:2,ctx,format:'circuit'}),coreBlock:true,pathwayRole:'gainage'});});
+    if(list.length<3) return {error:'Pas assez de positions tenues compatibles avec ton matériel et tes douleurs.'};
+    // La routine hanche du jour sert d'échauffement : elle ne sera plus dans celui d'avant le club.
+    const g=typeof globalThis!=='undefined'?globalThis:{},HP=g.HipProtocol||(()=>{try{return typeof require==='function'?require('./hip-protocol.js'):null;}catch(e){return null;}})();
+    const warm=HP?HP.routineIn(PT,JP,state,{now:date,max:210,role:'warmup'}):[],warmupSeconds=warm.length?HP.seconds(warm):90;
+    const total=x=>(PT.estimateSeconds(x,'circuit')+warmupSeconds)/60,at=r=>list.map(e=>({...e,sets:r}));
+    let exercises=at(2);
+    while(total(exercises)>max+1&&exercises.some(e=>e.measure==='seconds'&&e.seconds>25)) exercises=exercises.map(e=>e.measure==='seconds'&&e.seconds>25?{...e,seconds:e.seconds-5}:e);
+    return {id:uid(),title:'Isométrie & gainage',source:'core',weekItem:'iso',focus:'muscle',format:'circuit',exercises,check,warmupSeconds,...(warm.length?{warmupMoves:warm,cooldownMoves:[]}:{}),
+      reasons:['Des positions tenues, sans saut : genoux, mollets et tronc se renforcent sans te vider avant le club.',
+        `Cran ${lvl+1} sur 4 : ${exercises[0].sets} tours, positions tenues ${exercises.find(e=>e.pathwayRole==='isométrie').seconds} secondes. Un cran de plus toutes les 2 séances finies sans douleur.`,
+        'Ça tremble : c’est normal. Ça pique dans le genou ou le pli de la hanche : remonte un peu, ou arrête la série.',
+        ...(warm.length?['Ta routine hanche du jour fait l’échauffement : elle ne sera plus dans celui d’avant le club.']:[])],
+      estimatedMinutes:Math.ceil(total(exercises)),status:'preview',entries:{},createdAt:new Date().toISOString()};
+  }
+
   // Finisher abdos : un exercice par famille, deux séries, à la fin de la séance.
   // Pas de finisher si la séance travaille déjà le tronc (deux exercices abdos ou plus), ni sur une séance courte.
   function finisher(PT,state,plan,{date=today()}={}) {
@@ -109,5 +146,5 @@
       estimatedMinutes:(plan.estimatedMinutes||0)+f.minutes};
   }
 
-  return {FAMILIES,ALL,count,level,workout,finisher,oldest,withFinisher};
+  return {HOLDS,isoDone,isoLevel,isoSession,FAMILIES,ALL,count,level,workout,finisher,oldest,withFinisher};
 });

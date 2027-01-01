@@ -35,7 +35,7 @@ test('accueil, hub Plan et Moi : photos, carte joueur fidèle au bilan, sans dé
     // Lot 47 : accueil allégé (ligne « Ma progression »), les tuiles récup sont dans Extra.
     await expect(page.locator('.progress-line')).toHaveCount(1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-    await page.goto('/#pathway');
+    await page.goto('/#pathway/etape');
     await expect(page.locator('.plan-arsenal .image-tile')).toHaveCount(2); // lot 47 : tests et exercices
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await page.goto('/#profile');

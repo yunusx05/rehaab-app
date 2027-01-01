@@ -183,7 +183,7 @@ test('bibliothèque : tous les exercices retrouvés depuis le parcours, filtre p
   await expect(page.locator('.library-tile.expanded')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   // Les exercices vivent dans le hub Plan (plus de doublon dans « Moi »).
-  await page.goto('/#pathway');
+  await page.goto('/#pathway/etape');
   await expect(page.getByRole('button',{name:/Tous les exercices/})).toBeVisible();
   expect(errors).toEqual([]);
 });

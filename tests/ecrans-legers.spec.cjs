@@ -39,6 +39,8 @@ test(`écrans légers à ${width} px : accueil, Plan, Extra, Moi, aperçu`,async
   await page.goto('/#pathway');
   await expect(page.getByText('Le contenu des séances de l’étape')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Faire celle-ci maintenant/})).toHaveCount(0);
+  await noOverflow(page);
+  await page.goto('/#pathway/etape');
   await expect(page.locator('.plan-arsenal .image-tile')).toHaveCount(2);
   await noOverflow(page);
   // Extra : skills et compteur de tir (lot 58 : plus de bloc « Récup & soins »).

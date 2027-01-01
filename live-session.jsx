@@ -435,11 +435,13 @@ function PTSession({data,update,go,notify}) {
       <div className="dock-caption">
         {shown&&<button className="dock-chip" onClick={()=>setGuide(true)}>Consignes</button>}
         {phase==='work'&&!countdown&&!row.done&&!allDone&&!blocked&&permitted&&<button className="dock-chip" aria-label="Ajuster la série" onClick={openLog}>Ajuster</button>}
+        {/* Lot 68 : pas de barre, machine prise, gêne : un autre exercice du même rôle, à un appui. */}
+        {phase==='work'&&!countdown&&!row.done&&!allDone&&swapChoices.length>0&&<button className="dock-chip swap" aria-label={`Changer d’exercice : ${exercise.name}`} onClick={()=>{setMenu(true);setSwapOpen(true);ptScrollTo(0,0);}}>Remplacer</button>}
         {phase==='warmup'&&<button className="dock-chip" onClick={()=>{setDraft(d=>({...d,warmupSkipped:true}));beginWork();}} aria-label="Passer l’échauffement">Passer</button>}
         {phase==='cooldown'&&<button className="dock-chip" aria-label="Passer le retour au calme" onClick={endCooldown}>Passer</button>}
         {allDone&&['amrap','emom'].includes(draft.format)&&<button className="dock-chip" disabled={paused||blocked} onClick={addRound}>Ajouter un tour</button>}
         {phase==='work'&&!blocked&&!permitted&&<button className="dock-chip" onClick={()=>{const next=steps.findIndex((s,i)=>i>cursor&&PT.allowed(draft.exercises.find(e=>e.id===s.id),data,draft.check));if(next<0)review();else setDraft(d=>({...d,cursor:next,timer:null,side:null,stageElapsed:0,stageStarted:null}));}} aria-label="Passer à un mouvement compatible">Autre exercice</button>}
-        <button className="dock-chip pain" onClick={reportPain}>Une douleur ?</button>
+        <button className="dock-chip pain" aria-label="Une douleur ?" onClick={reportPain}>Douleur ?</button>
       </div>
     </footer>
     {listOpen&&<PTLiveGuide title="Ta séance" label="Ta séance" onClose={()=>setListOpen(false)}><PTSessionList draft={draft} current={phase==='work'||phase==='rest'?exerciseIndex:-1} setIndex={step.set} onPick={phase==='work'||phase==='rest'?id=>{const i=steps.findIndex(x=>x.id===id&&!draft.entries[x.id][x.set].done&&!draft.entries[x.id][x.set].pain);setListOpen(false);if(i>=0)jump(i);}:null}/></PTLiveGuide>}

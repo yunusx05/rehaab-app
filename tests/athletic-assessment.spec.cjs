@@ -102,7 +102,7 @@ test('bilan dans l’app : répondre, passer les tests, lancer le parcours',asyn
   await expect(page.locator('.quality-list li')).toHaveCount(10);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:/Lancer le parcours à l’étape 1/}).click();
-  await expect(page.getByRole('heading',{name:'Fondations.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mon programme.'})).toBeVisible();
   await page.waitForTimeout(300);
   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PT.STORAGE_KEY);
   expect(saved.pathway.step).toBe(1);expect(saved.athletic.date).toBeTruthy();expect(saved.athletic.tests.kneewall).toHaveLength(1);

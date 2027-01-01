@@ -74,7 +74,7 @@ test('écran « Ma semaine » : cocher mercredi ajoute un jour de club partout',
   const s=yunus();s.basketProfile.practiceDays=[1,3];s.dossier.answers.practiceDays=[1,3];s.profile.onboarded=true;
   await page.addInitScript(v=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem('rh_personal_v1',v);sessionStorage.setItem('seeded','1');}},JSON.stringify(s));
   await page.goto('/#themes');
-  await expect(page.getByRole('heading',{name:/Ma semaine/})).toBeVisible({timeout:20000});
+  await expect(page.getByRole('heading',{name:'Mon programme.'})).toBeVisible({timeout:20000});
   await page.getByRole('group',{name:'Jours d’entraînement au club'}).getByRole('button',{name:'Mer'}).click();
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rh_personal_v1')).basketProfile.practiceDays)).toEqual([1,2,3]);
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('rh_personal_v1')));

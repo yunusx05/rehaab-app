@@ -47,89 +47,30 @@ function PTRestartProgram({data,update,notify,go}) {
       <div className="button-row"><PTButton danger className="btn danger solid" onClick={run}><PTIcon name="restart" size={18}/>Oui, recommencer</PTButton><PTButton quiet onClick={()=>setAsking(false)}>Annuler</PTButton></div></div>
     :<button className="home-action restart-action" onClick={()=>setAsking(true)}><PTIcon name="restart"/><span><strong>Recommencer au jour 1</strong><small>Le programme repart de zéro. Ton profil reste.</small></span><PTIcon name="arrow" size={18}/></button>;
 }
-function PTPathway({data,update,go,notify}) {
+// Lot 69 : l'onglet Plan ouvre « Mon programme » (calendar-components.jsx). Sans parcours commencé : l'écran de départ.
+function PTPathway(props) {
+  if (!props.data.pathway && props.id !== 'reglages') return <PTPathwayIntro data={props.data} update={props.update} go={props.go}/>;
+  return <PTProgram {...props}/>;
+}
+// Onglet « Mon étape » : ce qu'il reste pour passer, les tests, puis le reste à la demande.
+function PTProgramStep({data,update,go,notify,roadmap=false}) {
   const p = data.pathway;
-  const [minutes,setMinutes] = usePTState(0);
   const [stopping,setStopping] = usePTState(false);
-  const [confirm,setConfirm] = usePTState(null);
-  const [error,setError] = usePTState('');
-  if (!p) return <PTPathwayIntro data={data} update={update} go={go}/>;
+  if (!p) return <div className="stack"><p className="notice">Pas de parcours en cours.</p><PTButton primary onClick={() => go('pathway')}>Choisir mon étape de départ<PTIcon name="arrow" size={18}/></PTButton></div>;
 
   const step = BP.stepById(p.step), status = BP.weekStatus(p), gate = BP.gate(PT, data, p);
   const next = BP.stepById(p.step + 1);
-  const launch = key => {
-    if (data.draft?.status === 'active' && confirm !== key) { setConfirm(key); return; }
-    const base = BP.sessionPlan(PT, JP, data, p, key, {minutes: minutes || undefined});
-    const plan = typeof ptDayAdjust === 'function' ? ptDayAdjust(data, base) : base;
-    if (plan.error) { setError(plan.error); return; }
-    setConfirm(null); setError('');
-    update(s => ({...s, draft: plan}));
-    go('preview');
-  };
-
-  // Lot 41 : une seule vérité. La semaine affichée ici est celle du planning, la même que l'accueil. Avant, le Plan conseillait
-  // « la prochaine séance A/B/C non faite » pendant que l'accueil lançait la séance du jour du planning : deux programmes différents.
-  const SPL = window.SeasonPlan, now = PT.dateKey();
-  const week = SPL ? SPL.weekSchedule(data, now, now) : null;
-  const ORDER = ['pathway','reset','muscu','vivacite','skills','shooting','cardio','warmup'];
-  const sorted = d => d.items.filter(x => x.type !== 'care').sort((a,b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
-  const todayDay = week ? week.days.find(d => d.date === now) : null;
-  const todayLeft = todayDay ? sorted(todayDay).filter(x => x.status === 'planned') : [];
-  const nextDay = week && !todayLeft.length ? week.days.find(d => d.date > now && sorted(d).some(x => x.status === 'planned')) : null;
-  const launchItem = (item, day) => {
-    if (item.type === 'muscu') { go('program'); return; }
-    if (item.type === 'shooting') { go('shooting'); return; }
-    if (data.draft?.status === 'active') { setError('Une séance est en cours : reprends-la ou termine-la avant d’en lancer une autre.'); return; }
-    const plan = typeof ptCalendarPlan === 'function' ? ptCalendarPlan(data, item, day) : null;
-    if (!plan || plan.error) { setError(plan?.error || 'Séance indisponible aujourd’hui.'); return; }
-    setError(''); update(s => ({...s, draft: plan})); go('preview');
-  };
-  const dayName = d => d.date === now ? 'Aujourd’hui' : d.label;
-  // Lot 55 : pourquoi la semaine a bougé (club, consigne médicale, séance placée malgré une règle, séance sans jour).
-  const TLp = window.TrainingLoad, recNow = TLp && TLp.recovery ? TLp.recovery(data, now) : null;
-  const adjustments = [...new Set([
-    ...(recNow ? recNow.reasons : []),
-    ...(week ? week.days.flatMap(d => d.items.filter(x => x.softWhy).map(x => `${d.label} : ${x.softWhy}`)) : []),
-    ...(week ? week.days.flatMap(d => d.items.filter(x => x.forced && x.warning).map(x => `${d.label} · ${x.label} : ${x.warning}`)) : []),
-    ...(week ? week.warnings : [])
-  ])];
-  return <><PTPageHead onBack={() => go('today')} eyebrow={`Étape ${step.id} sur ${BP.steps.length}${step.base ? ` · ${step.base}` : ''}`} title={`${step.name}.`}>{step.goal}</PTPageHead>
-    <div className="stack-lg">
-      <section className="stack plan-week">
-        <div className="topline"><h2>Cette semaine</h2><span className="caption">Semaine {status.week} de l’étape · {status.sessions}/{status.needed} séances</span></div>
+  return <div className="stack-lg program-step">
+      <section className="stack">
+        <div className="stack-sm"><h2>Étape {step.id} sur {BP.steps.length} · {step.name}</h2><p className="fine">{step.goal}</p></div>
         <span className="mini-progress"><i style={{transform:`scaleX(${Math.min(1, status.sessions / status.needed)})`}}/></span>
-        {data.draft?.status === 'active' && <button className="resume-workout" onClick={() => go('session')}><span><small>Séance en cours</small><strong>{data.draft.title}</strong></span><PTIcon name="arrow" size={18}/></button>}
-        {todayDay && todayLeft.length > 0 && <article className="card stack-sm plan-today">
-          <span className="caption">Aujourd’hui · comme sur l’accueil</span>
-          {todayLeft.map((item, i) => <div key={item.key} className="plan-today-item">
-            <div><strong>{item.label}</strong><small>~{item.minutes} min</small></div>
-            <PTButton primary={i === 0} onClick={() => launchItem(item, todayDay)}>{i === 0 ? 'Lancer' : 'Ensuite'}<PTIcon name="arrow" size={18}/></PTButton>
-          </div>)}
-        </article>}
-        {todayDay && !todayLeft.length && <article className="card stack-sm plan-today is-rest">
-          <strong>{sorted(todayDay).some(x => x.status === 'done') ? 'Séance du jour faite.' : todayDay.club.match ? 'Jour de match.' : todayDay.club.practice ? 'Club ce soir.' : 'Repos aujourd’hui.'}</strong>
-          <p className="fine">{nextDay ? `Prochaine séance : ${nextDay.label.toLowerCase()} · ${sorted(nextDay).filter(x => x.status === 'planned').map(x => x.label).join(' + ')}.` : 'Plus rien de prévu cette semaine.'} Envie de bouger quand même ? Une séance courte dans Extra.</p>
-          <button className="text-button" onClick={() => go('extra')}>Ouvrir Extra →</button>
-        </article>}
-        {week && <ol className="plan-days" aria-label="Ma semaine">{week.days.map(d => {const items = sorted(d);
-          return <li key={d.date} className={`plan-day${d.date === now ? ' is-today' : ''}`}>
-            <span className="plan-day-name">{d.label.slice(0,3)}<small>{Number(d.date.slice(8))}</small></span>
-            <span className="plan-day-items">{items.length ? items.map(x => <em key={x.key} className={`is-${x.status}`}>{x.status === 'done' && <PTIcon name="check" size={12}/>}{x.label}</em>) : <em className="is-rest">{d.club.match ? 'Match' : d.club.practice ? 'Club' : 'Repos'}</em>}{items.length > 0 && d.club.practice && <em className="is-club">+ club</em>}</span>
-          </li>;})}</ol>}
-        {adjustments.length > 0 && <div className="plan-adjust stack-sm"><h3>Ajustements cette semaine</h3><ul className="reason-list">{adjustments.map(a => <li key={a}>{a}</li>)}</ul></div>}
-        <button className="text-button" onClick={() => go('calendar')}>Changer un jour ou ma semaine type →</button>
-        {error && <p className="error" role="alert">{error}</p>}
-        {/* Lot 47 : plus de lancement des séances A/B/C ici (hors planning). Un jour manqué : « Faire la séance d’un autre jour » dans le planning. */}
-        <details className="disclosure"><summary>Les règles de l’étape</summary><div className="stack">
-          <ul className="reason-list"><li>Trois séances par semaine{step.days.length === 2 ? ' (deux à cette étape)' : ''}. Au moins un jour entre deux séances de jambes.</li>{step.rules.map(r => <li key={r}>{r}</li>)}</ul>
-        </div></details>
+        <p className="caption">{status.sessions} séance{status.sessions > 1 ? 's' : ''} de force sur {status.needed}</p>
       </section>
 
       {p.step === BP.steps.length && <PTPathwayLadder data={data} update={update} go={go} notify={notify}/>}
 
       <section className="stack">
         <h2>{gate.last ? 'Pour boucler le parcours' : `Pour passer à l’étape ${next.id}`}</h2>
-        <div className="step-track pathway-track" aria-label={`Étape ${p.step} sur ${BP.steps.length}`}>{BP.steps.map(s => <span key={s.id} className={s.id <= p.step ? 'done' : ''}/>)}</div>
         <ul className="criteria-list">{gate.criteria.map(c => <li key={c.id} className={c.ok ? 'is-ok' : ''}>
           <span className="criteria-mark"><PTIcon name={c.ok ? 'check' : 'clock'} size={16}/></span>
           <div><strong>{c.label}</strong><small>{c.detail}</small></div>
@@ -141,9 +82,12 @@ function PTPathway({data,update,go,notify}) {
         <div className="home-options"><PTAssessmentSummary data={data} go={go}/></div>
       </section>
 
-      <section className="stack"><h2>Tes outils</h2>
-        <PTPlanArsenal data={data} go={go} update={update} notify={notify}/>
-      </section>
+      <PTPlanArsenal data={data} go={go} update={update} notify={notify}/>
+
+      <details className="disclosure"><summary>Les règles de l’étape</summary><div className="stack">
+        <ul className="reason-list">{step.rules.map(r => <li key={r}>{r}</li>)}</ul>
+      </div></details>
+      {typeof PTRoadmap === 'function' && <details className="disclosure" open={roadmap}><summary>Toutes les étapes</summary><PTRoadmap data={data} update={update} go={go} notify={notify}/></details>}
 
       <details className="disclosure plan-manage"><summary>Gérer le parcours</summary><div className="stack">
         <div className="home-options">
@@ -160,7 +104,7 @@ function PTPathway({data,update,go,notify}) {
               <PTButton quiet onClick={() => setStopping(false)}>Continuer le parcours</PTButton></div>
           : <PTButton danger onClick={() => setStopping(true)}><PTIcon name="close" size={18}/>Arrêter le parcours</PTButton>}
       </div></details>
-    </div></>;
+    </div>;
 }
 
 function PTPathwayLadder({data,update,go,notify}) {
@@ -264,9 +208,9 @@ function PTPathwayTest({data,update,go,notify,id}) {
     update(s => ({...s, pathway: BP.recordTest(s.pathway, id, values)}));
     const result = BP.evaluate(id, {...values}, BP.recordTest(p, id, values));
     notify(result.ok ? 'Critère validé.' : 'Mesure enregistrée. Pas encore le repère : on continue.');
-    go('pathway');
+    go('pathway', 'etape');
   };
-  return <><PTPageHead onBack={() => go('pathway')} eyebrow="Critère de passage" title={`${t.label}.`}>{t.why}</PTPageHead>
+  return <><PTPageHead onBack={() => go('pathway', 'etape')} eyebrow="Critère de passage" title={`${t.label}.`}>{t.why}</PTPageHead>
     <div className="stack-lg">
       <PTTestConditions data={data} impact={PT_IMPACT_TESTS.includes(id)} go={go}/>
       <ol className="instruction-list">{t.how.map(line => <li key={line}>{line}</li>)}</ol>

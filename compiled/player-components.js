@@ -691,7 +691,7 @@ function PTQuestionnaires({
   {
     id: 'week',
     icon: 'today',
-    title: 'Ma semaine',
+    title: 'Mon programme',
     done: true,
     text: (() => {
       const SPx = window.SeasonPlan,
@@ -699,10 +699,11 @@ function PTQuestionnaires({
       const now = PT.dateKey(),
         items = SPx ? SPx.weekSchedule(data, now, now).days.flatMap(d => d.items) : [],
         f = items.filter(x => ['pathway', 'reset', 'muscu'].includes(x.type)).length,
-        c = items.filter(x => x.type === 'cardio').length;
-      return `${days.length ? `Club ${days.join(', ')}` : 'Pas de club'} · ${f} force${f > 1 ? 's' : ''} + ${c} cardio`;
+        c = items.filter(x => x.type === 'cardio').length,
+        small = items.filter(x => x.small).length;
+      return `${days.length ? `Club ${days.join(', ')}` : 'Pas de club'} · ${f} force${f > 1 ? 's' : ''} + ${c} cardio${small ? ` + ${small} courte${small > 1 ? 's' : ''}` : ''}`;
     })(),
-    go: () => go('themes')
+    go: () => go('pathway', 'reglages')
   }, {
     id: 'gear',
     icon: 'weight',
